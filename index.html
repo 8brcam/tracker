@@ -1580,6 +1580,28 @@
                         </div>
                         <div>
                             <label class="ed-label">Stock Qty</label>
+Category
+-- Uncategorized (Shows in "All") --
+${editorCategories.map(cat => <option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>).join('')}
+Product Photos (Up to 3 — Photo 1 shows on main grid)
+${slots.map(slot => {
+const photoSrc = item.images.at(slot) || '';
+return <div style="background:#fdf6f8; padding:8px; border-radius:10px; border:1px dashed #e5c5ce; text-align:center;"> <div style="font-size:0.75rem; font-weight:600; color:#b76e79; margin-bottom:6px;"> ${slot === 0 ? 'Photo 1 (Main)' : 'Photo ' + (slot + 1) + ' (Optional)'} </div> ${photoSrc  ?:Empty`
+}
+${photoSrc ? 'Change' : 'Upload'}
+${slot > 0 && photoSrc ? <button type="button" onclick="removeSlotPhoto(${idx}, ${slot})" style="display:block; margin:4px auto 0; background:none; border:none; color:#c04055; font-size:0.72rem; text-decoration:underline; cursor:pointer;">Remove</button> : ''}
+
+`;
+}).join('')}
+Short Card Description (1-2 lines)
+<input class="ed-input" type="text" value="${item.shortDesc.replace(/"/g, '"')}" oninput="editorItems.at(${idx}).shortDesc = this.value">
+Full Pop-Up Description
+${item.fullDesc}
+YouTube Video URL (Optional — embeds in pop-up description)
+<input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '"')}" oninput="editorItems.at(${idx}).youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
+`;
+}).join('');
+}
         function renderReviewsEditor() {
             const list = document.getElementById('editorReviewsList');
             if (!list) return;
@@ -1804,13 +1826,95 @@
 document.addEventListener("DOMContentLoaded", function() {
     document.body.insertAdjacentHTML("beforeend", `
         <div class="modal-overlay" id="reviewThankYouModal" onclick="if(event.target.id==='reviewThankYouModal') this.style.display='none'">
-        document.getElementById('secretEditorOverlay').style.display = 'block';
-    } catch (err) {
-        if (errBox && isFreshLogin) { errBox.innerText = "Connection error: " + err.message; errBox.style.display = 'block'; }
-        else { _origAlert("Error loading editor: " + err.message); }
-    } finally {
-        if (btn) { btn.innerText = "Unlock Boutique ✨"; btn.disabled = false; }
-    }
+×
+👑💖✨
+Thank You So Much!
+Your review has been sent straight to Michal! It will pop up on the shop page just as soon as she gives it a quick peek and approves it. Happy budgeting! 💕
+Back to Shop ✨
+
+
+
+
+×
+👑🔐✨
+Welcome Back, Cash Queen!
+Enter your secret password to open the boutique editor 💕
+Unlock Boutique ✨
+
+
+
+@keyframes popInReview { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+`);
+const editorTitle = document.querySelector("#secretEditorOverlay h2");
+if (editorTitle) {
+editorTitle.insertAdjacentHTML("afterend", <div id="adminWelcomeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #fff0f5, #ffe4ec); border: 1.5px solid #f2b8ca; border-radius: 14px; padding: 12px 16px; margin: 12px 0 18px; box-shadow: 0 4px 12px rgba(216, 90, 130, 0.08);"> <div style="font-size: 1.12rem; color: var(--text-dark); line-height: 1.5;">💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: Hey gorgeous! i love you 💋💕 added your stupid stock check OK </div> <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button> </div>);
+}
+});
+const _origAlert = window.alert;
+window.alert = function(msg) {
+if (typeof msg === "string" && msg.includes("review has been sent to Michal")) {
+document.getElementById("reviewThankYouModal").style.display = "flex";
+return;
+}
+_origAlert(msg);
+};
+window.closeAdminLogin = function() {
+document.getElementById('adminLoginModal').style.display = 'none';
+document.getElementById('adminPwdInput').value = '';
+document.getElementById('adminLoginError').style.display = 'none';
+if (window.location.hash === '#cashqueen') {
+history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+};
+window.openSecretEditor = async function() {
+const savedPwd = sessionStorage.getItem("nccq_admin_pwd");
+if (savedPwd) { await fetchAndOpenEditor(savedPwd, false); return; }
+document.getElementById('adminLoginError').style.display = 'none';
+document.getElementById('adminPwdInput').value = '';
+document.getElementById('adminLoginModal').style.display = 'flex';
+setTimeout(() => document.getElementById('adminPwdInput').focus(), 100);
+};
+window.submitAdminLogin = async function(e) {
+e.preventDefault();
+const pwd = document.getElementById('adminPwdInput').value;
+if (pwd) await fetchAndOpenEditor(pwd, true);
+};
+window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
+const btn = document.getElementById('adminLoginBtn');
+const errBox = document.getElementById('adminLoginError');
+if (btn) { btn.innerText = "Unlocking..."; btn.disabled = true; }
+try {
+const res = await fetch("/api/admin/load", {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ password: pwd })
+});
+if (res.status === 401) {
+sessionStorage.removeItem("nccq_admin_pwd");
+if (errBox) { errBox.innerText = "❌ Oops, wrong password! Try again 💕"; errBox.style.display = 'block'; }
+document.getElementById('adminLoginModal').style.display = 'flex';
+return;
+}
+const data = await res.json();
+sessionStorage.setItem("nccq_admin_pwd", pwd);
+editorItems = JSON.parse(JSON.stringify(data.products || []));
+editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || []));
+pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
+editorCategories = JSON.parse(JSON.stringify(data.categories || []));
+renderPendingEditor();
+renderCategoriesEditor();
+renderEditor();
+renderReviewsEditor();
+document.getElementById('adminLoginModal').style.display = 'none';
+document.getElementById('adminPwdInput').value = '';
+document.getElementById('adminWelcomeBanner').style.display = 'flex';
+document.getElementById('secretEditorOverlay').style.display = 'block';
+} catch (err) {
+if (errBox && isFreshLogin) { errBox.innerText = "Connection error: " + err.message; errBox.style.display = 'block'; }
+else { _origAlert("Error loading editor: " + err.message); }
+} finally {
+if (btn) { btn.innerText = "Unlock Boutique ✨"; btn.disabled = false; }
+}
 };
 </script>
 </body>
