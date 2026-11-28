@@ -710,21 +710,60 @@
         </div>
     </header>
         <main class="container">
-        <section id="fun" class="fun-strip">
-            <h2>A Little Extra Fun</h2>
-            <p>Give the scratch card, cash stuffing dash, or christmas cash catch a quick go while you browse!</p>
-            <div class="fun-widgets">
-                <div class="fun-card">
-                    <iframe src="scratch.html" width="280" height="220" scrolling="no" style="border: none; display: block; max-width: 100%; overflow: hidden;"></iframe>
-                </div>
-                <div class="fun-card">
-                    <iframe src="dice.html" width="315" height="435" scrolling="no" style="border: none; display: block; max-width: 100%; overflow: hidden;"></iframe>
-                </div>
-                <div class="fun-card">
-                    <iframe src="stuffing.html" width="300" height="270" scrolling="no" style="border: none; display: block; max-width: 100%; overflow: hidden;"></iframe>
-                </div>
-            </div>
-        </section>
+        <section id="fun" class="fun-strip" style="text-align: center;">
+    <h2>A Little Extra Fun</h2>
+    <p>Want a quick break while you browse? Play a mini-game!</p>
+    <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: #ff69b4; color: #fff; cursor: pointer;">
+        🎮 Play Mini-Games
+    </button>
+</section>
+
+<!-- Mini-Games Pop-up Modal -->
+<div id="gamesModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #fff; border-radius: 16px; max-width: 380px; width: 100%; padding: 20px; position: relative; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+        
+        <button type="button" onclick="closeGamesModal()" aria-label="Close" style="position: absolute; top: 12px; right: 14px; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+        
+        <h3 style="margin-top: 0;">Pick a Mini-Game</h3>
+        
+        <!-- Game Selector Tabs -->
+        <div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap;">
+            <button type="button" onclick="loadGame('scratch.html', 280, 220)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">🎟️ Scratch</button>
+            <button type="button" onclick="loadGame('dice.html', 315, 435)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">🎲 Dice</button>
+            <button type="button" onclick="loadGame('stuffing.html', 300, 270)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">💵 Cash Dash</button>
+        </div>
+
+        <!-- Active Game Container -->
+        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; min-height: 220px;">
+            <iframe id="activeGameFrame" src="" width="280" height="220" scrolling="no" style="border: none; display: block; max-width: 100%; overflow: hidden;"></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openGamesModal() {
+        document.getElementById('gamesModal').style.display = 'flex';
+        loadGame('scratch.html', 280, 220); // Loads Scratch Card by default
+    }
+
+    function closeGamesModal() {
+        document.getElementById('gamesModal').style.display = 'none';
+        document.getElementById('activeGameFrame').src = ''; // Unloads game when closed
+    }
+
+    function loadGame(file, w, h) {
+        const frame = document.getElementById('activeGameFrame');
+        frame.src = file;
+        frame.width = w;
+        frame.height = h;
+    }
+
+    // Close modal if user taps the dark background outside the box
+    document.getElementById('gamesModal').addEventListener('click', function(e) {
+        if (e.target === this) closeGamesModal();
+    });
+</script>
+
         <section id="shop">
             <h2 class="section-title">Featured Goodies</h2>
             <div class="product-grid" id="productGrid"></div>
