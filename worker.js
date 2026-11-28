@@ -4,7 +4,7 @@ export default {
 
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
     if (url.pathname === "/api/comments" && request.method === "GET") {
-      const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
+      const CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
       try {
         const rssRes = await fetch(`https://youtube.com{CHANNEL_ID}`);
         const rssText = await rssRes.text();
@@ -17,8 +17,13 @@ export default {
         }
         const videoId = videoIdMatch.at(1);
 
+        // Pass CONSENT cookie & Accept-Language to bypass UK/EU consent wall
         const pageRes = await fetch(`https://youtube.com{videoId}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Cookie": "CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
+          },
         });
         const html = await pageRes.text();
 
@@ -26,16 +31,30 @@ export default {
         const tokenMatch = html.match(/"continuationCommand":\{"token":"([^"]+)"/);
 
         if (!apiKeyMatch || !tokenMatch) {
-          return new Response(JSON.stringify({ videoId, comments: [] }), {
+          return new Response(JSON.stringify({
+            videoId,
+            comments: [],
+            debug: { hasKey: !!apiKeyMatch, hasToken: !!tokenMatch }
+          }), {
             headers: { "Content-Type": "application/json" },
           });
         }
 
         const commentRes = await fetch(`https://youtube.com{apiKeyMatch.at(1)}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          },
           body: JSON.stringify({
-            context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00" } },
+            context: {
+              client: {
+                clientName: "WEB",
+                clientVersion: "2.20240501.01.00",
+                hl: "en",
+                gl: "US",
+              },
+            },
             continuation: tokenMatch.at(1),
           }),
         });
@@ -291,6 +310,7 @@ export default {
         });
       }
     }
+
     // 6. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
     if (url.pathname === "/api/confirm-order" && request.method === "POST") {
       try {
