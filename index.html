@@ -44,7 +44,6 @@
             padding: 12px 20px;
             box-shadow: 0 2px 12px rgba(183, 110, 121, 0.06);
         }
-
         .nav-inner {
             max-width: 1100px;
             margin: 0 auto;
@@ -106,7 +105,6 @@
             padding: 0 20px;
             text-align: center;
         }
-
         .banner-frame {
             position: relative;
             width: 100%;
@@ -167,7 +165,6 @@
             height: auto;
             display: block;
         }
-
         .channel-intro {
             margin-top: 24px;
         }
@@ -258,6 +255,47 @@
             padding: 8px;
             max-width: 100%;
             overflow: hidden;
+        }
+        /* --- Category Filter Pills --- */
+        .category-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: -15px 0 28px;
+        }
+        .category-pill {
+            background: #ffffff;
+            color: var(--text-dark);
+            border: 1.5px solid var(--soft-pink);
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .category-pill:hover {
+            background: var(--soft-pink);
+            border-color: var(--rose-gold);
+        }
+        .category-pill.active {
+            background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold));
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(216, 90, 130, 0.25);
+        }
+        @media (max-width: 600px) {
+            .category-filter-bar {
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 6px;
+                scrollbar-width: none;
+            }
+            .category-filter-bar::-webkit-scrollbar { display: none; }
         }
 
         /* --- Product Grid --- */
@@ -478,7 +516,6 @@
             padding: 10px;
             display: block;
         }
-
         .modal-content {
             padding: 35px 30px;
             display: flex;
@@ -573,7 +610,6 @@
             font-weight: 600;
             margin-bottom: 15px;
         }
-
         /* --- Contact Card --- */
         .contact-card {
             background: #fff;
@@ -703,9 +739,9 @@
         <div class="channel-intro">
             <p>Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.</p>
             <div class="social-links-row">
-                <a href="https://www.youtube.com/@Northcountrycashqueen" target="_blank" rel="noopener" class="yt-btn">▶ YouTube</a>
-                <a href="https://www.instagram.com/northcountrycashqueen/" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
-                <a href="https://ko-fi.com/northcountrycashqueen" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
+                <a href="https://youtube.com" target="_blank" rel="noopener" class="yt-btn">▶ YouTube</a>
+                <a href="https://instagram.com" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
+                <a href="https://ko-fi.com" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
             </div>
         </div>
     </header>
@@ -776,9 +812,9 @@
 </script>
         <section id="shop">
             <h2 class="section-title">Featured Goodies</h2>
+            <div class="category-filter-bar" id="categoryFilterBar"></div>
             <div class="product-grid" id="productGrid"></div>
         </section>
-
         <section id="reviews" style="margin-top: 65px;">
             <h2 class="section-title">Customer Love &amp; Reviews</h2>
             
@@ -824,7 +860,7 @@
                 <h2 style="font-family: 'Playfair Display', serif; color: var(--rose-gold); font-size: 1.75rem; margin-bottom: 6px;">Get in Touch</h2>
                 <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 18px;">Have a question about a product or an order? Send me a quick message below!</p>
 
-                <form action="https://formsubmit.co/michalcaron1@gmail.com" method="POST" style="text-align: left;">
+                <form action="https://formsubmit.co" method="POST" style="text-align: left;">
                     <input type="hidden" name="_subject" value="New Message from North Country Cash Queen Store">
                     <input type="hidden" name="_captcha" value="false">
 
@@ -900,6 +936,16 @@
             <h3 style="font-family:'Playfair Display', serif; color:#d85a82; margin-bottom:10px;">⏳ Pending Customer Reviews (<span id="pendingCount">0</span>)</h3>
             <div id="pendingReviewsList" style="margin-bottom:24px;"></div>
 
+            <h3 style="font-family:'Playfair Display', serif; color:#b76e79; border-top:1.5px solid #f8dce4; padding-top:20px; margin-bottom:6px;">0. Product Categories (Optional)</h3>
+            <p style="font-size:0.82rem; color:#7a666d; margin-bottom:10px;">Create as many categories as you like! Empty categories stay hidden on the live shop until you assign a product to them.</p>
+            <div class="ed-item-box" style="margin-bottom:24px;">
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <input class="ed-input" type="text" id="newCategoryInput" placeholder="e.g. Savings Challenges, Cash Envelopes, Binders..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewCategory();}">
+                    <button type="button" class="btn-pink" style="white-space:nowrap; padding:8px 16px;" onclick="addNewCategory()">+ Add</button>
+                </div>
+                <div id="editorCategoriesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+
             <h3 style="font-family:'Playfair Display', serif; color:#b76e79; border-top:1.5px solid #f8dce4; padding-top:20px; margin-bottom:10px;">1. Boutique Products</h3>
             <div id="editorList"></div>
             <div style="text-align:center; margin:15px 0 28px;">
@@ -920,7 +966,6 @@
             </div>
         </div>
     </div>
-
         <footer style="text-align: center;">
         <div style="max-width: 500px; margin: 0 auto 14px; font-size: 0.85rem; text-align: center;">
             <details style="margin-bottom: 6px; cursor: pointer;">
@@ -950,6 +995,7 @@
                 "name": "Site Under Construction",
                 "price": 0,
                 "stock": 5,
+                "category": "",
                 "image": "https://placehold.co",
                 "images": new Array("https://placehold.co"),
                 "shortDesc": "Handmade savings challenges & budgeting goodies coming soon!",
@@ -959,17 +1005,57 @@
         );
 
         const approvedReviews = new Array();
+        const storeCategories = new Array();
         /* === STORE DATA END === */
 
+        let activeCategory = "All";
         const productDetails = {};
         storeProducts.forEach(p => { productDetails[p.id] = p; });
         let basket = new Array();
+
+        function renderCategoryBar() {
+            const bar = document.getElementById('categoryFilterBar');
+            if (!bar) return;
+
+            const activeCats = storeCategories.filter(cat =>
+                storeProducts.some(p => (p.category || '').trim() === cat)
+            );
+
+            if (activeCats.length === 0) {
+                bar.innerHTML = '';
+                activeCategory = 'All';
+                return;
+            }
+
+            const tabs = ['All', ...activeCats];
+            if (!tabs.includes(activeCategory)) activeCategory = 'All';
+
+            bar.innerHTML = tabs.map(cat => `
+                <button type="button"
+                    class="category-pill ${activeCategory === cat ? 'active' : ''}"
+                    onclick="selectCategory('${cat.replace(/'/g, "\\'")}')">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            renderCategoryBar();
+            renderStore();
+        }
 
         function renderStore() {
             const grid = document.getElementById('productGrid');
             if (!grid) return;
 
-            grid.innerHTML = storeProducts.map(item => {
+            renderCategoryBar();
+
+            const visibleProducts = activeCategory === 'All'
+                ? storeProducts
+                : storeProducts.filter(p => (p.category || '').trim() === activeCategory);
+
+            grid.innerHTML = visibleProducts.map(item => {
                 const stock = item.stock !== undefined ? Number(item.stock) : 99;
                 const isOut = stock <= 0;
                 const stockLabel = isOut 
@@ -1037,7 +1123,7 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://youtube.com/embed/" + videoId : "";
+                return videoId ? "https://youtube.com" + videoId : "";
             } catch (e) {
                 return "";
             }
@@ -1184,7 +1270,6 @@
             document.getElementById('basketTotal').innerText = '$' + total.toFixed(2);
             updateShippingBanner(total);
         }
-
         function updateShippingBanner(cartSubtotal) {
             const FREE_SHIPPING_THRESHOLD = 50.00;
             const STANDARD_SHIPPING_COST = 6.00;
@@ -1252,7 +1337,7 @@
             }
         }
 
-                if (window.location.search.includes("success=true")) {
+        if (window.location.search.includes("success=true")) {
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
@@ -1273,6 +1358,7 @@
         let editorItems = new Array();
         let editorReviews = new Array();
         let pendingReviews = new Array();
+        let editorCategories = new Array();
 
         async function loadLiveStore() {
             try {
@@ -1289,6 +1375,10 @@
                         approvedReviews.length = 0;
                         approvedReviews.push(...data.approvedReviews);
                     }
+                    if (Array.isArray(data.categories)) {
+                        storeCategories.length = 0;
+                        storeCategories.push(...data.categories);
+                    }
                     renderStore();
                     renderReviews();
                 }
@@ -1297,7 +1387,6 @@
             }
             checkUrlHash();
         }
-
         function compressReviewPhoto(file) {
             return new Promise((resolve) => {
                 if (!file) return resolve("");
@@ -1413,6 +1502,61 @@
                 renderPendingEditor();
             }
         }
+
+        function renderCategoriesEditor() {
+            const list = document.getElementById('editorCategoriesList');
+            if (!list) return;
+            if (editorCategories.length === 0) {
+                list.innerHTML = `<span style="font-size:0.82rem; color:#7a666d;">No categories added yet. Type a name above and click + Add!</span>`;
+                return;
+            }
+            list.innerHTML = editorCategories.map((cat, idx) => `
+                <div style="display:inline-flex; align-items:center; gap:6px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:20px; padding:5px 12px; font-size:0.84rem;">
+                    <span style="font-weight:500; color:#3a2e32;">${cat}</span>
+                    <button type="button" title="Rename" onclick="renameCategory(${idx})" style="background:none; border:none; color:#b76e79; cursor:pointer; font-size:0.82rem;">✏️</button>
+                    <button type="button" title="Delete" onclick="deleteCategory(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; font-weight:bold; font-size:0.9rem;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function addNewCategory() {
+            const input = document.getElementById('newCategoryInput');
+            const name = (input.value || '').trim();
+            if (!name) return;
+            if (editorCategories.some(c => c.toLowerCase() === name.toLowerCase())) {
+                alert("That category already exists!");
+                return;
+            }
+            editorCategories.push(name);
+            input.value = '';
+            renderCategoriesEditor();
+            renderEditor();
+        }
+
+        function renameCategory(idx) {
+            const oldName = editorCategories.at(idx);
+            const newName = prompt("Rename category:", oldName);
+            if (!newName || !newName.trim() || newName.trim() === oldName) return;
+            const clean = newName.trim();
+            editorCategories[idx] = clean;
+            editorItems.forEach(item => {
+                if ((item.category || '').trim() === oldName) item.category = clean;
+            });
+            renderCategoriesEditor();
+            renderEditor();
+        }
+
+        function deleteCategory(idx) {
+            const removed = editorCategories.at(idx);
+            if (!confirm(`Delete "${removed}"? Products in this category will become Uncategorized.`)) return;
+            editorCategories.splice(idx, 1);
+            editorItems.forEach(item => {
+                if ((item.category || '').trim() === removed) item.category = '';
+            });
+            renderCategoriesEditor();
+            renderEditor();
+        }
+
         function renderEditor() {
             const list = document.getElementById('editorList');
             const slots = new Array(0, 1, 2);
@@ -1436,44 +1580,6 @@
                         </div>
                         <div>
                             <label class="ed-label">Stock Qty</label>
-                            <input class="ed-input" type="number" min="0" step="1" value="${item.stock !== undefined ? item.stock : 10}" oninput="editorItems.at(${idx}).stock = parseInt(this.value) || 0">
-                        </div>
-                    </div>
-
-                    <label class="ed-label">Product Photos (Up to 3 — Photo 1 shows on main grid)</label>
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:8px;">
-                        ${slots.map(slot => {
-                            const photoSrc = item.images.at(slot) || '';
-                            return `
-                            <div style="background:#fdf6f8; padding:8px; border-radius:10px; border:1px dashed #e5c5ce; text-align:center;">
-                                <div style="font-size:0.75rem; font-weight:600; color:#b76e79; margin-bottom:6px;">
-                                    ${slot === 0 ? 'Photo 1 (Main)' : 'Photo ' + (slot + 1) + ' (Optional)'}
-                                </div>
-                                ${photoSrc 
-                                    ? `<img id="edPreview-${idx}-${slot}" src="${photoSrc}" style="width:65px; height:65px; object-fit:cover; border-radius:8px; background:#fff; display:block; margin:0 auto 6px;">`
-                                    : `<div id="edPreview-${idx}-${slot}" style="width:65px; height:65px; border-radius:8px; background:#fff; border:1px solid #f8dce4; display:flex; align-items:center; justify-content:center; margin:0 auto 6px; font-size:0.7rem; color:#7a666d;">Empty</div>`
-                                }
-                                <label style="display:inline-block; background:#d85a82; color:#fff; padding:5px 11px; border-radius:20px; font-size:0.76rem; cursor:pointer; font-weight:500;">
-                                    ${photoSrc ? 'Change' : 'Upload'}
-                                    <input type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, ${idx}, ${slot})">
-                                </label>
-                                ${slot > 0 && photoSrc ? `<button type="button" onclick="removeSlotPhoto(${idx}, ${slot})" style="display:block; margin:4px auto 0; background:none; border:none; color:#c04055; font-size:0.72rem; text-decoration:underline; cursor:pointer;">Remove</button>` : ''}
-                                <div id="edStatus-${idx}-${slot}" style="font-size:0.7rem; color:#7a666d; margin-top:3px;"></div>
-                            </div>`;
-                        }).join('')}
-                    </div>
-                    
-                    <label class="ed-label">Short Card Description (1-2 lines)</label>
-                    <input class="ed-input" type="text" value="${item.shortDesc.replace(/"/g, '&quot;')}" oninput="editorItems.at(${idx}).shortDesc = this.value">
-                    
-                    <label class="ed-label">Full Pop-Up Description</label>
-                    <textarea class="ed-textarea" oninput="editorItems.at(${idx}).fullDesc = this.value">${item.fullDesc}</textarea>
-
-                    <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
-                    <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems.at(${idx}).youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
-                </div>`;
-            }).join('');
-        }
         function renderReviewsEditor() {
             const list = document.getElementById('editorReviewsList');
             if (!list) return;
@@ -1568,6 +1674,7 @@
                 name: "New Product",
                 price: 10.00,
                 stock: 10,
+                category: "",
                 image: defaultImg,
                 images: new Array(defaultImg),
                 shortDesc: "Short description for the main page.",
@@ -1613,7 +1720,6 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ password: pwd })
                 });
-
                 if (res.status === 401) {
                     sessionStorage.removeItem("nccq_admin_pwd");
                     alert("❌ Incorrect password.");
@@ -1626,8 +1732,10 @@
                 editorItems = JSON.parse(JSON.stringify(data.products || new Array()));
                 editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || new Array()));
                 pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || new Array()));
+                editorCategories = JSON.parse(JSON.stringify(data.categories || new Array()));
 
                 renderPendingEditor();
+                renderCategoriesEditor();
                 renderEditor();
                 renderReviewsEditor();
                 document.getElementById('secretEditorOverlay').style.display = 'block';
@@ -1652,7 +1760,8 @@
                         password: pwd,
                         products: editorItems,
                         approvedReviews: editorReviews,
-                        pendingReviews: pendingReviews
+                        pendingReviews: pendingReviews,
+                        categories: editorCategories
                     })
                 });
 
@@ -1695,101 +1804,6 @@
 document.addEventListener("DOMContentLoaded", function() {
     document.body.insertAdjacentHTML("beforeend", `
         <div class="modal-overlay" id="reviewThankYouModal" onclick="if(event.target.id==='reviewThankYouModal') this.style.display='none'">
-            <div style="background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%); border: 2px solid var(--soft-pink); border-radius: 24px; max-width: 420px; width: 100%; padding: 34px 26px; text-align: center; position: relative; box-shadow: 0 20px 45px rgba(216, 90, 130, 0.22); animation: popInReview 0.3s ease-out;">
-                <button type="button" class="modal-close" onclick="document.getElementById('reviewThankYouModal').style.display='none'">&times;</button>
-                <div style="font-size: 46px; margin-bottom: 10px;">👑💖✨</div>
-                <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.65rem; margin-bottom: 10px;">Thank You So Much!</h3>
-                <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 24px;">Your review has been sent straight to <strong style="color: var(--rose-gold);">Michal</strong>! It will pop up on the shop page just as soon as she gives it a quick peek and approves it. Happy budgeting! 💕</p>
-                <button type="button" class="btn-pink" onclick="document.getElementById('reviewThankYouModal').style.display='none'" style="padding: 12px 30px; font-size: 0.95rem;">Back to Shop ✨</button>
-            </div>
-        </div>
-        <div class="modal-overlay" id="adminLoginModal" onclick="if(event.target.id==='adminLoginModal') closeAdminLogin()">
-            <div style="background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%); border: 2px solid var(--soft-pink); border-radius: 24px; max-width: 390px; width: 100%; padding: 32px 26px; text-align: center; position: relative; box-shadow: 0 20px 45px rgba(216, 90, 130, 0.22); animation: popInReview 0.3s ease-out;">
-                <button type="button" class="modal-close" onclick="closeAdminLogin()">&times;</button>
-                <div style="font-size: 42px; margin-bottom: 8px;">👑🔐✨</div>
-                <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 6px;">Welcome Back, Cash Queen!</h3>
-                <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px;">Enter your secret password to open the boutique editor 💕</p>
-                <form onsubmit="submitAdminLogin(event)">
-                    <input type="password" id="adminPwdInput" class="ed-input" placeholder="Enter your password..." required style="text-align: center; font-size: 1rem; padding: 11px 14px; border-radius: 14px; border: 1.5px solid var(--soft-pink); margin-bottom: 10px;">
-                    <p id="adminLoginError" style="display: none; color: #c04055; font-size: 0.82rem; margin-bottom: 10px; font-weight: 500;"></p>
-                    <button type="submit" id="adminLoginBtn" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.95rem;">Unlock Boutique ✨</button>
-                </form>
-            </div>
-        </div>
-        <style>@keyframes popInReview { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }</style>
-    `);
-
-    const editorTitle = document.querySelector("#secretEditorOverlay h2");
-    if (editorTitle) {
-        editorTitle.insertAdjacentHTML("afterend", `
-            <div id="adminWelcomeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #fff0f5, #ffe4ec); border: 1.5px solid #f2b8ca; border-radius: 14px; padding: 12px 16px; margin: 12px 0 18px; box-shadow: 0 4px 12px rgba(216, 90, 130, 0.08);">
-                <div style="font-size: 1.12rem; color: var(--text-dark); line-height: 1.5;">💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: Hey gorgeous! i love you 💋💕 added your stupid stock check OK </div>
-                <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
-            </div>
-        `);
-    }
-});
-
-const _origAlert = window.alert;
-window.alert = function(msg) {
-    if (typeof msg === "string" && msg.includes("review has been sent to Michal")) {
-        document.getElementById("reviewThankYouModal").style.display = "flex";
-        return;
-    }
-    _origAlert(msg);
-};
-
-window.closeAdminLogin = function() {
-    document.getElementById('adminLoginModal').style.display = 'none';
-    document.getElementById('adminPwdInput').value = '';
-    document.getElementById('adminLoginError').style.display = 'none';
-    if (window.location.hash === '#cashqueen') {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-};
-
-window.openSecretEditor = async function() {
-    const savedPwd = sessionStorage.getItem("nccq_admin_pwd");
-    if (savedPwd) { await fetchAndOpenEditor(savedPwd, false); return; }
-    document.getElementById('adminLoginError').style.display = 'none';
-    document.getElementById('adminPwdInput').value = '';
-    document.getElementById('adminLoginModal').style.display = 'flex';
-    setTimeout(() => document.getElementById('adminPwdInput').focus(), 100);
-};
-
-window.submitAdminLogin = async function(e) {
-    e.preventDefault();
-    const pwd = document.getElementById('adminPwdInput').value;
-    if (pwd) await fetchAndOpenEditor(pwd, true);
-};
-
-window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
-    const btn = document.getElementById('adminLoginBtn');
-    const errBox = document.getElementById('adminLoginError');
-    if (btn) { btn.innerText = "Unlocking..."; btn.disabled = true; }
-    try {
-        const res = await fetch("/api/admin/load", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: pwd })
-        });
-        if (res.status === 401) {
-            sessionStorage.removeItem("nccq_admin_pwd");
-            if (errBox) { errBox.innerText = "❌ Oops, wrong password! Try again 💕"; errBox.style.display = 'block'; }
-            document.getElementById('adminLoginModal').style.display = 'flex';
-            return;
-        }
-        const data = await res.json();
-        sessionStorage.setItem("nccq_admin_pwd", pwd);
-        editorItems = JSON.parse(JSON.stringify(data.products || []));
-        editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || []));
-        pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
-        renderPendingEditor();
-        renderEditor();
-        renderReviewsEditor();
-        document.getElementById('adminLoginModal').style.display = 'none';
-        document.getElementById('adminPwdInput').value = '';
-        document.getElementById('adminWelcomeBanner').style.display = 'flex';
         document.getElementById('secretEditorOverlay').style.display = 'block';
     } catch (err) {
         if (errBox && isFreshLogin) { errBox.innerText = "Connection error: " + err.message; errBox.style.display = 'block'; }
