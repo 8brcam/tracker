@@ -2,6 +2,70 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
+    if (url.pathname === "/api/comments" && request.method === "GET") {
+      const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
+      try {
+        const rssRes = await fetch(`https://youtube.com{CHANNEL_ID}`);
+        const rssText = await rssRes.text();
+        const videoIdMatch = rssText.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+
+        if (!videoIdMatch) {
+          return new Response(JSON.stringify({ error: "No videos found" }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const videoId = videoIdMatch.at(1);
+
+        const pageRes = await fetch(`https://youtube.com{videoId}`, {
+          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
+        });
+        const html = await pageRes.text();
+
+        const apiKeyMatch = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+        const tokenMatch = html.match(/"continuationCommand":\{"token":"([^"]+)"/);
+
+        if (!apiKeyMatch || !tokenMatch) {
+          return new Response(JSON.stringify({ videoId, comments: [] }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const commentRes = await fetch(`https://youtube.com{apiKeyMatch.at(1)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            context: { client: { clientName: "WEB", clientVersion: "2.20240101.00.00" } },
+            continuation: tokenMatch.at(1),
+          }),
+        });
+        const data = await commentRes.json();
+
+        const comments = [];
+        const mutations = data?.frameworkUpdates?.entityBatchUpdate?.mutations || [];
+        for (const m of mutations) {
+          const c = m?.payload?.commentEntityPayload;
+          if (c?.properties?.content?.content) {
+            comments.push({
+              author: c.author?.displayName || "Viewer",
+              avatar: c.author?.avatarThumbnailUrl || "",
+              text: c.properties.content.content,
+              published: c.properties.publishedTime || "",
+            });
+          }
+        }
+
+        return new Response(JSON.stringify({ videoId, comments: comments.slice(0, 10) }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // 1. PUBLIC STORE DATA (GET /api/store)
     if (url.pathname === "/api/store" && request.method === "GET") {
       try {
@@ -26,7 +90,6 @@ export default {
         });
       }
     }
-
     // 2. CUSTOMER SUBMITS A REVIEW FOR APPROVAL (POST /api/review)
     if (url.pathname === "/api/review" && request.method === "POST") {
       try {
@@ -228,7 +291,6 @@ export default {
         });
       }
     }
-
     // 6. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
     if (url.pathname === "/api/confirm-order" && request.method === "POST") {
       try {
