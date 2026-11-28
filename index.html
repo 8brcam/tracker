@@ -1413,15 +1413,14 @@
                 img.src = tempUrl;
             });
         }
-        async function submitCustomerReview(e) {
+                async function submitCustomerReview(e) {
             e.preventDefault();
             const btn = document.getElementById("revSubmitBtn");
             const name = document.getElementById("revInputName").value;
             const stars = document.getElementById("revInputStars").value;
             const comment = document.getElementById("revInputComment").value;
             const fileList = document.getElementById("revInputPhoto").files;
-            const photoFile = (fileList && fileList.length > 0) ? fileList : null;
-
+            const photoFile = (fileList && fileList.length > 0) ? fileList.item(0) : null;
             btn.innerText = "Sending...";
             btn.disabled = true;
 
@@ -1656,10 +1655,10 @@
             target.image = target.images[0] || '';
             renderEditor();
         }
-        function handleImageUpload(event, idx, slot) {
+                function handleImageUpload(event, idx, slot) {
             const fileList = event.target.files;
             if (!fileList || fileList.length === 0) return;
-            const file = fileList[0];
+            const file = fileList.item(0);
 
             const status = document.getElementById(`edStatus-${idx}-${slot}`);
             status.innerText = "Optimizing...";
@@ -1686,11 +1685,11 @@
                 ctx.drawImage(img, 0, 0, width, height);
 
                 const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-                const target = editorItems[idx];
-                if (!target.images) target.images = [];
+                const target = editorItems.at(idx);
+                if (!target.images) target.images = new Array();
                 target.images.splice(slot, 1, compressedDataUrl);
                 target.images = target.images.filter(Boolean);
-                target.image = target.images[0];
+                target.image = target.images.at(0);
 
                 URL.revokeObjectURL(tempUrl);
                 renderEditor();
