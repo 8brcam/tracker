@@ -738,9 +738,9 @@
         <div class="channel-intro">
             <p>Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.</p>
             <div class="social-links-row">
-                <a href="https://youtube.com" target="_blank" rel="noopener" class="yt-btn">▶ YouTube</a>
-                <a href="https://instagram.com" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
-                <a href="https://ko-fi.com" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
+                <a href="https://www.youtube.com/@Northcountrycashqueen" target="_blank" rel="noopener" class="yt-btn">▶ YouTube</a>
+                <a href="https://www.instagram.com/northcountrycashqueen/" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
+                <a href="https://ko-fi.com/northcountrycashqueen" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
             </div>
         </div>
     </header>
@@ -856,7 +856,7 @@
                 <h2 style="font-family: 'Playfair Display', serif; color: var(--rose-gold); font-size: 1.75rem; margin-bottom: 6px;">Get in Touch</h2>
                 <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 18px;">Have a question about a product or an order? Send me a quick message below!</p>
 
-                <form action="https://formsubmit.co" method="POST" style="text-align: left;">
+                <form action="https://formsubmit.co/michalcaron1@gmail.com" method="POST" style="text-align: left;">
                     <input type="hidden" name="_subject" value="New Message from North Country Cash Queen Store">
                     <input type="hidden" name="_captcha" value="false">
 
@@ -1117,7 +1117,7 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://youtube.com" + videoId : "";
+                return videoId ? "https://youtube.com/embed/" + videoId : "";
             } catch (e) {
                 return "";
             }
