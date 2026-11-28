@@ -713,24 +713,24 @@
         <section id="fun" class="fun-strip" style="text-align: center;">
     <h2>A Little Extra Fun</h2>
     <p>Want a quick break while you browse? Play a mini-game!</p>
-    <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: #ff69b4; color: #fff; cursor: pointer;">
+    <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: #f8a5c2; color: #fff; cursor: pointer; box-shadow: 0 4px 10px rgba(248, 165, 194, 0.35);">
         🎮 Play Mini-Games
     </button>
 </section>
 
 <!-- Mini-Games Pop-up Modal -->
-<div id="gamesModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: #fff; border-radius: 16px; max-width: 380px; width: 100%; padding: 20px; position: relative; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+<div id="gamesModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #fff; border: 2px solid #fce4ec; border-radius: 16px; max-width: 380px; width: 100%; padding: 20px; position: relative; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
         
-        <button type="button" onclick="closeGamesModal()" aria-label="Close" style="position: absolute; top: 12px; right: 14px; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+        <button type="button" onclick="closeGamesModal()" aria-label="Close" style="position: absolute; top: 12px; right: 14px; background: none; border: none; font-size: 1.5rem; color: #b56576; cursor: pointer;">&times;</button>
         
         <h3 style="margin-top: 0;">Pick a Mini-Game</h3>
         
         <!-- Game Selector Tabs -->
-        <div style="display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap;">
-            <button type="button" onclick="loadGame('scratch.html', 280, 220)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">🎟️ Scratch</button>
-            <button type="button" onclick="loadGame('dice.html', 315, 435)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">🎲 Dice</button>
-            <button type="button" onclick="loadGame('stuffing.html', 300, 270)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-weight: 600;">💵 Cash Dash</button>
+        <div id="gameTabs" style="display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap;">
+            <button type="button" class="game-tab" onclick="loadGame('scratch.html', 280, 220, this)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #f8bbd0; background: #fff0f5; color: #880e4f; cursor: pointer; font-weight: 600;">🎟️ Scratch</button>
+            <button type="button" class="game-tab" onclick="loadGame('dice.html', 315, 435, this)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #f8bbd0; background: #fff0f5; color: #880e4f; cursor: pointer; font-weight: 600;">💰 Cash Catch</button>
+            <button type="button" class="game-tab" onclick="loadGame('stuffing.html', 300, 270, this)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #f8bbd0; background: #fff0f5; color: #880e4f; cursor: pointer; font-weight: 600;">💵 Cash Dash</button>
         </div>
 
         <!-- Active Game Container -->
@@ -743,7 +743,8 @@
 <script>
     function openGamesModal() {
         document.getElementById('gamesModal').style.display = 'flex';
-        loadGame('scratch.html', 280, 220); // Loads Scratch Card by default
+        const firstTab = document.querySelector('.game-tab');
+        loadGame('scratch.html', 280, 220, firstTab); // Loads Scratch Card by default
     }
 
     function closeGamesModal() {
@@ -751,11 +752,21 @@
         document.getElementById('activeGameFrame').src = ''; // Unloads game when closed
     }
 
-    function loadGame(file, w, h) {
+    function loadGame(file, w, h, btn) {
         const frame = document.getElementById('activeGameFrame');
         frame.src = file;
         frame.width = w;
         frame.height = h;
+
+        // Highlight the active tab
+        document.querySelectorAll('.game-tab').forEach(tab => {
+            tab.style.background = '#fff0f5';
+            tab.style.color = '#880e4f';
+        });
+        if (btn) {
+            btn.style.background = '#f8a5c2';
+            btn.style.color = '#ffffff';
+        }
     }
 
     // Close modal if user taps the dark background outside the box
@@ -763,7 +774,6 @@
         if (e.target === this) closeGamesModal();
     });
 </script>
-
         <section id="shop">
             <h2 class="section-title">Featured Goodies</h2>
             <div class="product-grid" id="productGrid"></div>
