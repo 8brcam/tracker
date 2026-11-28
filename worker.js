@@ -7,7 +7,7 @@ export default {
       try {
         const raw = env.SHOP_DATA ? await env.SHOP_DATA.get("store_data") : null;
         if (!raw) {
-          return new Response(JSON.stringify({ products: null, approvedReviews: null }), {
+          return new Response(JSON.stringify({ products: null, approvedReviews: null, categories: [] }), {
             headers: { "Content-Type": "application/json" },
           });
         }
@@ -15,6 +15,7 @@ export default {
         return new Response(JSON.stringify({
           products: parsed.products || [],
           approvedReviews: parsed.approvedReviews || [],
+          categories: Array.isArray(parsed.categories) ? parsed.categories : [],
         }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -45,7 +46,7 @@ export default {
         }
 
         const raw = await env.SHOP_DATA.get("store_data");
-        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [] };
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
         if (!Array.isArray(data.pendingReviews)) data.pendingReviews = [];
 
         data.pendingReviews.unshift({
@@ -81,12 +82,13 @@ export default {
         }
 
         const raw = await env.SHOP_DATA.get("store_data");
-        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [] };
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
 
         return new Response(JSON.stringify({
           products: data.products || [],
           approvedReviews: data.approvedReviews || [],
           pendingReviews: data.pendingReviews || [],
+          categories: Array.isArray(data.categories) ? data.categories : [],
         }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -116,6 +118,7 @@ export default {
           products: Array.isArray(body.products) ? body.products : [],
           approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : [],
           pendingReviews: Array.isArray(body.pendingReviews) ? body.pendingReviews : [],
+          categories: Array.isArray(body.categories) ? body.categories : [],
           processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
         };
 
