@@ -4,7 +4,7 @@ export default {
 
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
     if (url.pathname === "/api/comments" && request.method === "GET") {
-      const CHANNEL_ID = "UCxxxxxxxxxxxxxxxxxxxxxx";
+      const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
       try {
         const rssRes = await fetch(`https://youtube.com{CHANNEL_ID}`);
         const rssText = await rssRes.text();
