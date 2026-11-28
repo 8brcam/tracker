@@ -1550,7 +1550,7 @@
         }
         function renderEditor() {
             const list = document.getElementById('editorList');
-            const slots =;
+            const slots = new Array(0, 1, 2);
             list.innerHTML = editorItems.map((item, idx) => {
                 if (!item.images) item.images = item.image ? [item.image] : [];
 
@@ -1620,7 +1620,7 @@
         function renderReviewsEditor() {
             const list = document.getElementById('editorReviewsList');
             if (!list) return;
-            const starOptions =;
+            const starOptions = new Array(5, 4, 3, 2, 1);
             list.innerHTML = editorReviews.map((rev, idx) => `
                 <div class="ed-item-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
