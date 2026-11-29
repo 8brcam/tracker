@@ -900,8 +900,8 @@
                 <h2 class="modal-title" id="modalTitle"></h2>
                 <div class="modal-price" id="modalPrice"></div>
                 <p class="modal-full-desc" id="modalDesc"></p>
-                <div id="modalYoutubeWrap" style="display: none; flex-shrink: 0; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
-                    <iframe id="modalYoutube" width="100%" height="100%" src="" title="Product Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: block;"></iframe>
+                <div id="modalYoutubeWrap" style="display: none; flex-shrink: 0; width: 100%; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
+                    <iframe id="modalYoutube" style="width: 100%; height: 100%; display: block; border: 0;" src="" title="Product Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                 </div>
                 <button class="btn-pink" id="modalAddBtn" style="padding: 14px 25px; font-size: 1rem;">Add to Basket</button>
             </div>
@@ -1124,23 +1124,21 @@
             document.getElementById('reviewLightboxImg').src = src;
             document.getElementById('reviewPhotoModal').style.display = 'flex';
         }
-                function getYouTubeEmbedUrl(url) {
+                        function getYouTubeEmbedUrl(url) {
             if (!url) return "";
             try {
                 const clean = url.trim();
                 let videoId = "";
                 if (clean.includes("youtu.be/")) {
-                    videoId = clean.split("youtu.be/")[1].split(/[?&#/]/)[0];
+                    videoId = clean.split("youtu.be/").pop().split(/[?&#/]/).shift();
                 } else if (clean.includes("watch?v=")) {
-                    videoId = clean.split("watch?v=")[1].split(/[?&#/]/)[0];
+                    videoId = clean.split("watch?v=").pop().split(/[?&#/]/).shift();
                 } else if (clean.includes("/shorts/")) {
-                    videoId = clean.split("/shorts/")[1].split(/[?&#/]/)[0];
+                    videoId = clean.split("/shorts/").pop().split(/[?&#/]/).shift();
                 } else if (clean.includes("/embed/")) {
-                    videoId = clean.split("/embed/")[1].split(/[?&#/]/)[0];
-                } else if (clean.includes("/live/")) {
-                    videoId = clean.split("/live/")[1].split(/[?&#/]/)[0];
+                    videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://youtube.com/embed/" + videoId : "";
+                return videoId ? "https://youtube.com" + videoId : "";
             } catch (e) {
                 return "";
             }
@@ -1169,7 +1167,7 @@
             document.getElementById('modalPrice').innerHTML = `$${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${isOut ? 'Sold Out' : stock + ' available'})</span>`;
             document.getElementById('modalDesc').innerText = item.fullDesc;
 
-                        const ytWrap = document.getElementById('modalYoutubeWrap');
+            const ytWrap = document.getElementById('modalYoutubeWrap');
             const ytFrame = document.getElementById('modalYoutube');
             const embedUrl = getYouTubeEmbedUrl(item.youtube);
 
@@ -1177,12 +1175,12 @@
                 const isShort = (item.youtube || '').toLowerCase().includes('/shorts/');
                 if (isShort) {
                     ytWrap.style.aspectRatio = '9 / 16';
-                    ytWrap.style.width = '185px';
-                    ytWrap.style.maxWidth = '185px';
-                    ytWrap.style.flexShrink = '0';
-                    ytWrap.style.margin = '0 auto 16px';
+                    ytWrap.style.width = '280px';
+                    ytWrap.style.maxWidth = '100%';
+                    ytWrap.style.margin = '0 auto 20px';
                 } else {
                     ytWrap.style.aspectRatio = '16 / 9';
+                    ytWrap.style.width = '100%';
                     ytWrap.style.maxWidth = '100%';
                     ytWrap.style.margin = '0 0 20px';
                 }
