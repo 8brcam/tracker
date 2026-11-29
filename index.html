@@ -1140,7 +1140,7 @@
                 } else if (clean.includes("/live/")) {
                     videoId = clean.split("/live/")[1].split(/[?&#/]/)[0];
                 }
-                return videoId ? "https://youtube.com" + videoId + "?rel=0" : "";
+                return videoId ? "https://youtube.com/embed/" + videoId + "?rel=0" : "";
             } catch (e) {
                 return "";
             }
