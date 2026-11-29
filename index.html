@@ -981,10 +981,16 @@
         </div>
 
         <p>&copy; 2026 North Country Cash Queen. All rights reserved.</p>
-        <p style="font-size: 0.82rem; margin-top: 6px; color: var(--rose-gold);">
+                <p style="font-size: 0.82rem; margin-top: 6px; color: var(--rose-gold);">
             Website designed &amp; built with 💖 by her boyfriend, <strong>Bren</strong>
         </p>
     </footer>
+
+    <!-- Review Photo Lightbox -->
+    <div id="reviewPhotoModal" onclick="if(event.target.id==='reviewPhotoModal' || event.target.id==='reviewLightboxImg') this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.82); backdrop-filter:blur(4px); z-index:2500; justify-content:center; align-items:center; padding:20px; cursor:zoom-out;">
+        <button type="button" onclick="document.getElementById('reviewPhotoModal').style.display='none'" style="position:absolute; top:18px; right:22px; background:#f8dce4; color:#d85a82; border:none; width:38px; height:38px; border-radius:50%; font-size:1.3rem; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);">&times;</button>
+        <img id="reviewLightboxImg" src="" alt="Enlarged review photo" style="max-width:94vw; max-height:90vh; object-fit:contain; border-radius:16px; border:3px solid #ffffff; box-shadow:0 15px 40px rgba(0,0,0,0.35);">
+    </div>
     <script>
         /* === STORE DATA START === */
         const storeProducts = [
@@ -1095,9 +1101,9 @@
             grid.innerHTML = approvedReviews.map(r => {
                 const count = Math.min(5, Math.max(1, Number(r.stars) || 5));
                 return `
-                    <div class="review-card">
+                                        <div class="review-card">
                         <div>
-                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4;">` : ''}
+                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" title="Click to enlarge" onclick="openReviewPhoto(this.src)" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4; cursor:zoom-in; transition:transform 0.2s ease;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">` : ''}
                             <div class="review-stars">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</div>
                             <p class="review-comment">"${r.comment}"</p>
                         </div>
@@ -1105,6 +1111,11 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function openReviewPhoto(src) {
+            document.getElementById('reviewLightboxImg').src = src;
+            document.getElementById('reviewPhotoModal').style.display = 'flex';
         }
         function getYouTubeEmbedUrl(url) {
             if (!url) return "";
@@ -1149,11 +1160,21 @@
             document.getElementById('modalPrice').innerHTML = `$${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${isOut ? 'Sold Out' : stock + ' available'})</span>`;
             document.getElementById('modalDesc').innerText = item.fullDesc;
 
-            const ytWrap = document.getElementById('modalYoutubeWrap');
+                        const ytWrap = document.getElementById('modalYoutubeWrap');
             const ytFrame = document.getElementById('modalYoutube');
             const embedUrl = getYouTubeEmbedUrl(item.youtube);
 
             if (embedUrl) {
+                const isShort = (item.youtube || '').toLowerCase().includes('/shorts/');
+                if (isShort) {
+                    ytWrap.style.aspectRatio = '9 / 16';
+                    ytWrap.style.maxWidth = '250px';
+                    ytWrap.style.margin = '0 auto 20px';
+                } else {
+                    ytWrap.style.aspectRatio = '16 / 9';
+                    ytWrap.style.maxWidth = '100%';
+                    ytWrap.style.margin = '0 0 20px';
+                }
                 ytFrame.src = embedUrl;
                 ytWrap.style.display = 'block';
             } else {
@@ -1557,9 +1578,12 @@
                 if (!item.images) item.images = item.image ? [item.image] : [];
 
                 return `
-                <div class="ed-item-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Direct Product Link Ending: #${item.id}</span>
+                                <div class="ed-item-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Direct Link: #${item.id}</span>
+                            <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fdf6f8; border:1px solid #d85a82; color:#d85a82; border-radius:20px; padding:3px 10px; font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.2s ease;">📋 Copy Link</button>
+                        </div>
                         <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
                     </div>
                     <div class="ed-row-3">
@@ -1615,11 +1639,29 @@
 
                     <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
                     <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
-                </div>
+                                </div>
                 `;
             }).join('');
         }
+        function copyProductLink(id, btn) {
+            const fullUrl = `${window.location.origin}/#${id}`;
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                const orig = btn.innerText;
+                btn.innerText = "✓ Copied!";
+                btn.style.background = "#d85a82";
+                btn.style.color = "#ffffff";
+                setTimeout(() => {
+                    btn.innerText = orig;
+                    btn.style.background = "#fdf6f8";
+                    btn.style.color = "#d85a82";
+                }, 1800);
+            }).catch(() => {
+                prompt("Copy your direct product link:", fullUrl);
+            });
+        }
+
         function renderReviewsEditor() {
+
             const list = document.getElementById('editorReviewsList');
             if (!list) return;
             const starOptions = new Array(5, 4, 3, 2, 1);
