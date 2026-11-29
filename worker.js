@@ -5,25 +5,46 @@ export default {
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
-      try {
-        const rssRes = await fetch("https://youtube.com" + CHANNEL_ID);
-        const rssText = await rssRes.text();
-        const videoIdMatch = rssText.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+      const browserHeaders = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
+      };
 
-        if (!videoIdMatch) {
-          return new Response(JSON.stringify({ error: "No videos found" }), {
+      try {
+        let videoId = null;
+
+        // 1A. Try YouTube's official RSS feed with browser headers
+        const rssRes = await fetch("https://youtube.com" + CHANNEL_ID, {
+          headers: browserHeaders,
+        });
+        const rssText = await rssRes.text();
+        const rssMatch = rssText.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+        if (rssMatch) {
+          videoId = rssMatch.at(1);
+        }
+
+        // 1B. Fallback: Grab newest video ID straight from her /videos page
+        if (!videoId) {
+          const videosPageRes = await fetch("https://youtube.com", {
+            headers: browserHeaders,
+          });
+          const videosHtml = await videosPageRes.text();
+          const gridMatch = videosHtml.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+          if (gridMatch) {
+            videoId = gridMatch.at(1);
+          }
+        }
+
+        if (!videoId) {
+          return new Response(JSON.stringify({ error: "No videos found", rssStatus: rssRes.status }), {
             headers: { "Content-Type": "application/json" },
           });
         }
-        const videoId = videoIdMatch.at(1);
 
-        // Pass CONSENT cookie & Accept-Language to bypass UK/EU consent wall
+        // 2. Fetch the latest video page to grab YouTube's internal token & API key
         const pageRes = await fetch("https://youtube.com" + videoId, {
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Cookie": "CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
-          },
+          headers: browserHeaders,
         });
         const html = await pageRes.text();
 
@@ -40,11 +61,12 @@ export default {
           });
         }
 
+        // 3. Request the comments from YouTube's internal endpoint
         const commentRes = await fetch("https://youtube.com" + apiKeyMatch.at(1), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": browserHeaders["User-Agent"],
           },
           body: JSON.stringify({
             context: {
@@ -60,6 +82,7 @@ export default {
         });
         const data = await commentRes.json();
 
+        // 4. Extract author names and comment text
         const comments = [];
         const mutations = data?.frameworkUpdates?.entityBatchUpdate?.mutations || [];
         for (const m of mutations) {
