@@ -1138,7 +1138,7 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://youtube.com" + videoId : "";
+                return videoId ? "https://youtube.com/embed/" + videoId : "";
             } catch (e) {
                 return "";
             }
