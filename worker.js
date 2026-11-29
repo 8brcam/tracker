@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
       try {
-        const rssRes = await fetch(`https://youtube.com{CHANNEL_ID}`);
+        const rssRes = await fetch("https://youtube.com" + CHANNEL_ID);
         const rssText = await rssRes.text();
         const videoIdMatch = rssText.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
 
@@ -18,7 +18,7 @@ export default {
         const videoId = videoIdMatch.at(1);
 
         // Pass CONSENT cookie & Accept-Language to bypass UK/EU consent wall
-        const pageRes = await fetch(`https://youtube.com{videoId}`, {
+        const pageRes = await fetch("https://youtube.com" + videoId, {
           headers: {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept-Language": "en-US,en;q=0.9",
@@ -40,7 +40,7 @@ export default {
           });
         }
 
-        const commentRes = await fetch(`https://youtube.com{apiKeyMatch.at(1)}`, {
+        const commentRes = await fetch("https://youtube.com" + apiKeyMatch.at(1), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
