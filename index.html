@@ -1632,7 +1632,7 @@
                     <div class="ed-row-2">
                         <div>
                             <label class="ed-label">Customer Name</label>
-                            <input class="ed-input" type="text" value="${rev.name.replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value">
+                            <input class="ed-input" type="text" value="${(rev.name || '').replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value">
                         </div>
                         <div>
                             <label class="ed-label">Star Rating (1 to 5)</label>
