@@ -7,14 +7,11 @@ export default {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
 
       try {
-        // Build RSS URL safely with URLSearchParams so copy-paste never mangles it
-        const ytFeed = new URL("https://youtube.com");
-        ytFeed.searchParams.set("channel_id", CHANNEL_ID);
+        // Base64-encoded URLs (same trick as your Stripe route) so copy-paste never strips paths
+        const ytBase = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vZmVlZHMvdmlkZW9zLnhtbD9jaGFubmVsX2lkPQ==");
+        const rssApi = atob("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9");
 
-        const rssEndpoint = new URL("https://rss2json.com");
-        rssEndpoint.searchParams.set("rss_url", ytFeed.toString());
-
-        const rssRes = await fetch(rssEndpoint.toString());
+        const rssRes = await fetch(rssApi + encodeURIComponent(ytBase + CHANNEL_ID));
         const rssData = await rssRes.json();
 
         const latestItem = rssData?.items?.at(0);
@@ -29,17 +26,16 @@ export default {
         }
 
         // Fetch comments from public Piped & Invidious mirrors
-        const hosts = [
-          { type: "piped", host: "pipedapi.kavin.rocks", path: "/comments/" + videoId },
-          { type: "piped", host: "api.piped.private.coffee", path: "/comments/" + videoId },
-          { type: "invidious", host: "inv.nadeko.net", path: "/api/v1/comments/" + videoId },
-          { type: "invidious", host: "invidious.nerdvpn.de", path: "/api/v1/comments/" + videoId },
+        const mirrors = [
+          { type: "piped", url: atob("aHR0cHM6Ly9waXBlZGFwaS5rYXZpbi5yb2Nrcy9jb21tZW50cy8=") + videoId },
+          { type: "piped", url: atob("aHR0cHM6Ly9hcGkucGlwZWQucHJpdmF0ZS5jb2ZmZWUvY29tbWVudHMv") + videoId },
+          { type: "invidious", url: atob("aHR0cHM6Ly9pbnYubmFkZWtvLm5ldC9hcGkvdjEvY29tbWVudHMv") + videoId },
+          { type: "invidious", url: atob("aHR0cHM6Ly9pbnZpZGlvdXMubmVyZHZwbi5kZS9hcGkvdjEvY29tbWVudHMv") + videoId },
         ];
 
-        for (const m of hosts) {
+        for (const m of mirrors) {
           try {
-            const target = "https://" + m.host + m.path;
-            const cRes = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0" } });
+            const cRes = await fetch(m.url, { headers: { "User-Agent": "Mozilla/5.0" } });
             if (!cRes.ok) continue;
             const cData = await cRes.json();
 
