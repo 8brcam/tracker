@@ -13,6 +13,25 @@ export default {
         });
       }
 
+      const timeAgo = (isoString) => {
+        if (!isoString) return "";
+        const seconds = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+        if (seconds < 60) return "Just now";
+        const intervals = [
+          { label: "year", secs: 31536000 },
+          { label: "month", secs: 2592000 },
+          { label: "week", secs: 604800 },
+          { label: "day", secs: 86400 },
+          { label: "hour", secs: 3600 },
+          { label: "minute", secs: 60 },
+        ];
+        for (const item of intervals) {
+          const count = Math.floor(seconds / item.secs);
+          if (count >= 1) return count + " " + item.label + (count > 1 ? "s" : "") + " ago";
+        }
+        return "";
+      };
+
       try {
         const uploadsPlaylistId = CHANNEL_ID.replace(/^UC/, "UU");
         const playlistUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9wbGF5bGlzdEl0ZW1zP3BhcnQ9c25pcHBldCZwbGF5bGlzdElkPQ==") + uploadsPlaylistId + "&maxResults=1&key=" + env.YOUTUBE_API_KEY;
@@ -37,7 +56,7 @@ export default {
           });
         }
 
-        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=10&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
+        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=20&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
 
         const cRes = await fetch(commentsUrl);
         const cData = await cRes.json();
@@ -54,7 +73,7 @@ export default {
             author: snippet.authorDisplayName || "Viewer",
             avatar: snippet.authorProfileImageUrl || "",
             text: snippet.textDisplay || "",
-            published: snippet.publishedAt || "",
+            published: timeAgo(snippet.publishedAt),
           };
         });
 
