@@ -327,26 +327,25 @@
         @media (max-width: 550px) {
             .product-grid { grid-template-columns: 1fr; }
         }
-         .product-card {
+        .product-card {
             background: var(--card-bg);
             border-radius: 18px;
+            overflow: hidden;
             border: 1px solid var(--soft-pink);
             box-shadow: 0 8px 20px rgba(183, 110, 121, 0.08);
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             display: flex;
             flex-direction: column;
-            height: auto !important;
-            min-width: 0;
+            height: 465px;
         }
 
         .product-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 12px 25px rgba(216, 90, 130, 0.18);
         }
-                .clickable-area {
+        .clickable-area {
             cursor: pointer;
             flex-grow: 1;
-            min-height: 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -360,7 +359,6 @@
             object-fit: cover;
             object-position: center;
             background-color: #fdf6f8;
-            border-radius: 18px 18px 0 0;
             display: block;
         }
 
@@ -389,24 +387,22 @@
             font-weight: 500;
         }
 
-                .product-desc {
+        .product-desc {
             font-size: 0.86rem;
             color: var(--text-muted);
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            overflow-wrap: anywhere;
             line-height: 1.4;
         }
-                .product-footer {
+        .product-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
             border-top: 1px solid #f5e6ea;
             padding: 12px 18px 16px;
             height: 62px;
-            flex-shrink: 0;
         }
 
         .price {
@@ -481,10 +477,9 @@
             align-items: center;
             padding: 20px;
         }
-         .modal-box {
+        .modal-box {
             background: white;
             max-width: 960px;
-            max-height: 90vh;
             width: 100%;
             border-radius: 22px;
             overflow: hidden;
@@ -525,9 +520,7 @@
             padding: 35px 30px;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
-            max-height: 90vh;
-            overflow-y: auto;
+            justify-content: center;
         }
 
         .modal-title {
@@ -900,8 +893,8 @@
                 <h2 class="modal-title" id="modalTitle"></h2>
                 <div class="modal-price" id="modalPrice"></div>
                 <p class="modal-full-desc" id="modalDesc"></p>
-                <div id="modalYoutubeWrap" style="display: none; flex-shrink: 0; width: 100%; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
-                    <iframe id="modalYoutube" style="width: 100%; height: 100%; display: block; border: 0;" src="" title="Product Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                <div id="modalYoutubeWrap" style="display: none; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
+                    <iframe id="modalYoutube" width="100%" height="100%" src="" title="Product Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: block;"></iframe>
                 </div>
                 <button class="btn-pink" id="modalAddBtn" style="padding: 14px 25px; font-size: 1rem;">Add to Basket</button>
             </div>
@@ -988,16 +981,10 @@
         </div>
 
         <p>&copy; 2026 North Country Cash Queen. All rights reserved.</p>
-                <p style="font-size: 0.82rem; margin-top: 6px; color: var(--rose-gold);">
+        <p style="font-size: 0.82rem; margin-top: 6px; color: var(--rose-gold);">
             Website designed &amp; built with 💖 by her boyfriend, <strong>Bren</strong>
         </p>
     </footer>
-
-    <!-- Review Photo Lightbox -->
-    <div id="reviewPhotoModal" onclick="if(event.target.id==='reviewPhotoModal' || event.target.id==='reviewLightboxImg') this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.82); backdrop-filter:blur(4px); z-index:2500; justify-content:center; align-items:center; padding:20px; cursor:zoom-out;">
-        <button type="button" onclick="document.getElementById('reviewPhotoModal').style.display='none'" style="position:absolute; top:18px; right:22px; background:#f8dce4; color:#d85a82; border:none; width:38px; height:38px; border-radius:50%; font-size:1.3rem; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);">&times;</button>
-            <img id="reviewLightboxImg" src="" alt="Enlarged review photo" style="width:auto; height:auto; min-width:min(550px, 88vw); max-width:94vw; max-height:88vh; object-fit:contain; border-radius:16px; border:3px solid #ffffff; box-shadow:0 15px 40px rgba(0,0,0,0.35);">
-    </div>
     <script>
         /* === STORE DATA START === */
         const storeProducts = [
@@ -1108,9 +1095,9 @@
             grid.innerHTML = approvedReviews.map(r => {
                 const count = Math.min(5, Math.max(1, Number(r.stars) || 5));
                 return `
-                                        <div class="review-card">
+                    <div class="review-card">
                         <div>
-                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" title="Click to enlarge" onclick="openReviewPhoto(this.src)" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4; cursor:zoom-in; transition:transform 0.2s ease;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">` : ''}
+                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4;">` : ''}
                             <div class="review-stars">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</div>
                             <p class="review-comment">"${r.comment}"</p>
                         </div>
@@ -1119,12 +1106,7 @@
                 `;
             }).join('');
         }
-
-        function openReviewPhoto(src) {
-            document.getElementById('reviewLightboxImg').src = src;
-            document.getElementById('reviewPhotoModal').style.display = 'flex';
-        }
-                        function getYouTubeEmbedUrl(url) {
+        function getYouTubeEmbedUrl(url) {
             if (!url) return "";
             try {
                 const clean = url.trim();
@@ -1172,18 +1154,6 @@
             const embedUrl = getYouTubeEmbedUrl(item.youtube);
 
             if (embedUrl) {
-                const isShort = (item.youtube || '').toLowerCase().includes('/shorts/');
-                if (isShort) {
-                    ytWrap.style.aspectRatio = '9 / 16';
-                    ytWrap.style.width = '280px';
-                    ytWrap.style.maxWidth = '100%';
-                    ytWrap.style.margin = '0 auto 20px';
-                } else {
-                    ytWrap.style.aspectRatio = '16 / 9';
-                    ytWrap.style.width = '100%';
-                    ytWrap.style.maxWidth = '100%';
-                    ytWrap.style.margin = '0 0 20px';
-                }
                 ytFrame.src = embedUrl;
                 ytWrap.style.display = 'block';
             } else {
@@ -1420,7 +1390,7 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement("canvas");
-                    const maxSize = 1200;
+                    const maxSize = 500;
                     let width = img.width;
                     let height = img.height;
 
@@ -1587,12 +1557,9 @@
                 if (!item.images) item.images = item.image ? [item.image] : [];
 
                 return `
-                                <div class="ed-item-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Direct Link: #${item.id}</span>
-                            <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fdf6f8; border:1px solid #d85a82; color:#d85a82; border-radius:20px; padding:3px 10px; font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.2s ease;">📋 Copy Link</button>
-                        </div>
+                <div class="ed-item-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Direct Product Link Ending: #${item.id}</span>
                         <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
                     </div>
                     <div class="ed-row-3">
@@ -1648,29 +1615,11 @@
 
                     <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
                     <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
-                                </div>
+                </div>
                 `;
             }).join('');
         }
-        function copyProductLink(id, btn) {
-            const fullUrl = `${window.location.origin}/#${id}`;
-            navigator.clipboard.writeText(fullUrl).then(() => {
-                const orig = btn.innerText;
-                btn.innerText = "✓ Copied!";
-                btn.style.background = "#d85a82";
-                btn.style.color = "#ffffff";
-                setTimeout(() => {
-                    btn.innerText = orig;
-                    btn.style.background = "#fdf6f8";
-                    btn.style.color = "#d85a82";
-                }, 1800);
-            }).catch(() => {
-                prompt("Copy your direct product link:", fullUrl);
-            });
-        }
-
         function renderReviewsEditor() {
-
             const list = document.getElementById('editorReviewsList');
             if (!list) return;
             const starOptions = new Array(5, 4, 3, 2, 1);
@@ -1896,7 +1845,7 @@
             editorTitle.insertAdjacentHTML("afterend", `
                 <div id="adminWelcomeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #fff0f5, #ffe4ec); border: 1.5px solid #f2b8ca; border-radius: 14px; padding: 12px 16px; margin: 12px 0 18px; box-shadow: 0 4px 12px rgba(216, 90, 130, 0.08);">
                     <div style="font-size: 1.12rem; color: var(--text-dark); line-height: 1.5;">
-                        💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: Hey gorgeous! i love you 💋💕 update some products ok x
+                        💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: Hey gorgeous! i love you 💋💕 added your stupid stock check OK
                     </div>
                     <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
                 </div>
