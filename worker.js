@@ -2,35 +2,33 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
+    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — ZERO GOOGLE API KEY
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
 
       try {
-        // Base64-encoded URLs (same trick as your Stripe route) so copy-paste never strips paths
-        const ytBase = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vZmVlZHMvdmlkZW9zLnhtbD9jaGFubmVsX2lkPQ==");
-        const rssApi = atob("aHR0cHM6Ly9hcGkucnNzMmpzb24uY29tL3YxL2FwaS5qc29uP3Jzc191cmw9");
+        // Step 1: Get latest video ID from YouTube RSS via AllOrigins (bypasses Cloudflare 530 & rss2json limits)
+        const ytRss = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vZmVlZHMvdmlkZW9zLnhtbD9jaGFubmVsX2lkPQ==") + CHANNEL_ID;
+        const proxyUrl = atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=") + encodeURIComponent(ytRss);
 
-        const rssRes = await fetch(rssApi + encodeURIComponent(ytBase + CHANNEL_ID));
-        const rssData = await rssRes.json();
-
-        const latestItem = rssData?.items?.at(0);
-        const link = latestItem?.link || "";
-        const idMatch = link.match(/([a-zA-Z0-9_-]{11})$/);
+        const rssRes = await fetch(proxyUrl);
+        const xml = await rssRes.text();
+        const idMatch = xml.match(/<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/);
         const videoId = idMatch ? idMatch.at(1) : null;
 
         if (!videoId) {
-          return new Response(JSON.stringify({ error: "No videos found", rssData }), {
+          return new Response(JSON.stringify({ error: "Could not read video ID from RSS", status: rssRes.status }), {
             headers: { "Content-Type": "application/json" },
           });
         }
 
-        // Fetch comments from public Piped & Invidious mirrors
+        // Step 2: Fetch comments via active Invidious / Piped JSON mirrors
         const mirrors = [
-          { type: "piped", url: atob("aHR0cHM6Ly9waXBlZGFwaS5rYXZpbi5yb2Nrcy9jb21tZW50cy8=") + videoId },
-          { type: "piped", url: atob("aHR0cHM6Ly9hcGkucGlwZWQucHJpdmF0ZS5jb2ZmZWUvY29tbWVudHMv") + videoId },
           { type: "invidious", url: atob("aHR0cHM6Ly9pbnYubmFkZWtvLm5ldC9hcGkvdjEvY29tbWVudHMv") + videoId },
           { type: "invidious", url: atob("aHR0cHM6Ly9pbnZpZGlvdXMubmVyZHZwbi5kZS9hcGkvdjEvY29tbWVudHMv") + videoId },
+          { type: "invidious", url: atob("aHR0cHM6Ly9pbnZpZGlvdXMuZnVsbHdlYi5ldS9hcGkvdjEvY29tbWVudHMv") + videoId },
+          { type: "piped", url: atob("aHR0cHM6Ly9waXBlZGFwaS5rYXZpbi5yb2Nrcy9jb21tZW50cy8=") + videoId },
+          { type: "piped", url: atob("aHR0cHM6Ly9hcGkucGlwZWQucHJpdmF0ZS5jb2ZmZWUvY29tbWVudHMv") + videoId },
         ];
 
         for (const m of mirrors) {
@@ -39,19 +37,7 @@ export default {
             if (!cRes.ok) continue;
             const cData = await cRes.json();
 
-            if (m.type === "piped" && Array.isArray(cData.comments)) {
-              const comments = cData.comments.slice(0, 10).map(c => ({
-                author: c.author || "Viewer",
-                avatar: c.thumbnail || "",
-                text: c.commentText || "",
-                published: c.commentedTime || "",
-              }));
-              return new Response(JSON.stringify({ videoId, comments }), {
-                headers: { "Content-Type": "application/json" },
-              });
-            }
-
-            if (m.type === "invidious" && Array.isArray(cData.comments)) {
+            if (m.type === "invidious" && Array.isArray(cData.comments) && cData.comments.length > 0) {
               const comments = cData.comments.slice(0, 10).map(c => ({
                 author: c.author || "Viewer",
                 avatar: c.authorThumbnails?.at(0)?.url || "",
@@ -62,12 +48,63 @@ export default {
                 headers: { "Content-Type": "application/json" },
               });
             }
+
+            if (m.type === "piped" && Array.isArray(cData.comments) && cData.comments.length > 0) {
+              const comments = cData.comments.slice(0, 10).map(c => ({
+                author: c.author || "Viewer",
+                avatar: c.thumbnail || "",
+                text: c.commentText || "",
+                published: c.commentedTime || "",
+              }));
+              return new Response(JSON.stringify({ videoId, comments }), {
+                headers: { "Content-Type": "application/json" },
+              });
+            }
           } catch (e) {
             // Try next mirror
           }
         }
 
-        return new Response(JSON.stringify({ videoId, comments: [], error: "Mirrors busy" }), {
+        // Step 3: Fallback — Fetch video page via AllOrigins proxy & call YouTube InnerTube API directly
+        const watchUrl = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vd2F0Y2g/dj0=") + videoId;
+        const pageRes = await fetch(atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=") + encodeURIComponent(watchUrl));
+        const html = await pageRes.text();
+
+        const keyMatch = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+        const tokenMatch = html.match(/"continuationCommand":\{"token":"([^"]+)"/);
+
+        if (keyMatch && tokenMatch) {
+          const nextUrl = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20veW91dHViZWkvdjEvbmV4dD9rZXk9") + keyMatch.at(1);
+          const ytRes = await fetch(nextUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              context: { client: { clientName: "WEB", clientVersion: "2.20260101.00.00", hl: "en", gl: "US" } },
+              continuation: tokenMatch.at(1),
+            }),
+          });
+          const ytData = await ytRes.json();
+          const comments = [];
+          const mutations = ytData?.frameworkUpdates?.entityBatchUpdate?.mutations || [];
+          for (const m of mutations) {
+            const c = m?.payload?.commentEntityPayload;
+            if (c?.properties?.content?.content) {
+              comments.push({
+                author: c.author?.displayName || "Viewer",
+                avatar: c.author?.avatarThumbnailUrl || "",
+                text: c.properties.content.content,
+                published: c.properties.publishedTime || "",
+              });
+            }
+          }
+          if (comments.length > 0) {
+            return new Response(JSON.stringify({ videoId, comments: comments.slice(0, 10) }), {
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+        }
+
+        return new Response(JSON.stringify({ videoId, comments: [] }), {
           headers: { "Content-Type": "application/json" },
         });
       } catch (err) {
