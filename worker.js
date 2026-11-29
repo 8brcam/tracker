@@ -2,7 +2,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — OFFICIAL YOUTUBE DATA API V3
+    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — LATEST VIDEO ONLY, NEWEST FIRST
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
 
@@ -56,7 +56,7 @@ export default {
           });
         }
 
-        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=20&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
+        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=20&order=time&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
 
         const cRes = await fetch(commentsUrl);
         const cData = await cRes.json();
@@ -67,20 +67,26 @@ export default {
           });
         }
 
-        const comments = (cData.items || []).map(item => {
-          const snippet = item.snippet.topLevelComment.snippet;
-          return {
-            author: snippet.authorDisplayName || "Viewer",
-            avatar: snippet.authorProfileImageUrl || "",
-            text: snippet.textDisplay || "",
-            published: timeAgo(snippet.publishedAt),
-          };
-        });
+        const comments = (cData.items || [])
+          .sort((a, b) => {
+            const dateA = new Date(a.snippet.topLevelComment.snippet.publishedAt).getTime();
+            const dateB = new Date(b.snippet.topLevelComment.snippet.publishedAt).getTime();
+            return dateB - dateA;
+          })
+          .map(item => {
+            const snippet = item.snippet.topLevelComment.snippet;
+            return {
+              author: snippet.authorDisplayName || "Viewer",
+              avatar: snippet.authorProfileImageUrl || "",
+              text: snippet.textDisplay || "",
+              published: timeAgo(snippet.publishedAt),
+            };
+          });
 
         return new Response(JSON.stringify({ videoId, comments }), {
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "public, max-age=300",
+            "Cache-Control": "public, max-age=30",
           },
         });
       } catch (err) {
