@@ -5,99 +5,67 @@ export default {
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments)
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
-      const browserHeaders = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Cookie": "CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg",
-      };
 
       try {
-        let videoId = null;
+        // 1. Get her latest video ID via rss2json (bypasses Cloudflare 530 block on youtube.com)
+        const rssFeed = encodeURIComponent("https://youtube.com" + CHANNEL_ID);
+        const rssRes = await fetch("https://rss2json.com" + rssFeed);
+        const rssData = await rssRes.json();
 
-        // 1A. Try YouTube's official RSS feed with browser headers
-        const rssRes = await fetch("https://youtube.com" + CHANNEL_ID, {
-          headers: browserHeaders,
-        });
-        const rssText = await rssRes.text();
-        const rssMatch = rssText.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
-        if (rssMatch) {
-          videoId = rssMatch.at(1);
-        }
-
-        // 1B. Fallback: Grab newest video ID straight from her /videos page
-        if (!videoId) {
-          const videosPageRes = await fetch("https://youtube.com", {
-            headers: browserHeaders,
-          });
-          const videosHtml = await videosPageRes.text();
-          const gridMatch = videosHtml.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
-          if (gridMatch) {
-            videoId = gridMatch.at(1);
-          }
-        }
+        const latestItem = rssData?.items?.at(0);
+        const link = latestItem?.link || "";
+        const idMatch = link.match(/(?:v=|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        const videoId = idMatch ? idMatch.at(1) : null;
 
         if (!videoId) {
-          return new Response(JSON.stringify({ error: "No videos found", rssStatus: rssRes.status }), {
+          return new Response(JSON.stringify({ error: "No videos found", rssData }), {
             headers: { "Content-Type": "application/json" },
           });
         }
 
-        // 2. Fetch the latest video page to grab YouTube's internal token & API key
-        const pageRes = await fetch("https://youtube.com" + videoId, {
-          headers: browserHeaders,
-        });
-        const html = await pageRes.text();
+        // 2. Fetch comments from public Piped & Invidious mirrors (never blocked by Cloudflare)
+        const mirrors = [
+          { type: "piped", url: "https://kavin.rocks" + videoId },
+          { type: "piped", url: "https://private.coffee" + videoId },
+          { type: "invidious", url: "https://nadeko.net" + videoId },
+          { type: "invidious", url: "https://nerdvpn.de" + videoId },
+        ];
 
-        const apiKeyMatch = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
-        const tokenMatch = html.match(/"continuationCommand":\{"token":"([^"]+)"/);
+        for (const m of mirrors) {
+          try {
+            const cRes = await fetch(m.url, { headers: { "User-Agent": "Mozilla/5.0" } });
+            if (!cRes.ok) continue;
+            const cData = await cRes.json();
 
-        if (!apiKeyMatch || !tokenMatch) {
-          return new Response(JSON.stringify({
-            videoId,
-            comments: [],
-            debug: { hasKey: !!apiKeyMatch, hasToken: !!tokenMatch }
-          }), {
-            headers: { "Content-Type": "application/json" },
-          });
-        }
+            if (m.type === "piped" && Array.isArray(cData.comments)) {
+              const comments = cData.comments.slice(0, 10).map(c => ({
+                author: c.author || "Viewer",
+                avatar: c.thumbnail || "",
+                text: c.commentText || "",
+                published: c.commentedTime || "",
+              }));
+              return new Response(JSON.stringify({ videoId, comments }), {
+                headers: { "Content-Type": "application/json" },
+              });
+            }
 
-        // 3. Request the comments from YouTube's internal endpoint
-        const commentRes = await fetch("https://youtube.com" + apiKeyMatch.at(1), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": browserHeaders["User-Agent"],
-          },
-          body: JSON.stringify({
-            context: {
-              client: {
-                clientName: "WEB",
-                clientVersion: "2.20240501.01.00",
-                hl: "en",
-                gl: "US",
-              },
-            },
-            continuation: tokenMatch.at(1),
-          }),
-        });
-        const data = await commentRes.json();
-
-        // 4. Extract author names and comment text
-        const comments = [];
-        const mutations = data?.frameworkUpdates?.entityBatchUpdate?.mutations || [];
-        for (const m of mutations) {
-          const c = m?.payload?.commentEntityPayload;
-          if (c?.properties?.content?.content) {
-            comments.push({
-              author: c.author?.displayName || "Viewer",
-              avatar: c.author?.avatarThumbnailUrl || "",
-              text: c.properties.content.content,
-              published: c.properties.publishedTime || "",
-            });
+            if (m.type === "invidious" && Array.isArray(cData.comments)) {
+              const comments = cData.comments.slice(0, 10).map(c => ({
+                author: c.author || "Viewer",
+                avatar: c.authorThumbnails?.at(0)?.url || "",
+                text: c.content || "",
+                published: c.publishedText || "",
+              }));
+              return new Response(JSON.stringify({ videoId, comments }), {
+                headers: { "Content-Type": "application/json" },
+              });
+            }
+          } catch (e) {
+            // Try next mirror
           }
         }
 
-        return new Response(JSON.stringify({ videoId, comments: comments.slice(0, 10) }), {
+        return new Response(JSON.stringify({ videoId, comments: [], error: "Mirrors busy" }), {
           headers: { "Content-Type": "application/json" },
         });
       } catch (err) {
