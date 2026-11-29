@@ -1477,7 +1477,7 @@
         }
         function approvePendingReview(idx) {
             const removed = pendingReviews.splice(idx, 1);
-            const rev = removed;
+            const rev = removed.at(0);
             if (rev) {
                 editorReviews.unshift({
                     name: rev.name,
