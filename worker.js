@@ -7,14 +7,19 @@ export default {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
 
       try {
-        // 1. Get her latest video ID via rss2json (bypasses Cloudflare 530 block on youtube.com)
-        const rssFeed = encodeURIComponent("https://youtube.com" + CHANNEL_ID);
-        const rssRes = await fetch("https://rss2json.com" + rssFeed);
+        // Build RSS URL safely with URLSearchParams so copy-paste never mangles it
+        const ytFeed = new URL("https://youtube.com");
+        ytFeed.searchParams.set("channel_id", CHANNEL_ID);
+
+        const rssEndpoint = new URL("https://rss2json.com");
+        rssEndpoint.searchParams.set("rss_url", ytFeed.toString());
+
+        const rssRes = await fetch(rssEndpoint.toString());
         const rssData = await rssRes.json();
 
         const latestItem = rssData?.items?.at(0);
         const link = latestItem?.link || "";
-        const idMatch = link.match(/(?:v=|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        const idMatch = link.match(/([a-zA-Z0-9_-]{11})$/);
         const videoId = idMatch ? idMatch.at(1) : null;
 
         if (!videoId) {
@@ -23,17 +28,18 @@ export default {
           });
         }
 
-        // 2. Fetch comments from public Piped & Invidious mirrors (never blocked by Cloudflare)
-        const mirrors = [
-          { type: "piped", url: "https://kavin.rocks" + videoId },
-          { type: "piped", url: "https://private.coffee" + videoId },
-          { type: "invidious", url: "https://nadeko.net" + videoId },
-          { type: "invidious", url: "https://nerdvpn.de" + videoId },
+        // Fetch comments from public Piped & Invidious mirrors
+        const hosts = [
+          { type: "piped", host: "pipedapi.kavin.rocks", path: "/comments/" + videoId },
+          { type: "piped", host: "api.piped.private.coffee", path: "/comments/" + videoId },
+          { type: "invidious", host: "inv.nadeko.net", path: "/api/v1/comments/" + videoId },
+          { type: "invidious", host: "invidious.nerdvpn.de", path: "/api/v1/comments/" + videoId },
         ];
 
-        for (const m of mirrors) {
+        for (const m of hosts) {
           try {
-            const cRes = await fetch(m.url, { headers: { "User-Agent": "Mozilla/5.0" } });
+            const target = "https://" + m.host + m.path;
+            const cRes = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0" } });
             if (!cRes.ok) continue;
             const cData = await cRes.json();
 
