@@ -15,7 +15,7 @@ export default {
 
       try {
         const uploadsPlaylistId = CHANNEL_ID.replace(/^UC/, "UU");
-        const playlistUrl = `https://googleapis.com{uploadsPlaylistId}&maxResults=1&key=${env.YOUTUBE_API_KEY}`;
+        const playlistUrl = "https://googleapis.com" + uploadsPlaylistId + "&maxResults=1&key=" + env.YOUTUBE_API_KEY;
 
         const plRes = await fetch(playlistUrl);
         const plData = await plRes.json();
@@ -37,7 +37,7 @@ export default {
           });
         }
 
-        const commentsUrl = `https://googleapis.com{videoId}&maxResults=10&order=relevance&textFormat=plainText&key=${env.YOUTUBE_API_KEY}`;
+        const commentsUrl = "https://googleapis.com" + videoId + "&maxResults=10&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
 
         const cRes = await fetch(commentsUrl);
         const cData = await cRes.json();
@@ -223,9 +223,9 @@ export default {
         const zeroIdx = 0;
         const params = new URLSearchParams();
         params.append("mode", "payment");
-        params.append("success_url", `${url.origin}/?success=true&session_id={CHECKOUT_SESSION_ID}`);
-        params.append("cancel_url", `${url.origin}/`);
-        params.append(`shipping_address_collection[allowed_countries][${zeroIdx}]`, "US");
+        params.append("success_url", url.origin + "/?success=true&session_id={CHECKOUT_SESSION_ID}");
+        params.append("cancel_url", url.origin + "/");
+        params.append("shipping_address_collection[allowed_countries][" + zeroIdx + "]", "US");
 
         for (let idx = 0; idx < items.length; idx++) {
           const item = items[idx];
@@ -233,7 +233,7 @@ export default {
           const official = catalog.find(p => p.id === item.id || p.name === item.name);
 
           if (!official) {
-            return new Response(JSON.stringify({ error: `Product "${item.name || "Unknown"}" not found.` }), {
+            return new Response(JSON.stringify({ error: "Product \"" + (item.name || "Unknown") + "\" not found." }), {
               status: 400,
               headers: { "Content-Type": "application/json" },
             });
@@ -242,13 +242,13 @@ export default {
           if (official.stock !== undefined) {
             const available = Number(official.stock);
             if (available <= 0) {
-              return new Response(JSON.stringify({ error: `Sorry, "${official.name}" is sold out!` }), {
+              return new Response(JSON.stringify({ error: "Sorry, \"" + official.name + "\" is sold out!" }), {
                 status: 400,
                 headers: { "Content-Type": "application/json" },
               });
             }
             if (qty > available) {
-              return new Response(JSON.stringify({ error: `Only ${available} of "${official.name}" left in stock.` }), {
+              return new Response(JSON.stringify({ error: "Only " + available + " of \"" + official.name + "\" left in stock." }), {
                 status: 400,
                 headers: { "Content-Type": "application/json" },
               });
@@ -262,26 +262,26 @@ export default {
           subtotal += price * qty;
           purchasedSummary.push({ id, name, qty });
 
-          params.append(`line_items[${idx}][price_data][currency]`, "usd");
-          params.append(`line_items[${idx}][price_data][product_data][name]`, name);
-          params.append(`line_items[${idx}][price_data][unit_amount]`, String(Math.round(price * 100)));
-          params.append(`line_items[${idx}][quantity]`, String(qty));
+          params.append("line_items[" + idx + "][price_data][currency]", "usd");
+          params.append("line_items[" + idx + "][price_data][product_data][name]", name);
+          params.append("line_items[" + idx + "][price_data][unit_amount]", String(Math.round(price * 100)));
+          params.append("line_items[" + idx + "][quantity]", String(qty));
         }
 
         params.append("metadata[purchased_items]", JSON.stringify(purchasedSummary));
 
         const shippingAmount = subtotal >= 50 ? 0 : 600;
         const shippingLabel = subtotal >= 50 ? "Free Standard Shipping ($50+ Order)" : "Standard USA Shipping";
-        params.append(`shipping_options[${zeroIdx}][shipping_rate_data][type]`, "fixed_amount");
-        params.append(`shipping_options[${zeroIdx}][shipping_rate_data][fixed_amount][amount]`, String(shippingAmount));
-        params.append(`shipping_options[${zeroIdx}][shipping_rate_data][fixed_amount][currency]`, "usd");
-        params.append(`shipping_options[${zeroIdx}][shipping_rate_data][display_name]`, shippingLabel);
+        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][type]", "fixed_amount");
+        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][amount]", String(shippingAmount));
+        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][currency]", "usd");
+        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][display_name]", shippingLabel);
 
         const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-        const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
+        const stripeRes = await fetch("https://" + stripeHost + "/v1/checkout/sessions", {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${env.STRIPE_SECRET_KEY}`,
+            "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
             "Content-Type": "application/x-www-form-urlencoded",
           },
           body: params.toString(),
@@ -334,10 +334,10 @@ export default {
         }
 
         const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-        const verifyRes = await fetch(`https://${stripeHost}/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+        const verifyRes = await fetch("https://" + stripeHost + "/v1/checkout/sessions/" + encodeURIComponent(sessionId), {
           method: "GET",
           headers: {
-            "Authorization": `Bearer ${env.STRIPE_SECRET_KEY}`,
+            "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
           },
         });
 
