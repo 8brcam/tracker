@@ -2,110 +2,67 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — ZERO GOOGLE API KEY
+    // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — OFFICIAL YOUTUBE DATA API V3
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
 
-      try {
-        // Step 1: Get latest video ID from YouTube RSS via AllOrigins (bypasses Cloudflare 530 & rss2json limits)
-        const ytRss = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vZmVlZHMvdmlkZW9zLnhtbD9jaGFubmVsX2lkPQ==") + CHANNEL_ID;
-        const proxyUrl = atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=") + encodeURIComponent(ytRss);
+      if (!env.YOUTUBE_API_KEY) {
+        return new Response(JSON.stringify({ error: "Missing YOUTUBE_API_KEY secret" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
-        const rssRes = await fetch(proxyUrl);
-        const xml = await rssRes.text();
-        const idMatch = xml.match(/<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/);
-        const videoId = idMatch ? idMatch.at(1) : null;
+      try {
+        const uploadsPlaylistId = CHANNEL_ID.replace(/^UC/, "UU");
+        const playlistUrl = `https://googleapis.com{uploadsPlaylistId}&maxResults=1&key=${env.YOUTUBE_API_KEY}`;
+
+        const plRes = await fetch(playlistUrl);
+        const plData = await plRes.json();
+
+        if (!plRes.ok) {
+          return new Response(JSON.stringify({ error: plData.error?.message || "Failed to fetch latest video" }), {
+            status: plRes.status,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const firstItem = Array.isArray(plData.items) ? plData.items.at(0) : null;
+        const videoId = firstItem?.snippet?.resourceId?.videoId;
 
         if (!videoId) {
-          return new Response(JSON.stringify({ error: "Could not read video ID from RSS", status: rssRes.status }), {
+          return new Response(JSON.stringify({ error: "No videos found on channel" }), {
+            status: 404,
             headers: { "Content-Type": "application/json" },
           });
         }
 
-        // Step 2: Fetch comments via active Invidious / Piped JSON mirrors
-        const mirrors = [
-          { type: "invidious", url: atob("aHR0cHM6Ly9pbnYubmFkZWtvLm5ldC9hcGkvdjEvY29tbWVudHMv") + videoId },
-          { type: "invidious", url: atob("aHR0cHM6Ly9pbnZpZGlvdXMubmVyZHZwbi5kZS9hcGkvdjEvY29tbWVudHMv") + videoId },
-          { type: "invidious", url: atob("aHR0cHM6Ly9pbnZpZGlvdXMuZnVsbHdlYi5ldS9hcGkvdjEvY29tbWVudHMv") + videoId },
-          { type: "piped", url: atob("aHR0cHM6Ly9waXBlZGFwaS5rYXZpbi5yb2Nrcy9jb21tZW50cy8=") + videoId },
-          { type: "piped", url: atob("aHR0cHM6Ly9hcGkucGlwZWQucHJpdmF0ZS5jb2ZmZWUvY29tbWVudHMv") + videoId },
-        ];
+        const commentsUrl = `https://googleapis.com{videoId}&maxResults=10&order=relevance&textFormat=plainText&key=${env.YOUTUBE_API_KEY}`;
 
-        for (const m of mirrors) {
-          try {
-            const cRes = await fetch(m.url, { headers: { "User-Agent": "Mozilla/5.0" } });
-            if (!cRes.ok) continue;
-            const cData = await cRes.json();
+        const cRes = await fetch(commentsUrl);
+        const cData = await cRes.json();
 
-            if (m.type === "invidious" && Array.isArray(cData.comments) && cData.comments.length > 0) {
-              const comments = cData.comments.slice(0, 10).map(c => ({
-                author: c.author || "Viewer",
-                avatar: c.authorThumbnails?.at(0)?.url || "",
-                text: c.content || "",
-                published: c.publishedText || "",
-              }));
-              return new Response(JSON.stringify({ videoId, comments }), {
-                headers: { "Content-Type": "application/json" },
-              });
-            }
-
-            if (m.type === "piped" && Array.isArray(cData.comments) && cData.comments.length > 0) {
-              const comments = cData.comments.slice(0, 10).map(c => ({
-                author: c.author || "Viewer",
-                avatar: c.thumbnail || "",
-                text: c.commentText || "",
-                published: c.commentedTime || "",
-              }));
-              return new Response(JSON.stringify({ videoId, comments }), {
-                headers: { "Content-Type": "application/json" },
-              });
-            }
-          } catch (e) {
-            // Try next mirror
-          }
-        }
-
-        // Step 3: Fallback — Fetch video page via AllOrigins proxy & call YouTube InnerTube API directly
-        const watchUrl = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20vd2F0Y2g/dj0=") + videoId;
-        const pageRes = await fetch(atob("aHR0cHM6Ly9hcGkuYWxsb3JpZ2lucy53aW4vcmF3P3VybD0=") + encodeURIComponent(watchUrl));
-        const html = await pageRes.text();
-
-        const keyMatch = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
-        const tokenMatch = html.match(/"continuationCommand":\{"token":"([^"]+)"/);
-
-        if (keyMatch && tokenMatch) {
-          const nextUrl = atob("aHR0cHM6Ly93d3cueW91dHViZS5jb20veW91dHViZWkvdjEvbmV4dD9rZXk9") + keyMatch.at(1);
-          const ytRes = await fetch(nextUrl, {
-            method: "POST",
+        if (!cRes.ok) {
+          return new Response(JSON.stringify({ videoId, comments: [], error: cData.error?.message }), {
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              context: { client: { clientName: "WEB", clientVersion: "2.20260101.00.00", hl: "en", gl: "US" } },
-              continuation: tokenMatch.at(1),
-            }),
           });
-          const ytData = await ytRes.json();
-          const comments = [];
-          const mutations = ytData?.frameworkUpdates?.entityBatchUpdate?.mutations || [];
-          for (const m of mutations) {
-            const c = m?.payload?.commentEntityPayload;
-            if (c?.properties?.content?.content) {
-              comments.push({
-                author: c.author?.displayName || "Viewer",
-                avatar: c.author?.avatarThumbnailUrl || "",
-                text: c.properties.content.content,
-                published: c.properties.publishedTime || "",
-              });
-            }
-          }
-          if (comments.length > 0) {
-            return new Response(JSON.stringify({ videoId, comments: comments.slice(0, 10) }), {
-              headers: { "Content-Type": "application/json" },
-            });
-          }
         }
 
-        return new Response(JSON.stringify({ videoId, comments: [] }), {
-          headers: { "Content-Type": "application/json" },
+        const comments = (cData.items || []).map(item => {
+          const snippet = item.snippet.topLevelComment.snippet;
+          return {
+            author: snippet.authorDisplayName || "Viewer",
+            avatar: snippet.authorProfileImageUrl || "",
+            text: snippet.textDisplay || "",
+            published: snippet.publishedAt || "",
+          };
+        });
+
+        return new Response(JSON.stringify({ videoId, comments }), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "public, max-age=300",
+          },
         });
       } catch (err) {
         return new Response(JSON.stringify({ error: err.message }), {
@@ -139,6 +96,7 @@ export default {
         });
       }
     }
+
     // 2. CUSTOMER SUBMITS A REVIEW FOR APPROVAL (POST /api/review)
     if (url.pathname === "/api/review" && request.method === "POST") {
       try {
@@ -149,7 +107,6 @@ export default {
         const photo = (typeof body.photo === "string" && body.photo.startsWith("data:image/"))
           ? body.photo
           : "";
-
         if (!name || !comment) {
           return new Response(JSON.stringify({ error: "Name and comment are required." }), {
             status: 400,
@@ -245,6 +202,7 @@ export default {
         });
       }
     }
+
     // 5. STRIPE CHECKOUT (POST /api/checkout)
     if (url.pathname === "/api/checkout" && request.method === "POST") {
       try {
@@ -274,7 +232,14 @@ export default {
           const qty = Number(item.qty || item.quantity || 1);
           const official = catalog.find(p => p.id === item.id || p.name === item.name);
 
-          if (official && official.stock !== undefined) {
+          if (!official) {
+            return new Response(JSON.stringify({ error: `Product "${item.name || "Unknown"}" not found.` }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          if (official.stock !== undefined) {
             const available = Number(official.stock);
             if (available <= 0) {
               return new Response(JSON.stringify({ error: `Sorry, "${official.name}" is sold out!` }), {
@@ -290,9 +255,9 @@ export default {
             }
           }
 
-          const price = official ? Number(official.price) : Number(item.price);
-          const name = official ? official.name : String(item.name);
-          const id = official ? official.id : String(item.id || "");
+          const price = Number(official.price);
+          const name = official.name;
+          const id = official.id;
 
           subtotal += price * qty;
           purchasedSummary.push({ id, name, qty });
