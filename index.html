@@ -900,8 +900,8 @@
                 <h2 class="modal-title" id="modalTitle"></h2>
                 <div class="modal-price" id="modalPrice"></div>
                 <p class="modal-full-desc" id="modalDesc"></p>
-                                <div id="modalYoutubeWrap" style="display: none; flex-shrink: 0; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
-                    <iframe id="modalYoutube" width="100%" height="100%" src="" title="Product Video" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="display: block;"></iframe>
+                <div id="modalYoutubeWrap" style="display: none; flex-shrink: 0; margin-bottom: 20px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--soft-pink); aspect-ratio: 16 / 9;">
+                    <iframe id="modalYoutube" width="100%" height="100%" src="" title="Product Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: block;"></iframe>
                 </div>
                 <button class="btn-pink" id="modalAddBtn" style="padding: 14px 25px; font-size: 1rem;">Add to Basket</button>
             </div>
@@ -1140,7 +1140,7 @@
                 } else if (clean.includes("/live/")) {
                     videoId = clean.split("/live/")[1].split(/[?&#/]/)[0];
                 }
-                return videoId ? "https://youtube.com/embed/" + videoId + "?rel=0" : "";
+                return videoId ? "https://youtube.com" + videoId : "";
             } catch (e) {
                 return "";
             }
