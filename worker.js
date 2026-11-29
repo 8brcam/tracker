@@ -15,7 +15,7 @@ export default {
 
       try {
         const uploadsPlaylistId = CHANNEL_ID.replace(/^UC/, "UU");
-        const playlistUrl = "https://googleapis.com" + uploadsPlaylistId + "&maxResults=1&key=" + env.YOUTUBE_API_KEY;
+        const playlistUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9wbGF5bGlzdEl0ZW1zP3BhcnQ9c25pcHBldCZwbGF5bGlzdElkPQ==") + uploadsPlaylistId + "&maxResults=1&key=" + env.YOUTUBE_API_KEY;
 
         const plRes = await fetch(playlistUrl);
         const plData = await plRes.json();
@@ -37,7 +37,7 @@ export default {
           });
         }
 
-        const commentsUrl = "https://googleapis.com" + videoId + "&maxResults=10&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
+        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=10&order=relevance&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
 
         const cRes = await fetch(commentsUrl);
         const cData = await cRes.json();
