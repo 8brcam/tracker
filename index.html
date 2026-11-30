@@ -839,19 +839,17 @@
                 document.getElementById('activeGameFrame').src = '';
             }
 
-            function loadGame(file, w, h, btn) {
+                        function loadGame(file, w, h, btn) {
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file;
                 frame.width = w;
                 frame.height = h;
 
                 document.querySelectorAll('.game-tab').forEach(tab => {
-                    tab.style.background = '#fff0f5';
-                    tab.style.color = '#880e4f';
+                    tab.classList.remove('active');
                 });
                 if (btn) {
-                    btn.style.background = '#f8a5c2';
-                    btn.style.color = '#ffffff';
+                    btn.classList.add('active');
                 }
             }
 
