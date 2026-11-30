@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Country Cash Queen - 🐕 Snoopy</title>
+  <style>
+    body {
+      font-family: "Quicksand", "Trebuchet MS", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: transparent;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 310px;
+      height: 430px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #8ecae6 0%, #bde0fe 55%, #d8f3dc 82%, #52b788 100%);
+      border: 3.5px solid #ffd166;
+      box-shadow: 0 12px 28px rgba(155, 34, 38, 0.3);
+      touch-action: none;
+      transition: box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .game-wrap.hurt {
+      box-shadow: 0 0 0 4px #e63946, 0 12px 28px rgba(230, 57, 70, 0.55);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #9b2226;
+      z-index: 2;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 5px 9px;
+      border-radius: 14px;
+      border: 2px solid #ffd166;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .mute-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #ffd166;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 250, 250, 0.95);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #9b2226;
+      z-index: 3;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #1b4332;
+      background: #d8f3dc;
+      border: 1.5px solid #52b788;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .overlay h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: #9b2226;
+    }
+
+    .rules {
+      background: #fff;
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      font-weight: 700;
+    }
+
+    .rules .good { color: #1b4332; }
+    .rules .bonus { color: #b5651d; }
+    .rules .bad  { color: #d90429; }
+    .rules .tip  {
+      color: #2d6a4f;
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #d90429, #9b2226);
+      color: #fff;
+      border: 2px solid #ffd166;
+      padding: 10px 26px;
+      border-radius: 22px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(155, 34, 38, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap" id="wrap">
+    <div class="hud">
+      <div class="pill">💵 $<span id="score">0</span></div>
+      <div class="pill">Lv <span id="levelNum">1</span>/5</div>
+      <div class="pill" id="lives">❤️❤️❤️</div>
+      <button class="mute-btn" id="muteBtn" type="button" title="Toggle Music">🔊</button>
+    </div>
+
+    <canvas id="game" width="310" height="430"></canvas>
+
+    <div class="overlay" id="overlay">
+      <div class="badge">👑 North Country Cash Queen 💵</div>
+      <h2>🐕 Snoopy</h2>
+      <div class="rules">
+        <div class="good">🐾 Tap in the Sky to Toss 🦴 Bones!</div>
+        <div class="good">💵 Pop $10 Notes &amp; 👑 $25 Crowns</div>
+        <div class="bonus">✨ Hit 💌 $50 Savings Envelopes</div>
+        <div class="bad">❌ Don't hit the 🚫 Debt Bombs!</div>
+        <div class="tip">Save $500 per level across 5 roof-top challenges!</div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Play Level 1</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const wrap = document.getElementById("wrap");
+      const overlay = document.getElementById("overlay");
+      const scoreEl = document.getElementById("score");
+      const levelEl = document.getElementById("levelNum");
+      const livesEl = document.getElementById("lives");
+      const startBtn = document.getElementById("startBtn");
+      const muteBtn = document.getElementById("muteBtn");
+
+      function fitFrame() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (vw > 0 && vh > 0 && (vw < 320 || vh < 440)) {
+          const s = Math.min((vw - 8) / 310, (vh - 8) / 430, 1);
+          wrap.style.transform = "scale(" + s + ")";
+          wrap.style.transformOrigin = "center center";
+        } else {
+          wrap.style.transform = "";
+        }
+      }
+      fitFrame();
+      window.addEventListener("resize", fitFrame);
+
+      let running = false;
+      let muted = false;
+      let score = 0;
+      let level = 1;
+      let lives = 3;
+      const maxLevels = 5;
+      const goalPerLevel = 500;
+
+      const groundY = 398;
+      const shedX = 148;
+      const roofPeakY = groundY - 94;
+      // Snoopy stands on top of the main roof ridge
+      const pupX = shedX - 18;
+      const pupY = roofPeakY;
+
+      let aimAngle = -Math.PI / 2;
+      let tossAnim = 0;
+      let bones = [];
+      let targets = [];
+      let popups = [];
+      let clouds = [
+        { x: 45, y: 74, s: 0.9 },
+        { x: 225, y: 95, s: 1.05 }
+      ];
+      let spawnTimer = 0;
+      let frameCount = 0;
+
+      let audioCtx = null;
+      let songTimer = null;
+      let noteIndex = 0;
+
+      const levelMessages = {
+        1: {
+          title: "Level 1 Complete! 🎉",
+          msg: "First $500 stuffed! Snoopy is doing a happy dance on the red shed!"
+        },
+        2: {
+          title: "Level 2 Complete! 🌟",
+          msg: "$1,000 saved! Every envelope you fill brings real peace of mind."
+        },
+        3: {
+          title: "Level 3 Complete! 💵",
+          msg: "$1,500 stashed! Steady habits beat perfection every single time!"
+        },
+        4: {
+          title: "Level 4 Complete! 👑",
+          msg: "$2,000 banked! One final round to hit your $2,500 Cash Queen goal!"
+        }
+      };
+
+      const N = {
+        C2: 65.41, G2: 98.00, C3: 130.81, E3: 164.81, F2: 87.31, F3: 174.61, G3: 196.00, A3: 220.00,
+        D3: 146.83, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
+        Bb4: 466.16, B4: 493.88, C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46,
+        G5: 783.99, A5: 880.00
+      };
+
+      const jazzStrideLoop = [
+        [[N.E4, N.G4, N.C5], [N.C2, N.C3], 0.65],
+        [[N.E5], [], 0.35],
+        [[N.D5], [N.E4, N.G4, N.A4], 0.65],
+        [[N.C5], [], 0.35],
+        [[N.A4, N.C5], [N.G2, N.G3], 0.65],
+        [[N.G4], [], 0.35],
+        [[N.E4, N.A4], [N.E4, N.G4, N.C5], 1.0],
+
+        [[N.F4, N.A4, N.Eb5], [N.F2, N.F3], 0.65],
+        [[N.D5], [], 0.35],
+        [[N.C5], [N.A4, N.Eb5], 0.65],
+        [[N.A4], [], 0.35],
+        [[N.G4, N.C5], [N.C3, N.G3], 0.65],
+        [[N.A4], [], 0.35],
+        [[N.G4, N.B4], [N.G4, N.D5], 1.0],
+
+        [[N.E4, N.G4, N.C5], [N.C2, N.C3], 0.65],
+        [[N.G5], [], 0.35],
+        [[N.E5], [N.E4, N.G4, N.C5], 0.65],
+        [[N.C5], [], 0.35],
+        [[N.D5, N.F5], [N.D3, N.A3], 0.65],
+        [[N.E5], [], 0.35],
+        [[N.D5, N.F5], [N.F4, N.A4, N.C5], 1.0],
+
+        [[N.B4, N.D5, N.G5], [N.G2, N.G3], 0.65],
+        [[N.E5], [], 0.35],
+        [[N.D5], [N.F4, N.B4], 0.65],
+        [[N.B4], [], 0.35],
+        [[N.E4, N.G4, N.C5], [N.C2, N.C3], 1.0],
+        [[N.G4, N.C5, N.E5], [N.G2, N.G3], 1.0]
+      ];
+
+      function ensureAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function playJazzKey(freq, startTime, duration, volume, isBass) {
+        if (!audioCtx || freq <= 0) return;
+
+        const fund = audioCtx.createOscillator();
+        const harm2 = audioCtx.createOscillator();
+        const harm3 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        fund.type = "triangle";
+        harm2.type = "sine";
+        harm3.type = "sine";
+
+        fund.frequency.setValueAtTime(freq, startTime);
+        harm2.frequency.setValueAtTime(freq * 2, startTime);
+        harm3.frequency.setValueAtTime(freq * 3, startTime);
+
+        const g2 = audioCtx.createGain();
+        const g3 = audioCtx.createGain();
+        g2.gain.setValueAtTime(isBass ? 0.25 : 0.35, startTime);
+        g3.gain.setValueAtTime(isBass ? 0.05 : 0.14, startTime);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(isBass ? 900 : 2600, startTime);
+        filter.frequency.exponentialRampToValueAtTime(isBass ? 320 : 850, startTime + duration * 1.1);
+
+        env.gain.setValueAtTime(0.0008, startTime);
+        env.gain.linearRampToValueAtTime(volume, startTime + 0.012);
+        env.gain.exponentialRampToValueAtTime(volume * 0.42, startTime + duration * 0.32);
+        env.gain.exponentialRampToValueAtTime(0.0006, startTime + duration * 1.18);
+
+        fund.connect(filter);
+        harm2.connect(g2);
+        harm3.connect(g3);
+        g2.connect(filter);
+        g3.connect(filter);
+
+        filter.connect(env);
+        env.connect(audioCtx.destination);
+
+        fund.start(startTime);
+        harm2.start(startTime);
+        harm3.start(startTime);
+
+        const stopAt = startTime + duration * 1.25;
+        fund.stop(stopAt);
+        harm2.stop(stopAt);
+        harm3.stop(stopAt);
+      }
+
+      function startMusic() {
+        stopMusic();
+        ensureAudio();
+        noteIndex = 0;
+
+        function playNextBeat() {
+          if (!running) return;
+          const [rhNotes, lhNotes, beats] = jazzStrideLoop[noteIndex];
+          const sec = beats * 0.32;
+
+          if (!muted && audioCtx) {
+            const now = audioCtx.currentTime;
+            if (lhNotes && lhNotes.length) {
+              const bassVol = 0.068 / Math.sqrt(lhNotes.length);
+              lhNotes.forEach((f) => playJazzKey(f, now, sec * 1.15, bassVol, true));
+            }
+            if (rhNotes && rhNotes.length) {
+              const melVol = 0.065 / Math.sqrt(rhNotes.length);
+              rhNotes.forEach((f) => playJazzKey(f, now, sec * 1.15, melVol, false));
+            }
+          }
+
+          noteIndex = (noteIndex + 1) % jazzStrideLoop.length;
+          songTimer = setTimeout(playNextBeat, sec * 1000);
+        }
+
+        playNextBeat();
+      }
+
+      function stopMusic() {
+        if (songTimer) {
+          clearTimeout(songTimer);
+          songTimer = null;
+        }
+      }
+
+      muteBtn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        muted = !muted;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+      });
+      function playChime(type) {
+        if (muted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === "toss") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === "bad") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(155, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.24);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === "bonus") {
+          const notes = [1046.5, 1318.51, 1567.98, 2093.0];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = now + idx * 0.05;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.13, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.26);
+          });
+        } else if (type === "levelup") {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = now + idx * 0.07;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.36);
+          });
+        } else {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(1046.5, now);
+          osc.frequency.setValueAtTime(1318.5, now + 0.05);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+      }
+
+      function updateAim(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((clientX - rect.left) / rect.width) * canvas.width;
+        const cy = ((clientY - rect.top) / rect.height) * canvas.height;
+        const originY = pupY - 22;
+        let angle = Math.atan2(cy - originY, cx - pupX);
+        if (angle > -0.25 && angle < Math.PI / 2) angle = -0.25;
+        if (angle >= Math.PI / 2 || angle < -Math.PI + 0.25) angle = -Math.PI + 0.25;
+        aimAngle = angle;
+      }
+
+      function tossBone() {
+        if (!running || bones.length >= 4) return;
+        const speed = 8.4;
+        const originY = pupY - 22;
+        bones.push({
+          x: pupX + Math.cos(aimAngle) * 18,
+          y: originY + Math.sin(aimAngle) * 18,
+          vx: Math.cos(aimAngle) * speed,
+          vy: Math.sin(aimAngle) * speed,
+          rot: 0
+        });
+        tossAnim = 10;
+        playChime("toss");
+      }
+
+      wrap.addEventListener("pointermove", (e) => {
+        if (!running) return;
+        updateAim(e.clientX, e.clientY);
+      });
+
+      wrap.addEventListener("pointerdown", (e) => {
+        if (e.target === muteBtn || overlay.style.display !== "none") return;
+        updateAim(e.clientX, e.clientY);
+        tossBone();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!running) return;
+        if (e.key === "ArrowLeft") aimAngle = Math.max(-Math.PI + 0.25, aimAngle - 0.12);
+        if (e.key === "ArrowRight") aimAngle = Math.min(-0.25, aimAngle + 0.12);
+        if (e.code === "Space" || e.key === "ArrowUp") {
+          e.preventDefault();
+          tossBone();
+        }
+      });
+
+      function updateLivesUI() {
+        livesEl.textContent = "❤️".repeat(Math.max(0, lives)) || "💔";
+      }
+
+      function addPopup(text, x, y, color) {
+        popups.push({ text, x, y, color, alpha: 1 });
+      }
+
+      function handleLevelProgress() {
+        const target = level * goalPerLevel;
+        if (score < target) return;
+
+        running = false;
+        stopMusic();
+        bones = [];
+        targets = [];
+        popups = [];
+        playChime("levelup");
+
+        if (level >= maxLevels) {
+          overlay.innerHTML = `
+            <div class="badge">👑 Cash Queen Champion 💵</div>
+            <h2>You Did It! $2,500 Saved!</h2>
+            <div class="rules">
+              <div class="good">🎉 All 5 Levels Completed!</div>
+              <div class="tip">You dodged debt, popped every envelope, and proved small steady steps build real financial freedom!</div>
+            </div>
+            <button class="btn" id="restartBtn" type="button">Play Again</button>
+          `;
+          overlay.style.display = "flex";
+          document.getElementById("restartBtn").addEventListener("click", startNewGame);
+        } else {
+          const info = levelMessages[level];
+          const nextLv = level + 1;
+          const bonusHeart = lives < 3 ? " (+1 ❤️ Restored!)" : "";
+          if (lives < 3) {
+            lives++;
+            updateLivesUI();
+          }
+
+          overlay.innerHTML = `
+            <div class="badge">👑 North Country Cash Queen 💵</div>
+            <h2>${info.title}</h2>
+            <div class="rules">
+              <div class="good">Savings: $${score} / $${nextLv * goalPerLevel} Goal${bonusHeart}</div>
+              <div class="tip">${info.msg}</div>
+            </div>
+            <button class="btn" id="nextLevelBtn" type="button">Start Level ${nextLv}</button>
+          `;
+          overlay.style.display = "flex";
+          document.getElementById("nextLevelBtn").addEventListener("click", () => {
+            level = nextLv;
+            levelEl.textContent = level;
+            resumeLevel();
+          });
+        }
+      }
+
+      function loseLife(reason, x, y) {
+        lives--;
+        playChime("bad");
+        updateLivesUI();
+        addPopup(reason, Math.max(60, Math.min(canvas.width - 60, x)), y, "#d90429");
+
+        wrap.classList.add("hurt");
+        setTimeout(() => wrap.classList.remove("hurt"), 180);
+
+        if (lives <= 0) {
+          running = false;
+          stopMusic();
+          overlay.innerHTML = `
+            <div class="badge">👑 North Country Cash Queen 💵</div>
+            <h2>Game Over!</h2>
+            <div class="rules">
+              <div>${reason} (Reached Level ${level})</div>
+              <div style="margin-top:6px; font-size:15px;">Total Savings: <span class="good">$${score}</span></div>
+            </div>
+            <button class="btn" id="restartBtn" type="button">Try Again</button>
+          `;
+          overlay.style.display = "flex";
+          document.getElementById("restartBtn").addEventListener("click", startNewGame);
+        }
+      }
+
+      function resumeLevel() {
+        bones = [];
+        targets = [];
+        popups = [];
+        spawnTimer = 25;
+        aimAngle = -Math.PI / 2;
+        running = true;
+        overlay.style.display = "none";
+        startMusic();
+        requestAnimationFrame(loop);
+      }
+
+      function startNewGame() {
+        score = 0;
+        level = 1;
+        lives = 3;
+        scoreEl.textContent = "0";
+        levelEl.textContent = "1";
+        updateLivesUI();
+        resumeLevel();
+      }
+
+      startBtn.addEventListener("click", startNewGame);
+      function spawnTarget() {
+        const fromLeft = Math.random() < 0.5;
+        const speed = (1.3 + Math.random() * 0.9 + (level - 1) * 0.25) * (fromLeft ? 1 : -1);
+        const yPos = 66 + Math.random() * 140;
+        const roll = Math.random();
+
+        if (roll < 0.28) {
+          targets.push({
+            type: "debt",
+            x: fromLeft ? -26 : canvas.width + 26,
+            y: yPos,
+            vx: speed,
+            w: 48,
+            h: 24
+          });
+        } else if (roll < 0.44) {
+          targets.push({
+            type: "envelope",
+            icon: "💌",
+            value: 50,
+            x: fromLeft ? -22 : canvas.width + 22,
+            y: yPos,
+            vx: speed * 1.15
+          });
+        } else if (roll < 0.66) {
+          targets.push({
+            type: "crown",
+            icon: "👑",
+            value: 25,
+            x: fromLeft ? -22 : canvas.width + 22,
+            y: yPos,
+            vx: speed
+          });
+        } else {
+          targets.push({
+            type: "cash",
+            icon: "💵",
+            value: 10,
+            x: fromLeft ? -22 : canvas.width + 22,
+            y: yPos,
+            vx: speed
+          });
+        }
+      }
+
+      function drawRoundedBox(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawStationaryRedShed(x, ground) {
+        ctx.save();
+        ctx.translate(x, ground);
+
+        ctx.strokeStyle = "#1d1d1d";
+        ctx.lineWidth = 2.4;
+
+        // Left Side Plank Wall
+        ctx.fillStyle = "#c1121f";
+        ctx.beginPath();
+        ctx.rect(-108, -66, 120, 66);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(29, 29, 29, 0.45)";
+        ctx.lineWidth = 1.2;
+        for (let py = -52; py < 0; py += 13) {
+          ctx.beginPath();
+          ctx.moveTo(-108, py);
+          ctx.lineTo(12, py);
+          ctx.stroke();
+        }
+
+        // "North Country Cash Queen" Plaque on Side Wall
+        ctx.fillStyle = "#fffaf0";
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2;
+        drawRoundedBox(-101, -54, 106, 42, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#9b2226";
+        ctx.font = "800 10.5px Quicksand, sans-serif";
+        ctx.fillText("NORTH COUNTRY", -48, -36);
+        ctx.fillStyle = "#1b4332";
+        ctx.font = "800 11.5px Quicksand, sans-serif";
+        ctx.fillText("CASH QUEEN", -48, -21);
+
+        // Front Gabled Wall (facing right)
+        ctx.strokeStyle = "#1d1d1d";
+        ctx.fillStyle = "#e63946";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(12, -66);
+        ctx.lineTo(44, -94);
+        ctx.lineTo(76, -66);
+        ctx.lineTo(76, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(29, 29, 29, 0.5)";
+        ctx.lineWidth = 1.3;
+        for (let py = -52; py < 0; py += 13) {
+          ctx.beginPath();
+          ctx.moveTo(12, py);
+          ctx.lineTo(76, py);
+          ctx.stroke();
+        }
+
+        // Dark Arched Doorway
+        ctx.fillStyle = "#1b1b1b";
+        ctx.beginPath();
+        ctx.arc(44, -26, 15, Math.PI, 0);
+        ctx.lineTo(59, 0);
+        ctx.lineTo(29, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // "SNOOPY" Nameplate Right Above the Arched Door!
+        ctx.fillStyle = "#fffaf0";
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 1.6;
+        drawRoundedBox(19, -63, 50, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#1d1d1d";
+        ctx.textAlign = "center";
+        ctx.font = "900 10px Quicksand, sans-serif";
+        ctx.fillText("SNOOPY", 44, -51.5);
+
+        // Sloped Roof Overhang
+        ctx.strokeStyle = "#1d1d1d";
+        ctx.fillStyle = "#9b2226";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-115, -61);
+        ctx.lineTo(-76, -94);
+        ctx.lineTo(44, -94);
+        ctx.lineTo(12, -66);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Front Roof Gable Trim
+        ctx.beginPath();
+        ctx.moveTo(7, -61);
+        ctx.lineTo(44, -96);
+        ctx.lineTo(81, -61);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawSnoopyOnRoof(x, y, tick) {
+        const facingRight = Math.cos(aimAngle) >= 0;
+        const bounce = Math.abs(Math.sin(tick * 0.08)) * 2;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.9)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        const startX = x + Math.cos(aimAngle) * 26;
+        const startY = (y - 24) + Math.sin(aimAngle) * 26;
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(x + Math.cos(aimAngle) * 86, (y - 24) + Math.sin(aimAngle) * 86);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x, y - bounce);
+        if (!facingRight) ctx.scale(-1, 1);
+
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        const wag = Math.sin(tick * 0.26) * 4;
+        ctx.beginPath();
+        ctx.moveTo(-10, -14);
+        ctx.quadraticCurveTo(-20, -21 + wag, -18, -28 + wag);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(-3, -3.5, 8.5, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(5, -3.5, 9, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(10, -5);
+        ctx.lineTo(10, -1);
+        ctx.moveTo(12.5, -4.5);
+        ctx.lineTo(12.5, -1.5);
+        ctx.stroke();
+
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(-8, -6);
+        ctx.bezierCurveTo(-12, -16, -9, -26, -3, -28);
+        ctx.lineTo(4, -28);
+        ctx.bezierCurveTo(10, -25, 11, -15, 7, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#141414";
+        ctx.beginPath();
+        ctx.ellipse(-7.5, -16, 3.6, 5.5, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#d90429";
+        drawRoundedBox(-5.5, -29.5, 12, 4, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(3, -22);
+        ctx.rotate(tossAnim > 0 ? -0.75 : -0.22);
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        drawRoundedBox(0, -3, 12.5, 5.5, 2.8);
+        ctx.fill();
+        ctx.stroke();
+
+        if (tossAnim <= 0) {
+          ctx.font = "14px sans-serif";
+          ctx.fillText("🦴", 8, 3);
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(1, -41);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-9, 3);
+        ctx.bezierCurveTo(-13, -6, -7, -14, 1, -13);
+        ctx.bezierCurveTo(6, -12.5, 8, -8, 12, -7.5);
+        ctx.bezierCurveTo(22, -7.5, 26, -1, 24.5, 4.5);
+        ctx.bezierCurveTo(23, 9.5, 14, 10, 7, 8.5);
+        ctx.bezierCurveTo(1, 10, -6, 8.5, -9, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(11, 3.5);
+        ctx.quadraticCurveTo(16, 6.8, 21.5, 4.2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#141414";
+        ctx.beginPath();
+        ctx.ellipse(24, -2.5, 3.8, 3.0, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(6.5, -5.2, 1.5, 2.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(6.2, -9.2, 2.5, Math.PI + 0.3, -0.3);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(-3.5, -2.5);
+        ctx.rotate(Math.sin(tick * 0.1) * 0.1);
+        ctx.fillStyle = "#141414";
+        ctx.beginPath();
+        ctx.moveTo(0, -2);
+        ctx.bezierCurveTo(4, -2, 5.5, 8, 2.5, 15.5);
+        ctx.bezierCurveTo(0.5, 19.5, -4.5, 19.5, -6, 15);
+        ctx.bezierCurveTo(-7.5, 9, -4, -2, 0, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-2.5, 3);
+        ctx.quadraticCurveTo(-3.5, 9, -2, 14);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+        ctx.restore();
+      }
+      function drawBackground(tick) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        clouds.forEach((c) => {
+          c.x += 0.22;
+          if (c.x > canvas.width + 65) c.x = -65;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 15 * c.s, 0, Math.PI * 2);
+          ctx.arc(c.x + 13 * c.s, c.y - 4 * c.s, 17 * c.s, 0, Math.PI * 2);
+          ctx.arc(c.x + 26 * c.s, c.y, 14 * c.s, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = "#95d5b2";
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.quadraticCurveTo(85, groundY - 38, 185, groundY - 10);
+        ctx.quadraticCurveTo(255, groundY - 28, canvas.width, groundY - 6);
+        ctx.lineTo(canvas.width, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#40916c";
+        ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(0, groundY, canvas.width, 3.5);
+
+        drawStationaryRedShed(shedX, groundY);
+        drawSnoopyOnRoof(pupX, pupY, tick);
+      }
+
+      function loop() {
+        if (!running) return;
+        frameCount++;
+        if (tossAnim > 0) tossAnim--;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawBackground(frameCount);
+
+        const spawnInterval = Math.max(44, 68 - (level - 1) * 5);
+        spawnTimer++;
+        if (spawnTimer >= spawnInterval) {
+          spawnTarget();
+          spawnTimer = 0;
+        }
+
+        ctx.textAlign = "center";
+        for (let i = bones.length - 1; i >= 0; i--) {
+          const b = bones[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.rot += 0.25;
+
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          ctx.font = "20px sans-serif";
+          ctx.fillText("🦴", 0, 6);
+          ctx.restore();
+
+          if (b.x < -30 || b.x > canvas.width + 30 || b.y < -30) {
+            bones.splice(i, 1);
+          }
+        }
+
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const t = targets[i];
+          t.x += t.vx;
+
+          if (t.type === "debt") {
+            ctx.save();
+            ctx.fillStyle = "#d90429";
+            ctx.strokeStyle = "#ffd166";
+            ctx.lineWidth = 2;
+            drawRoundedBox(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 11px Quicksand, sans-serif";
+            ctx.fillText("DEBT", t.x, t.y + 4);
+            ctx.restore();
+          } else if (t.type === "envelope") {
+            ctx.save();
+            ctx.shadowColor = "#ffd166";
+            ctx.shadowBlur = 12;
+            ctx.font = "28px sans-serif";
+            ctx.fillText(t.icon, t.x, t.y + 9);
+            ctx.restore();
+          } else {
+            ctx.font = "26px sans-serif";
+            ctx.fillText(t.icon, t.x, t.y + 8);
+          }
+
+          let hit = false;
+          for (let j = bones.length - 1; j >= 0; j--) {
+            const b = bones[j];
+            if (Math.abs(b.x - t.x) < 25 && Math.abs(b.y - t.y) < 22) {
+              bones.splice(j, 1);
+              targets.splice(i, 1);
+              hit = true;
+
+              if (t.type === "debt") {
+                loseLife("Hit Debt! -1❤️", t.x, t.y);
+              } else {
+                score += t.value;
+                scoreEl.textContent = score;
+                if (t.type === "envelope") {
+                  playChime("bonus");
+                  addPopup("+$50 ENVELOPE! 💌", t.x, t.y, "#9b2226");
+                } else if (t.type === "crown") {
+                  playChime("bonus");
+                  addPopup("+$25 QUEEN! 👑", t.x, t.y, "#1b4332");
+                } else {
+                  playChime("cash");
+                  addPopup("+$10 💵", t.x, t.y, "#1b4332");
+                }
+                handleLevelProgress();
+              }
+              break;
+            }
+          }
+
+          if (!running) return;
+          if (hit) continue;
+
+          if (t.x < -50 || t.x > canvas.width + 50) {
+            targets.splice(i, 1);
+          }
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const p = popups[i];
+          p.y -= 0.95;
+          p.alpha -= 0.022;
+          if (p.alpha <= 0) {
+            popups.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.font = "bold 13px Quicksand, sans-serif";
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+    })();
+  </script>
+</body>
+</html>
