@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>North Country Cash Queen - Christmas Edition</title>
+  <title>North Country Cash Queen - Cash Catch</title>
   <style>
     body {
       font-family: "Quicksand", "Trebuchet MS", sans-serif;
@@ -97,7 +97,6 @@
       color: #9b2226;
       z-index: 3;
     }
-
     .badge {
       font-size: 11px;
       font-weight: 800;
@@ -160,7 +159,7 @@
 <body>
   <div class="game-wrap" id="wrap">
     <div class="hud">
-      <div class="pill">🎄 $<span id="score">0</span></div>
+      <div class="pill">💵 $<span id="score">0</span></div>
       <div class="pill">Lv <span id="levelNum">1</span>/5</div>
       <div class="pill" id="lives">❤️❤️❤️</div>
       <button class="mute-btn" id="muteBtn" type="button" title="Toggle Music">🔊</button>
@@ -169,13 +168,13 @@
     <canvas id="game" width="310" height="430"></canvas>
 
     <div class="overlay" id="overlay">
-      <div class="badge">🎅 North Country Cash Queen 🎄</div>
-      <h2>Christmas Cash Catch</h2>
+      <div class="badge">👑 North Country Cash Queen 💵</div>
+      <h2>Cash Catch</h2>
       <div class="rules">
         <div class="good">✅ Catch every 💵 $10 Note</div>
         <div class="bonus">✨ Rare 👑 $50 Queen Crown</div>
         <div class="bad">❌ Dodge the 🚫 Debt</div>
-        <div class="tip">Save $500 per level across 5 festive challenges!</div>
+        <div class="tip">Save $500 per level across 5 challenges!</div>
       </div>
       <button class="btn" id="startBtn" type="button">Play Level 1</button>
     </div>
@@ -205,7 +204,6 @@
       }
       fitFrame();
       window.addEventListener("resize", fitFrame);
-
       let running = false;
       let muted = false;
       let score = 0;
@@ -214,7 +212,6 @@
       const goalPerLevel = 500;
       let items = [];
       let popups = [];
-      let flakes = [];
       let spawnTimer = 0;
       let playerX = 155;
       const playerW = 86;
@@ -226,14 +223,14 @@
       const levelMessages = {
         1: {
           title: "Level 1 Complete! 🎉",
-          msg: "First $500 stuffed! Small daily deposits turn into big holiday peace of mind."
+          msg: "First $500 stuffed! Small daily deposits turn into big peace of mind."
         },
         2: {
           title: "Level 2 Complete! 🌟",
-          msg: "$1,000 saved! Every envelope you fill brings you closer to a debt-free Christmas."
+          msg: "$1,000 saved! Every envelope you fill brings you closer to a debt-free life."
         },
         3: {
-          title: "Level 3 Complete! 🎄",
+          title: "Level 3 Complete! 💵",
           msg: "$1,500 stashed! Consistency beats perfection—your future self is cheering you on!"
         },
         4: {
@@ -243,21 +240,17 @@
       };
 
       const N = {
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+        C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.00, C6: 1046.50
       };
-      const jingleBells = [
-        [N.E5, 1], [N.E5, 1], [N.E5, 2],
-        [N.E5, 1], [N.E5, 1], [N.E5, 2],
-        [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5], [N.E5, 4],
-        [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
-        [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
-        [N.E5, 1], [N.D5, 1], [N.D5, 1], [N.E5, 1], [N.D5, 2], [N.G5, 2],
-        [N.E5, 1], [N.E5, 1], [N.E5, 2],
-        [N.E5, 1], [N.E5, 1], [N.E5, 2],
-        [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5], [N.E5, 4],
-        [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
-        [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
-        [N.G5, 1], [N.G5, 1], [N.F5, 1], [N.D5, 1], [N.C5, 4]
+      const cashGroove = [
+        [N.C5, 1], [N.E5, 1], [N.G5, 1], [N.A5, 1],
+        [N.G5, 1.5], [N.E5, 0.5], [N.C5, 2],
+        [N.D5, 1], [N.E5, 1], [N.G5, 1], [N.E5, 1],
+        [N.D5, 2], [N.G5, 2],
+        [N.C5, 1], [N.E5, 1], [N.G5, 1], [N.A5, 1],
+        [N.C6, 1.5], [N.A5, 0.5], [N.G5, 2],
+        [N.E5, 1], [N.G5, 1], [N.E5, 1], [N.D5, 1],
+        [N.C5, 4]
       ];
 
       function ensureAudio() {
@@ -273,8 +266,8 @@
 
         function playNextNote() {
           if (!running) return;
-          const [freq, beats] = jingleBells[noteIndex];
-          const sec = beats * 0.24;
+          const [freq, beats] = cashGroove[noteIndex];
+          const sec = beats * 0.22;
 
           if (!muted && freq > 0 && audioCtx) {
             const now = audioCtx.currentTime;
@@ -284,7 +277,7 @@
             osc.frequency.setValueAtTime(freq, now);
 
             gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.07, now + 0.02);
+            gain.gain.linearRampToValueAtTime(0.065, now + 0.02);
             gain.gain.exponentialRampToValueAtTime(0.0008, now + sec * 0.92);
 
             osc.connect(gain);
@@ -293,7 +286,7 @@
             osc.stop(now + sec);
           }
 
-          noteIndex = (noteIndex + 1) % jingleBells.length;
+          noteIndex = (noteIndex + 1) % cashGroove.length;
           songTimer = setTimeout(playNextNote, sec * 1000);
         }
 
@@ -311,16 +304,6 @@
         muted = !muted;
         muteBtn.textContent = muted ? "🔇" : "🔊";
       });
-
-      for (let i = 0; i < 35; i++) {
-        flakes.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: 1.5 + Math.random() * 2.5,
-          s: 0.45 + Math.random() * 0.75
-        });
-      }
-
       function playChime(type) {
         if (muted) return;
         ensureAudio();
@@ -396,6 +379,7 @@
         if (e.key === "ArrowLeft") playerX = Math.max(playerW / 2, playerX - 28);
         if (e.key === "ArrowRight") playerX = Math.min(canvas.width - playerW / 2, playerX + 28);
       });
+
       function updateLivesUI() {
         livesEl.textContent = "❤️".repeat(Math.max(0, lives)) || "💔";
       }
@@ -416,11 +400,11 @@
 
         if (level >= maxLevels) {
           overlay.innerHTML = `
-            <div class="badge">👑 Cash Queen Champion 🎄</div>
+            <div class="badge">👑 Cash Queen Champion 💵</div>
             <h2>You Did It! $2,500 Saved!</h2>
             <div class="rules">
               <div class="good">🎉 All 5 Levels Completed!</div>
-              <div class="tip">You dodged the debt, stuffed every envelope, and proved that small, steady steps build real financial freedom. Wishing you a joyful, stress-free Christmas!</div>
+              <div class="tip">You dodged the debt, stuffed every envelope, and proved that small, steady steps build real financial freedom!</div>
             </div>
             <button class="btn" id="restartBtn" type="button">Play Again</button>
           `;
@@ -436,7 +420,7 @@
           }
 
           overlay.innerHTML = `
-            <div class="badge">🎅 North Country Cash Queen 🎄</div>
+            <div class="badge">👑 North Country Cash Queen 💵</div>
             <h2>${info.title}</h2>
             <div class="rules">
               <div class="good">Savings: $${score} / $${nextLv * goalPerLevel} Goal${bonusHeart}</div>
@@ -466,11 +450,11 @@
           running = false;
           stopMusic();
           overlay.innerHTML = `
-            <div class="badge">🎅 North Country Cash Queen 🎄</div>
-            <h2>Merry Cash-Mas!</h2>
+            <div class="badge">👑 North Country Cash Queen 💵</div>
+            <h2>Game Over!</h2>
             <div class="rules">
               <div>${reason} (Reached Level ${level})</div>
-              <div style="margin-top:6px; font-size:15px;">Holiday Savings: <span class="good">$${score}</span></div>
+              <div style="margin-top:6px; font-size:15px;">Total Savings: <span class="good">$${score}</span></div>
             </div>
             <button class="btn" id="restartBtn" type="button">Try Again</button>
           `;
@@ -540,23 +524,7 @@
         ctx.fillText("✨", 35, 58);
         ctx.fillText("✨", 265, 72);
         ctx.fillText("✨", 150, 48);
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        flakes.forEach((f) => {
-          f.y += f.s;
-          if (f.y > canvas.height) f.y = -5;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.font = "24px sans-serif";
-        ctx.textAlign = "center";
-        for (let tx = 18; tx < canvas.width; tx += 38) {
-          ctx.fillText("🎄", tx, canvas.height - 6);
-        }
       }
-
       function drawRoundedBox(x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -571,7 +539,7 @@
         ctx.closePath();
       }
 
-      function drawFestiveBinder(x, y) {
+      function drawBinder(x, y) {
         ctx.save();
         ctx.translate(x - playerW / 2, y);
         ctx.fillStyle = "#c1121f";
@@ -584,7 +552,7 @@
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 12px Quicksand, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("🎅 BINDER 🎄", playerW / 2, 20);
+        ctx.fillText("👑 BINDER 💵", playerW / 2, 20);
         ctx.restore();
       }
 
@@ -601,7 +569,7 @@
         }
 
         const catchY = canvas.height - 56;
-        drawFestiveBinder(playerX, catchY);
+        drawBinder(playerX, catchY);
 
         ctx.textAlign = "center";
 
@@ -651,7 +619,7 @@
               score += 10;
               scoreEl.textContent = score;
               playChime("cash");
-              addPopup("+$10 🎄", it.x, catchY - 10, "#ffd166");
+              addPopup("+$10 💵", it.x, catchY - 10, "#ffd166");
               handleLevelProgress();
             }
             if (!running) return;
