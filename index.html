@@ -1092,12 +1092,12 @@
                 return;
             }
 
-            grid.innerHTML = approvedReviews.map(r => {
+                        grid.innerHTML = approvedReviews.map((r, idx) => {
                 const count = Math.min(5, Math.max(1, Number(r.stars) || 5));
                 return `
                     <div class="review-card">
                         <div>
-                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" loading="lazy" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4;">` : ''}
+                            ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" loading="lazy" onclick="openReviewPhoto(${idx})" title="Click to enlarge" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4; cursor:zoom-in;">` : ''}
                             <div class="review-stars">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</div>
                             <p class="review-comment">"${r.comment}"</p>
                         </div>
@@ -1979,10 +1979,12 @@
     });
 
     let reviewPhotoZoom = 1;
-    function openReviewPhoto(src) {
+        function openReviewPhoto(idx) {
+      const rev = approvedReviews[idx];
+      if (!rev || !rev.photo) return;
       reviewPhotoZoom = 1;
       const img = document.getElementById("reviewLightboxImg");
-      img.src = src;
+      img.src = rev.photo;
       img.style.transform = "scale(1)";
       document.getElementById("reviewZoomLabel").innerText = "100%";
       document.getElementById("reviewLightboxModal").style.display = "flex";
