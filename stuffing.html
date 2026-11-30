@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>North Country Cash Queen - Cash Stuffing Dash</title>
+  <title>North Country Cash Queen - Envelope Memory Match</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,405 +19,495 @@
       min-height: 100vh;
       margin: 0;
       background: transparent;
-      overflow: hidden;
       user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .card-frame {
-      position: relative;
-      width: 280px;
-      height: 220px;
-      border-radius: 24px;
-      padding: 8px;
-      background: linear-gradient(145deg, #fff0f6 0%, #ffb3d1 55%, #ff8fab 100%);
-      border: 2.5px solid #ffd166;
-      box-shadow:
-        0 12px 24px rgba(230, 25, 96, 0.22),
-        inset 0 3px 8px rgba(255, 255, 255, 0.95),
-        inset 0 -4px 10px rgba(214, 51, 108, 0.2);
-    }
-
-    .inner-card {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 17px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, #ffffff 0%, #fff0f6 68%, #ffe0ec 100%);
-      box-shadow: inset 0 2px 6px rgba(214, 51, 108, 0.15);
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 310px;
+      height: 430px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fff0f6 0%, #ffc2d1 55%, #ff8fab 100%);
+      border: 3.5px solid #ffd166;
+      box-shadow: 0 12px 28px rgba(214, 28, 94, 0.25);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 8px 10px 10px;
+      padding: 12px;
+      flex-shrink: 0;
     }
 
     .hud {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
+      gap: 4px;
       font-weight: 800;
+      font-size: 11.5px;
       color: #d61c5e;
-      text-shadow: 0 1px 0 #ffffff;
+      margin-bottom: 10px;
       z-index: 2;
     }
 
-    .hud-pill {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1.5px solid #ffd166;
-      border-radius: 999px;
-      padding: 2px 9px;
-      box-shadow: 0 2px 6px rgba(230, 25, 96, 0.12);
+    .pill {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 5px 8px;
+      border-radius: 14px;
+      border: 2px solid #ffd166;
+      box-shadow: 0 3px 8px rgba(214, 28, 94, 0.12);
+      white-space: nowrap;
     }
 
-    .bill-stage {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .cash-bill {
-      width: 146px;
-      height: 64px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #fff8fb 0%, #ffe0ec 50%, #ffc2d9 100%);
-      border: 2px dashed #e61960;
-      box-shadow:
-        0 6px 14px rgba(230, 25, 96, 0.18),
-        inset 0 0 0 3px #ffffff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.14s ease, opacity 0.14s ease;
-    }
-
-    .cash-bill.pop {
-      animation: billPop 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.2);
-    }
-
-    .cash-bill.shake {
-      animation: billShake 0.26s ease;
-    }
-
-    @keyframes billPop {
-      0% { transform: scale(0.75) rotate(-4deg); opacity: 0.4; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    @keyframes billShake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-7px); }
-      75% { transform: translateX(7px); }
-    }
-
-    .bill-amount {
-      font-size: 19px;
-      font-weight: 800;
-      color: #e61960;
-      line-height: 1.1;
-    }
-
-    .bill-tag {
-      font-size: 11px;
-      font-weight: 800;
-      color: #a62655;
-      margin-top: 2px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .envelopes {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      width: 100%;
-    }
-
-    .env-btn {
-      background: linear-gradient(180deg, #ffffff 0%, #ffe5f0 100%);
-      border: 1.5px solid #ffd166;
-      border-radius: 12px;
-      padding: 6px 2px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+    .mute-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #ffd166;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-size: 12px;
       cursor: pointer;
-      box-shadow: 0 3px 6px rgba(230, 25, 96, 0.14);
-      transition: transform 0.1s ease, background 0.15s ease;
-      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(214, 28, 94, 0.12);
+      padding: 0;
+      flex-shrink: 0;
     }
 
-    .env-btn:active {
-      transform: scale(0.93);
+    .grid {
+      flex: 1;
+      display: grid;
+      gap: 7px;
+      perspective: 700px;
     }
 
-    .env-icon {
-      font-size: 16px;
-      line-height: 1.1;
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.25, 0.85, 0.35, 1);
     }
 
-    .env-name {
-      font-size: 9.5px;
+    .card.flipped,
+    .card.matched {
+      transform: rotateY(180deg);
+      cursor: default;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffd166;
+      box-shadow: 0 4px 10px rgba(214, 28, 94, 0.15);
+    }
+    .card-front {
+      background: linear-gradient(145deg, #ffe5f0, #ff8fab);
+      color: #ffffff;
+      font-size: 20px;
+      text-shadow: 0 2px 4px rgba(214, 28, 94, 0.3);
+    }
+
+    .card-front span {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff3b0;
+      margin-top: 2px;
+    }
+
+    .card-back {
+      background: radial-gradient(circle at 50% 30%, #ffffff 0%, #fff0f6 80%, #ffe0ec 100%);
+      transform: rotateY(180deg);
+      font-size: 24px;
+    }
+
+    .card-back span {
+      font-size: 9px;
       font-weight: 800;
       color: #d61c5e;
       margin-top: 2px;
+    }
+
+    .card.compact .card-front { font-size: 16px; }
+    .card.compact .card-front span { font-size: 7.5px; }
+    .card.compact .card-back { font-size: 20px; }
+    .card.compact .card-back span { font-size: 7.5px; }
+
+    .card.matched .card-back {
+      border-color: #52b788;
+      background: radial-gradient(circle at 50% 30%, #ffffff 0%, #e9f5ee 100%);
+      animation: pulseWin 0.4s ease;
+    }
+
+    @keyframes pulseWin {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.07); }
+      100% { transform: rotateY(180deg) scale(1); }
     }
 
     .overlay {
       position: absolute;
       inset: 0;
+      background: rgba(255, 245, 250, 0.96);
+      backdrop-filter: blur(5px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 14px;
-      background: rgba(255, 240, 246, 0.9);
-      backdrop-filter: blur(2px);
-      z-index: 6;
-      transition: opacity 0.25s ease;
-    }
-
-    .overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .overlay-icon {
-      font-size: 28px;
-      margin-bottom: 4px;
-    }
-
-    .overlay-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: #e61960;
-      margin-bottom: 4px;
-    }
-
-    .overlay-sub {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #b53864;
-      line-height: 1.35;
-      margin-bottom: 10px;
-    }
-
-    .action-btn {
-      background: linear-gradient(145deg, #ffe5f0, #ffb3d1);
-      border: 1.5px solid #ffd166;
+      padding: 20px;
       color: #d61c5e;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 6px 16px;
-      border-radius: 999px;
-      cursor: pointer;
-      box-shadow: 0 3px 8px rgba(230, 25, 96, 0.22);
+      z-index: 5;
     }
 
-    .controls {
-      margin-top: 10px;
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #d61c5e;
+      background: #ffe0ec;
+      border: 1.5px solid #ffd166;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
     }
 
-    .label {
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
+    .overlay h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: #d61c5e;
+    }
+
+    .rules {
+      background: #fff;
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      font-weight: 700;
+      color: #b51753;
+    }
+
+    .rules .good { color: #1b4332; }
+    .rules .tip {
       color: #e63973;
-      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #ff5c93, #d61c5e);
+      color: #fff;
+      border: 2px solid #ffd166;
+      padding: 10px 26px;
+      border-radius: 22px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(214, 28, 94, 0.3);
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
     }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="card-frame">
-      <div class="inner-card">
-        <div class="hud">
-          <div class="hud-pill">💵 Stuffed: $<span id="scoreVal">0</span></div>
-          <div class="hud-pill">⏳ <span id="timeVal">25</span>s</div>
-        </div>
-
-        <div class="bill-stage">
-          <div class="cash-bill" id="cashBill">
-            <div class="bill-amount" id="billAmount">$20</div>
-            <div class="bill-tag" id="billTag">☕ Coffee Fund</div>
-          </div>
-        </div>
-
-        <div class="envelopes">
-          <button class="env-btn" onclick="stuffEnvelope('coffee')">
-            <span class="env-icon">☕</span>
-            <span class="env-name">Coffee</span>
-          </button>
-          <button class="env-btn" onclick="stuffEnvelope('holiday')">
-            <span class="env-icon">🎄</span>
-            <span class="env-name">Holiday</span>
-          </button>
-          <button class="env-btn" onclick="stuffEnvelope('savings')">
-            <span class="env-icon">🐷</span>
-            <span class="env-name">Savings</span>
-          </button>
-        </div>
-
-        <div class="overlay" id="overlayScreen">
-          <div class="overlay-icon" id="overlayIcon">📒</div>
-          <div class="overlay-title" id="overlayTitle">Cash Stuffing Dash</div>
-          <div class="overlay-sub" id="overlaySub">
-            Tap the matching binder envelope<br />
-            to stuff as much cash as you can!
-          </div>
-          <button class="action-btn" id="startBtn" onclick="startGame()">✨ Start Stuffing</button>
-        </div>
-      </div>
+  <div class="game-wrap" id="wrap">
+    <div class="hud">
+      <div class="pill">Lv <span id="levelNum">1</span>/5</div>
+      <div class="pill">👑 <span id="matches">0</span>/<span id="totalPairs">6</span></div>
+      <div class="pill">Moves: <span id="moves">16</span></div>
+      <button class="mute-btn" id="muteBtn" type="button" title="Toggle Sound">🔊</button>
     </div>
 
-    <div class="controls">
-      <div class="label" id="statusLabel">✨ tap the matching binder envelope ✨</div>
+    <div class="grid" id="grid"></div>
+
+    <div class="overlay" id="overlay">
+      <div class="badge">👑 North Country Cash Queen 💵</div>
+      <h2>Envelope Match</h2>
+      <div class="rules">
+        <div>💖 Flip & match every cash pair</div>
+        <div>✨ Unlock $500 per level across 5 stages</div>
+        <div class="tip">Match all envelopes before your moves run out!</div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Play Level 1</button>
     </div>
   </div>
-
   <script>
-    const scoreVal = document.getElementById("scoreVal");
-    const timeVal = document.getElementById("timeVal");
-    const cashBill = document.getElementById("cashBill");
-    const billAmount = document.getElementById("billAmount");
-    const billTag = document.getElementById("billTag");
-    const overlayScreen = document.getElementById("overlayScreen");
-    const overlayIcon = document.getElementById("overlayIcon");
-    const overlayTitle = document.getElementById("overlayTitle");
-    const overlaySub = document.getElementById("overlaySub");
-    const startBtn = document.getElementById("startBtn");
-    const statusLabel = document.getElementById("statusLabel");
+    (function () {
+      const wrap = document.getElementById("wrap");
+      const grid = document.getElementById("grid");
+      const overlay = document.getElementById("overlay");
+      const levelEl = document.getElementById("levelNum");
+      const matchesEl = document.getElementById("matches");
+      const totalPairsEl = document.getElementById("totalPairs");
+      const movesEl = document.getElementById("moves");
+      const startBtn = document.getElementById("startBtn");
+      const muteBtn = document.getElementById("muteBtn");
 
-    const categories = new Array(
-      { key: "coffee", label: "☕ Coffee Fund" },
-      { key: "coffee", label: "🧋 Iced Latte" },
-      { key: "holiday", label: "🎄 Christmas" },
-      { key: "holiday", label: "🎁 Gift Binder" },
-      { key: "savings", label: "🐷 Emergency" },
-      { key: "savings", label: "👑 Cash Queen" }
-    );
-
-    const denominations = new Array(5, 10, 20, 50);
-
-    let audioCtx = null;
-    let score = 0;
-    let timeLeft = 25;
-    let streak = 0;
-    let currentBill = null;
-    let timerInterval = null;
-    let gameActive = false;
-
-    function initAudio() {
-      try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      } catch (e) {}
-    }
-
-    function playChime(correct) {
-      initAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = correct ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(correct ? 780 + Math.min(streak * 35, 420) : 190, now);
-      osc.frequency.exponentialRampToValueAtTime(correct ? 1240 : 120, now + 0.14);
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.16);
-    }
-    function nextBill() {
-      const cat = categories.at(Math.floor(Math.random() * categories.length));
-      const amt = denominations.at(Math.floor(Math.random() * denominations.length));
-      currentBill = { key: cat.key, label: cat.label, amount: amt };
-
-      billAmount.textContent = `$${amt}`;
-      billTag.textContent = cat.label;
-
-      cashBill.classList.remove("pop", "shake");
-      void cashBill.offsetWidth;
-      cashBill.classList.add("pop");
-    }
-
-    function stuffEnvelope(chosenKey) {
-      if (!gameActive || !currentBill) return;
-
-      if (chosenKey === currentBill.key) {
-        streak++;
-        const bonus = streak >= 5 ? 5 : 0;
-        score += currentBill.amount + bonus;
-        scoreVal.textContent = score;
-        playChime(true);
-
-        statusLabel.textContent = streak >= 5
-          ? `🔥 ${streak}x streak! +$${bonus} bonus!`
-          : `✨ stuffed $${currentBill.amount} into ${chosenKey}! ✨`;
-
-        nextBill();
-      } else {
-        streak = 0;
-        playChime(false);
-        statusLabel.textContent = "💔 wrong binder envelope! try again!";
-        cashBill.classList.remove("pop", "shake");
-        void cashBill.offsetWidth;
-        cashBill.classList.add("shake");
-      }
-    }
-
-    function startGame() {
-      initAudio();
-      score = 0;
-      timeLeft = 25;
-      streak = 0;
-      gameActive = true;
-
-      scoreVal.textContent = score;
-      timeVal.textContent = timeLeft;
-      overlayScreen.classList.add("hidden");
-      statusLabel.textContent = "✨ tap the matching binder envelope ✨";
-
-      nextBill();
-
-      clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        timeVal.textContent = timeLeft;
-        if (timeLeft <= 0) {
-          endGame();
+      function fitFrame() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (vw > 0 && vh > 0 && (vw < 320 || vh < 440)) {
+          const s = Math.min((vw - 8) / 310, (vh - 8) / 430, 1);
+          wrap.style.transform = "scale(" + s + ")";
+          wrap.style.transformOrigin = "center center";
+        } else {
+          wrap.style.transform = "";
         }
-      }, 1000);
-    }
+      }
+      fitFrame();
+      window.addEventListener("resize", fitFrame);
 
-    function endGame() {
-      gameActive = false;
-      clearInterval(timerInterval);
-      overlayIcon.textContent = "👑";
-      overlayTitle.textContent = `You Stuffed $${score}!`;
-      overlaySub.textContent = "Your cash binder is officially thriving 💖";
-      startBtn.textContent = "↻ Stuff Again";
-      overlayScreen.classList.remove("hidden");
-      statusLabel.textContent = "🎀 merry cash stuffing, queen! 🎀";
-    }
+      const allIcons = [
+        { icon: "💵", label: "$100 NOTE" },
+        { icon: "👑", label: "QUEEN" },
+        { icon: "👛", label: "BINDER" },
+        { icon: "💎", label: "SAVINGS" },
+        { icon: "🐷", label: "STASH" },
+        { icon: "🎀", label: "VIP GOAL" },
+        { icon: "☕", label: "TREAT" },
+        { icon: "🌟", label: "BONUS" },
+        { icon: "🥂", label: "CHEERS" },
+        { icon: "💖", label: "BUDGET" }
+      ];
+
+      const levels = {
+        1: { pairs: 6, cols: 3, rows: 4, moves: 16, title: "Level 1 Complete! 🎉", msg: "First $500 matched! Sharp memory and smart habits build real peace of mind." },
+        2: { pairs: 6, cols: 3, rows: 4, moves: 14, title: "Level 2 Complete! 🌟", msg: "$1,000 unlocked! You're getting faster—every envelope brings you closer to freedom." },
+        3: { pairs: 8, cols: 4, rows: 4, moves: 18, title: "Level 3 Complete! 💵", msg: "$1,500 banked! Consistency beats perfection—your future self is cheering you on!" },
+        4: { pairs: 8, cols: 4, rows: 4, moves: 16, title: "Level 4 Complete! 👑", msg: "$2,000 stashed! One final challenge to claim your $2,500 Cash Queen crown!" },
+        5: { pairs: 10, cols: 4, rows: 5, moves: 20, title: "Cash Queen Champion! 💖", msg: "You matched all 5 levels and unlocked the ultimate $2,500 Cash Queen goal!" }
+      };
+
+      let level = 1;
+      const maxLevels = 5;
+      let muted = false;
+      let flipped = [];
+      let lockBoard = false;
+      let matches = 0;
+      let movesLeft = 16;
+      let audioCtx = null;
+
+      function ensureAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+      });
+
+      function playTone(type) {
+        if (muted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === "flip") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "match") {
+          const notes = [880, 1108.73, 1318.51];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = now + idx * 0.05;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.26);
+          });
+        } else if (type === "levelup") {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const t = now + idx * 0.07;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.36);
+          });
+        }
+      }
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function buildBoard() {
+        const cfg = levels[level];
+        grid.innerHTML = "";
+        grid.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
+        grid.style.gridTemplateRows = `repeat(${cfg.rows}, 1fr)`;
+
+        flipped = [];
+        lockBoard = false;
+        matches = 0;
+        movesLeft = cfg.moves;
+
+        levelEl.textContent = level;
+        matchesEl.textContent = "0";
+        totalPairsEl.textContent = cfg.pairs;
+        movesEl.textContent = movesLeft;
+
+        const chosen = allIcons.slice(0, cfg.pairs);
+        const deck = shuffle([...chosen, ...chosen]);
+
+        deck.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = cfg.pairs >= 8 ? "card compact" : "card";
+          card.dataset.icon = item.icon;
+          card.innerHTML = `
+            <div class="card-face card-front">💌<span>CASH</span></div>
+            <div class="card-face card-back">${item.icon}<span>${item.label}</span></div>
+          `;
+          card.addEventListener("click", () => handleFlip(card));
+          grid.appendChild(card);
+        });
+      }
+
+      function handleFlip(card) {
+        if (lockBoard || card.classList.contains("flipped") || card.classList.contains("matched")) {
+          return;
+        }
+
+        playTone("flip");
+        card.classList.add("flipped");
+        flipped.push(card);
+
+        if (flipped.length === 2) {
+          lockBoard = true;
+          movesLeft--;
+          movesEl.textContent = movesLeft;
+
+          const [first, second] = flipped;
+          if (first.dataset.icon === second.dataset.icon) {
+            setTimeout(() => {
+              first.classList.add("matched");
+              second.classList.add("matched");
+              playTone("match");
+              matches++;
+              matchesEl.textContent = matches;
+              flipped = [];
+              lockBoard = false;
+              checkEndState();
+            }, 300);
+          } else {
+            setTimeout(() => {
+              first.classList.remove("flipped");
+              second.classList.remove("flipped");
+              flipped = [];
+              lockBoard = false;
+              checkEndState();
+            }, 680);
+          }
+        }
+      }
+
+      function checkEndState() {
+        const cfg = levels[level];
+
+        if (matches === cfg.pairs) {
+          playTone("levelup");
+          setTimeout(() => {
+            if (level >= maxLevels) {
+              overlay.innerHTML = `
+                <div class="badge">👑 Cash Queen Champion 💖</div>
+                <h2>$2,500 Unlocked!</h2>
+                <div class="rules">
+                  <div class="good">🎉 All 5 Levels Completed!</div>
+                  <div class="tip">${cfg.msg}</div>
+                </div>
+                <button class="btn" id="restartBtn" type="button">Play Again</button>
+              `;
+              overlay.style.display = "flex";
+              document.getElementById("restartBtn").addEventListener("click", startNewGame);
+            } else {
+              const nextLv = level + 1;
+              overlay.innerHTML = `
+                <div class="badge">👑 North Country Cash Queen 💵</div>
+                <h2>${cfg.title}</h2>
+                <div class="rules">
+                  <div class="good">Savings: $${level * 500} / $2,500 Goal</div>
+                  <div class="tip">${cfg.msg}</div>
+                </div>
+                <button class="btn" id="nextLevelBtn" type="button">Start Level ${nextLv}</button>
+              `;
+              overlay.style.display = "flex";
+              document.getElementById("nextLevelBtn").addEventListener("click", () => {
+                level = nextLv;
+                buildBoard();
+                overlay.style.display = "none";
+              });
+            }
+          }, 380);
+        } else if (movesLeft <= 0) {
+          setTimeout(() => {
+            overlay.innerHTML = `
+              <div class="badge">👑 North Country Cash Queen 💖</div>
+              <h2>Out of Moves!</h2>
+              <div class="rules">
+                <div>Matched ${matches}/${cfg.pairs} on Level ${level}</div>
+                <div class="tip">Give it another shuffle—you've got this, Queen!</div>
+              </div>
+              <button class="btn" id="restartBtn" type="button">Try Again</button>
+            `;
+            overlay.style.display = "flex";
+            document.getElementById("restartBtn").addEventListener("click", startNewGame);
+          }, 380);
+        }
+      }
+
+      function startNewGame() {
+        level = 1;
+        buildBoard();
+        overlay.style.display = "none";
+      }
+
+      startBtn.addEventListener("click", startNewGame);
+    })();
   </script>
 </body>
 </html>
