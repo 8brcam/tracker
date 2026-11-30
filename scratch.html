@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>North Country Cash Queen - Pink Christmas Fortune Scratch Card</title>
+  <title>North Country Cash Queen - Pink Fortune Scratch Card</title>
   <style>
     * {
       box-sizing: border-box;
@@ -165,9 +165,9 @@
     <div class="card-frame" id="cardFrame">
       <div class="inner-card">
         <div class="prize-content" id="prizeContent">
-          <div class="prize-icon" id="prizeIcon">🎄</div>
-          <div class="prize-text" id="prizeText">Santa's VIP Queen</div>
-          <div class="prize-sub" id="prizeSub">You’re officially on the Nice List!</div>
+          <div class="prize-icon" id="prizeIcon">👑</div>
+          <div class="prize-text" id="prizeText">Cash Queen VIP</div>
+          <div class="prize-sub" id="prizeSub">You’re officially glowing today!</div>
         </div>
         <canvas id="foilCanvas" width="250" height="140"></canvas>
       </div>
@@ -180,38 +180,37 @@
   </div>
   <script>
     const fortunes = [
-      { icon: "👑", text: "Santa's VIP Queen", sub: "You’re officially on the Nice List!" },
-      { icon: "☕", text: "Pink Peppermint Mocha", sub: "Go grab your favorite cozy sip" },
-      { icon: "❄️", text: "North Country Magic", sub: "A cozy winter miracle is on the way" },
-      { icon: "🎀", text: "Christmas Cash Queen", sub: "Your holiday savings are glowing!" },
-      { icon: "🍪", text: "Sugar Cookie Luck", sub: "Santa left an extra sweet treat for you" },
-      { icon: "✨", text: "Mistletoe Miracle", sub: "Something magical will happen today" },
-      { icon: "🎁", text: "Wrapped in Pink", sub: "The best gift this season is YOU" },
-      { icon: "🕯️", text: "Vanilla Pine Glow", sub: "Light a cozy candle & take a deep breath" },
-      { icon: "🦌", text: "Rudolph's Guidance", sub: "Your brightest ideas are leading the way" },
-      { icon: "🧸", text: "Cozy Cabin Era", sub: "Wrap up in your fuzziest pink blanket" },
+      { icon: "👑", text: "Cash Queen VIP", sub: "You’re officially glowing today!" },
+      { icon: "☕", text: "Pink Iced Latte", sub: "Go grab your favorite cozy sip" },
+      { icon: "✨", text: "North Country Magic", sub: "A lucky surprise is on the way" },
+      { icon: "🎀", text: "Budget Boss Queen", sub: "Your savings goals are glowing!" },
+      { icon: "🍪", text: "Sugar Cookie Luck", sub: "An extra sweet treat is headed your way" },
+      { icon: "💫", text: "Everyday Miracle", sub: "Something magical will happen today" },
+      { icon: "🎁", text: "Wrapped in Pink", sub: "The best investment is always YOU" },
+      { icon: "🕯️", text: "Vanilla Bean Glow", sub: "Light a cozy candle & take a deep breath" },
+      { icon: "🦋", text: "Golden Intuition", sub: "Your brightest ideas are leading the way" },
+      { icon: "🧸", text: "Cozy Queen Era", sub: "Wrap up in your fuzziest pink blanket" },
       { icon: "🌟", text: "North Star Wish", sub: "Make a wish—luck is on your side" },
-      { icon: "🧁", text: "Frosted Cupcake O'Clock", sub: "Life is short, eat the Christmas treat" },
-      { icon: "💌", text: "Holiday Secret Admirer", sub: "Someone is extra thankful for you today" },
-      { icon: "🔔", text: "Jingle Bell Joy", sub: "Good news is ringing your way soon!" },
-      { icon: "🍒", text: "Sugarplum Cheer", sub: "Today just got a whole lot sweeter" },
-      { icon: "🧖‍♀️", text: "Winter Spa Pass", sub: "Permission to pamper yourself tonight" },
-      { icon: "🍀", text: "Lucky Yule Charm", sub: "Extra holiday luck sprinkled on your week" },
-      { icon: "🩰", text: "Pretty in Pinkmas", sub: "Christmas always looks better in pink" },
-      { icon: "🌙", text: "Silent Night Peace", sub: "A calm, dreamy season awaits you" },
-      { icon: "🎶", text: "Christmas Carol Break!", sub: "Put on your favorite holiday song right now" },
-      { icon: "🍯", text: "Sweet as Candy Cane", sub: "Keep spreading that festive kindness" },
-      { icon: "🏔️", text: "Snowy Mountain Air", sub: "Fresh snow, fresh start, clear mind" },
-      { icon: "🧦", text: "Stocking Stuffer Luck", sub: "A cute little surprise is headed your way" },
+      { icon: "🧁", text: "Frosted Cupcake O'Clock", sub: "Life is short, enjoy the sweet treat" },
+      { icon: "💌", text: "Secret Admirer", sub: "Someone is extra thankful for you today" },
+      { icon: "🔔", text: "Good News Alert", sub: "Happy news is ringing your way soon!" },
+      { icon: "🍒", text: "Cherry on Top", sub: "Today just got a whole lot sweeter" },
+      { icon: "🧖‍♀️", text: "At-Home Spa Pass", sub: "Permission to pamper yourself tonight" },
+      { icon: "🍀", text: "Lucky Pink Charm", sub: "Extra good luck sprinkled on your week" },
+      { icon: "🩰", text: "Pretty in Pink", sub: "Everything always looks better in pink" },
+      { icon: "🌙", text: "Starlight Peace", sub: "A calm, dreamy week awaits you" },
+      { icon: "🎶", text: "Dance Break!", sub: "Put on your favorite feel-good song right now" },
+      { icon: "🍯", text: "Sweet as Honey", sub: "Keep spreading that bright kindness" },
+      { icon: "🌸", text: "Fresh Bloom Energy", sub: "Fresh start, clear mind, big wins" },
+      { icon: "👛", text: "Envelope Luck", sub: "A cute little cash win is headed your way" },
       { icon: "🥂", text: "Pink Champagne Toast!", sub: "Cheers to crushing your savings goals" },
-      { icon: "🦄", text: "Rare Snow Unicorn!", sub: "You pulled the rarest Christmas card!" },
-      { icon: "🍩", text: "Festive Treat O'Clock", sub: "Zero guilt, 100% holiday cheer" },
-      { icon: "💖", text: "Fireside Sparkle", sub: "You brighten every room you enter" },
-      { icon: "💎", text: "Ice Queen Status", sub: "Shine bright like tinsel on the tree" },
-      { icon: "🐱", text: "Cozy Kitty Snuggles", sub: "Sending warm holiday hugs your way" },
-      { icon: "🎉", text: "Merry Cash-Mas!", sub: "Celebrate every little win this season!" }
+      { icon: "🦄", text: "Rare Pink Unicorn!", sub: "You pulled the rarest fortune card!" },
+      { icon: "🍩", text: "Sweet Treat O'Clock", sub: "Zero guilt, 100% good vibes" },
+      { icon: "💖", text: "Main Character Sparkle", sub: "You brighten every room you enter" },
+      { icon: "💎", text: "Diamond Queen Status", sub: "Shine bright and own your day" },
+      { icon: "🐱", text: "Cozy Kitty Snuggles", sub: "Sending warm, happy hugs your way" },
+      { icon: "🎉", text: "Cash Queen Win!", sub: "Celebrate every little step forward!" }
     ];
-
     const canvas = document.getElementById("foilCanvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const cardFrame = document.getElementById("cardFrame");
@@ -290,6 +289,7 @@
         osc.stop(now + idx * 0.065 + 0.5);
       });
     }
+
     function setupCanvas() {
       const w = canvas.width;
       const h = canvas.height;
@@ -319,7 +319,7 @@
       ctx.font = "bold 12px 'Quicksand', 'Trebuchet MS', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("🎄 SCRATCH FOR XMAS LUCK 🎄", w / 2, h / 2);
+      ctx.fillText("✨ SCRATCH FOR QUEEN LUCK ✨", w / 2, h / 2);
     }
 
     function pickRandomFortune() {
@@ -357,7 +357,6 @@
       strokeCounter++;
       if (strokeCounter % 6 === 0 && !isRevealed) checkRevealProgress();
     }
-
     function checkRevealProgress() {
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       let cleared = 0;
@@ -373,7 +372,7 @@
       updateScratchVolume(false);
       canvas.classList.add("fade-out");
       cardFrame.classList.add("revealed");
-      statusLabel.textContent = "🎀 merry pinkmas! 🎄";
+      statusLabel.textContent = "🎀 cash queen luck! 👑";
       resetBtn.classList.add("visible");
       playSparkleChime();
     }
