@@ -1550,6 +1550,23 @@
             renderCategoriesEditor();
             renderEditor();
         }
+                function copyProductLink(id, btn) {
+            const fullUrl = window.location.origin + "/#" + id;
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                const origText = btn.innerText;
+                btn.innerText = "✓ Copied Link!";
+                btn.style.background = "#d85a82";
+                btn.style.color = "#ffffff";
+                setTimeout(() => {
+                    btn.innerText = origText;
+                    btn.style.background = "#fff0f5";
+                    btn.style.color = "#d85a82";
+                }, 1800);
+            }).catch(() => {
+                prompt("Copy this product link:", fullUrl);
+            });
+        }
+
         function renderEditor() {
             const list = document.getElementById('editorList');
             const slots = new Array(0, 1, 2);
@@ -1559,7 +1576,7 @@
                 return `
                 <div class="ed-item-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Direct Product Link Ending: #${item.id}</span>
+                        <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; transition:all 0.2s ease;">📋 Copy Product Link (#${item.id})</button>
                         <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
                     </div>
                     <div class="ed-row-3">
