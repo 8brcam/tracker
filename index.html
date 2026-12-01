@@ -1963,16 +1963,48 @@
             </style>
         `);
 
+                const defaultBrenNote = "Hey gorgeous! I love you 💋💕 Upgraded the shop for you today 👑✨ Just a quick update on the site (though it definitely wasn't quick for me to set up lol 😅)—after wrestling with the backend code for a bit, I finally got spam protection working on the customer review form so bots can't flood your pending approvals! 💖 If you click 'Leave a Review' on the site, you can see the little Cloudflare security box with the green 'Success' checkmark right above the submit button—that keeps your reviews safe. Also upgraded to a brand-new storage system that holds up to 2,500 images (you'll never even hit half of that!) with zero lag on the site or in this editor—try scrolling up and down, the lag is completely gone :)";
+
         const editorTitle = document.querySelector("#secretEditorOverlay h2");
-        if (editorTitle) {
+        if (editorTitle && !document.getElementById("adminWelcomeBanner")) {
             editorTitle.insertAdjacentHTML("afterend", `
-                <div id="adminWelcomeBanner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #fff0f5, #ffe4ec); border: 1.5px solid #f2b8ca; border-radius: 14px; padding: 12px 16px; margin: 12px 0 18px; box-shadow: 0 4px 12px rgba(216, 90, 130, 0.08);">
+                <div id="adminWelcomeBanner" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #fff0f5, #ffe4ec); border: 1.5px solid #f2b8ca; border-radius: 14px; padding: 12px 16px; margin: 12px 0 18px; box-shadow: 0 4px 12px rgba(216, 90, 130, 0.08);">
                     <div style="font-size: 1.12rem; color: var(--text-dark); line-height: 1.5;">
-                     💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: Hey gorgeous! i love you 💋💕 Upgraded the shop for you today —  👑✨ Just a quick update on the shop today (though it definitely wasn't quick for me to set up lol 😅)—after wrestling with the backend code for a bit, I finally got spam protection working on the customer review form so bots can't flood your pending approvals! 💖 If you click 'Leave a Review' on the site, you can see the little Cloudflare security check box with the green 'Success' checkmark right above the submit button—that security check box keeps your reviews safe. new memory system best you can use, hold up too 2,500 images you will never use that much, not even half, zero lag on the site now, even on this edtior lagging before but scroll up and down its gone :)
+                        💌 <strong>Secret Note from Bren</strong> <em style="font-size: 0.95rem; color: var(--rose-gold);">(I'll change this every now and then!)</em>: <span id="brenNoteText"></span>
                     </div>
-                    <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" id="editBrenNoteBtn" title="Edit Secret Note" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">✏️</button>
+                        <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #ffffff; border: 1px solid #f2b8ca; color: var(--primary-pink); width: 26px; height: 26px; min-width: 26px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+                    </div>
                 </div>
             `);
+
+            const noteSpan = document.getElementById("brenNoteText");
+            noteSpan.textContent = defaultBrenNote;
+
+            document.getElementById("editBrenNoteBtn").addEventListener("click", async () => {
+                const notePassword = prompt("Enter Bren's secret note password:");
+                if (!notePassword) return;
+                const newNote = prompt("Write your new note for her:", noteSpan.textContent);
+                if (newNote === null || !newNote.trim()) return;
+
+                try {
+                    const res = await fetch("/api/admin/save-note", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notePassword, note: newNote }),
+                    });
+                    const result = await res.json();
+                    if (!res.ok) {
+                        _origAlert(result.error || "Wrong password!");
+                        return;
+                    }
+                    noteSpan.textContent = result.brenNote;
+                    _origAlert("Secret note updated! 💖");
+                } catch (err) {
+                    _origAlert("Error saving note: " + err.message);
+                }
+            });
         }
     });
 
@@ -2031,6 +2063,10 @@
             editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || []));
             pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
+            if (data.brenNote) {
+                const noteSpan = document.getElementById("brenNoteText");
+                if (noteSpan) noteSpan.textContent = data.brenNote;
+            }
             renderPendingEditor();
             renderCategoriesEditor();
             renderEditor();
