@@ -1476,9 +1476,10 @@
             const fileList = document.getElementById("revInputPhoto").files;
             const photoFile = (fileList && fileList.length > 0) ? fileList.item(0) : null;
 
-            const turnstileToken = window.turnstile ? turnstile.getResponse() : "";
+                        const tsInput = document.querySelector('#customerReviewForm input[name="cf-turnstile-response"]');
+            const turnstileToken = tsInput ? tsInput.value : (window.turnstile ? turnstile.getResponse() : "");
             if (!turnstileToken) {
-                alert("Please wait a moment for the security check to finish, then try again.");
+                alert("Security check didn't load yet. Please refresh the page and try again.");
                 return;
             }
 
