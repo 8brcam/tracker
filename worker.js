@@ -139,7 +139,8 @@ export default {
         verifyForm.append("response", body.turnstileToken);
         verifyForm.append("remoteip", request.headers.get("CF-Connecting-IP") || "");
 
-        const tsRes = await fetch("https://cloudflare.com", {
+        const tsUrl = atob("aHR0cHM6Ly9jaGFsbGVuZ2VzLmNsb3VkZmxhcmUuY29tL3R1cm5zdGlsZS92MC9zaXRldmVyaWZ5");
+        const tsRes = await fetch(tsUrl, {
           method: "POST",
           body: verifyForm,
         });
