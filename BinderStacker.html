@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Country Cash Queen - 📒 Binder Stacker</title>
+  <style>
+    body {
+      font-family: "Quicksand", "Trebuchet MS", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 310px;
+      height: 430px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fff0f6 0%, #fce7f3 60%, #fbcfe8 100%);
+      border: 3.5px solid #ffd166;
+      box-shadow: 0 12px 28px rgba(155, 34, 38, 0.3);
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #9b2226;
+      z-index: 2;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 5px 9px;
+      border-radius: 14px;
+      border: 2px solid #ffd166;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .mute-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #ffd166;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 250, 250, 0.95);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #9b2226;
+      z-index: 3;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #1b4332;
+      background: #d8f3dc;
+      border: 1.5px solid #52b788;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .overlay h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: #9b2226;
+    }
+
+    .rules {
+      background: #fff;
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      font-weight: 700;
+    }
+
+    .rules .good { color: #1b4332; }
+    .rules .bonus { color: #b5651d; }
+    .rules .bad  { color: #d90429; }
+    .rules .tip  {
+      color: #2d6a4f;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #d90429, #9b2226);
+      color: #fff;
+      border: 2px solid #ffd166;
+      padding: 10px 26px;
+      border-radius: 22px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(155, 34, 38, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap" id="wrap">
+    <div class="hud">
+      <div class="pill">📒 <span id="score">0</span></div>
+      <div class="pill">👑 Best: <span id="best">0</span></div>
+      <div class="pill" id="comboPill">🔥 0x</div>
+      <button class="mute-btn" id="muteBtn" type="button" title="Toggle Sound">🔊</button>
+    </div>
+
+    <canvas id="game" width="310" height="430"></canvas>
+
+    <div class="overlay" id="overlay">
+      <div class="badge">👑 North Country Cash Queen 💵</div>
+      <h2 id="overlayTitle">📒 Binder Stacker</h2>
+      <div class="rules" id="overlayRules">
+        <div class="good">👆 Tap or Space to Drop Binders!</div>
+        <div class="good">📒 Stack Budget Binders High</div>
+        <div class="bonus">✨ Dead-Center = Perfect Stuff!</div>
+        <div class="bad">✂️ Overhangs Get Sliced Off!</div>
+        <div class="tip">3x Perfect streak widens your binder back out!</div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Start Stacking</button>
+    </div>
+  </div>
+  <audio id="bgMusic" src="https://workers.dev" loop preload="auto"></audio>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const comboEl = document.getElementById("comboPill");
+    const muteBtn = document.getElementById("muteBtn");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayRules = document.getElementById("overlayRules");
+    const startBtn = document.getElementById("startBtn");
+    const bgMusic = document.getElementById("bgMusic");
+
+    bgMusic.volume = 0.2;
+
+    const BINDER_STYLES = [
+      { bg: "#f9a8d4", spine: "#f472b6", text: "#831843", label: "SAVINGS" },
+      { bg: "#ddd6fe", spine: "#c4b5fd", text: "#4c1d95", label: "100 ENV" },
+      { bg: "#a7f3d0", spine: "#6ee7b7", text: "#064e3b", label: "EMERGENCY" },
+      { bg: "#fde68a", spine: "#fcd34d", text: "#78350f", label: "VACATION" },
+      { bg: "#bae6fd", spine: "#7dd3fc", text: "#0c4a6e", label: "HOLIDAYS" },
+      { bg: "#fecdd3", spine: "#fda4af", text: "#881337", label: "COFFEE" },
+      { bg: "#fbcfe8", spine: "#f472b6", text: "#701a75", label: "CASH QUEEN" }
+    ];
+
+    const BINDER_HEIGHT = 24;
+    const INITIAL_WIDTH = 145;
+    const PERFECT_TOLERANCE = 5;
+
+    let stack = [];
+    let debris = [];
+    let particles = [];
+    let floatingTexts = [];
+    let currentBinder = null;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem("nccq_binder_best") || "0", 10);
+    let combo = 0;
+    let cameraY = 0;
+    let targetCameraY = 0;
+    let gameState = "START";
+    let isMuted = false;
+
+    bestEl.textContent = bestScore;
+
+    let audioCtx = null;
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    muteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      unlockAudio();
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇" : "🔊";
+      bgMusic.muted = isMuted;
+      if (!isMuted && gameState === "PLAYING") {
+        bgMusic.play().catch(() => {});
+      }
+    });
+
+    function playTone(freq, type = "sine", duration = 0.12, vol = 0.11) {
+      if (isMuted || !audioCtx) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playDropSound(isPerfect, streak) {
+      if (isPerfect) {
+        const baseFreq = 520 + Math.min(streak * 45, 450);
+        playTone(baseFreq, "triangle", 0.15, 0.13);
+        setTimeout(() => playTone(baseFreq * 1.25, "sine", 0.2, 0.11), 60);
+      } else {
+        playTone(260, "sine", 0.1, 0.09);
+      }
+    }
+
+    function playGameOverSound() {
+      playTone(220, "triangle", 0.2, 0.09);
+      setTimeout(() => playTone(165, "triangle", 0.3, 0.09), 150);
+    }
+    function initGame() {
+      unlockAudio();
+      stack = [];
+      debris = [];
+      particles = [];
+      floatingTexts = [];
+      score = 0;
+      combo = 0;
+      cameraY = 0;
+      targetCameraY = 0;
+      scoreEl.textContent = "0";
+      comboEl.textContent = "🔥 0x";
+
+      stack.push({
+        x: (canvas.width - INITIAL_WIDTH) / 2,
+        y: canvas.height - 42,
+        w: INITIAL_WIDTH,
+        h: BINDER_HEIGHT,
+        style: BINDER_STYLES[0]
+      });
+
+      spawnNextBinder();
+      gameState = "PLAYING";
+      overlay.style.display = "none";
+
+      if (!isMuted) {
+        bgMusic.currentTime = 0;
+        bgMusic.play().catch(() => {});
+      }
+    }
+
+    function spawnNextBinder() {
+      const topBinder = stack[stack.length - 1];
+      const style = BINDER_STYLES[stack.length % BINDER_STYLES.length];
+      const speed = Math.min(2.2 + stack.length * 0.11, 5.8);
+      const fromLeft = stack.length % 2 === 1;
+
+      currentBinder = {
+        x: fromLeft ? -topBinder.w + 18 : canvas.width - 18,
+        y: topBinder.y - BINDER_HEIGHT,
+        w: topBinder.w,
+        h: BINDER_HEIGHT,
+        vx: fromLeft ? speed : -speed,
+        style: style
+      };
+    }
+
+    function dropBinder() {
+      if (gameState !== "PLAYING" || !currentBinder) return;
+
+      const topBinder = stack[stack.length - 1];
+      const delta = currentBinder.x - topBinder.x;
+      const absDelta = Math.abs(delta);
+
+      if (absDelta >= topBinder.w) {
+        debris.push({
+          ...currentBinder,
+          vy: 2,
+          rot: 0,
+          vRot: delta > 0 ? 0.05 : -0.05
+        });
+        currentBinder = null;
+        endGame();
+        return;
+      }
+
+      if (absDelta <= PERFECT_TOLERANCE) {
+        combo++;
+        let newWidth = topBinder.w;
+        let newX = topBinder.x;
+        if (combo >= 3 && newWidth < INITIAL_WIDTH) {
+          const grow = Math.min(12, INITIAL_WIDTH - newWidth);
+          newWidth += grow;
+          newX -= grow / 2;
+        }
+
+        stack.push({
+          x: newX,
+          y: currentBinder.y,
+          w: newWidth,
+          h: BINDER_HEIGHT,
+          style: currentBinder.style,
+          glow: 1.0
+        });
+
+        playDropSound(true, combo);
+        spawnSparkles(newX + newWidth / 2, currentBinder.y);
+        floatingTexts.push({
+          text: combo >= 3 ? `✨ ${combo}x QUEEN COMBO! ✨` : "✨ PERFECT STUFF! ✨",
+          x: canvas.width / 2,
+          y: currentBinder.y - 10,
+          alpha: 1.0
+        });
+      } else {
+        combo = 0;
+        const overlapW = topBinder.w - absDelta;
+        const overlapX = delta > 0 ? currentBinder.x : topBinder.x;
+
+        stack.push({
+          x: overlapX,
+          y: currentBinder.y,
+          w: overlapW,
+          h: BINDER_HEIGHT,
+          style: currentBinder.style,
+          glow: 0
+        });
+
+        const sliceW = absDelta;
+        const sliceX = delta > 0 ? overlapX + overlapW : currentBinder.x;
+        debris.push({
+          x: sliceX,
+          y: currentBinder.y,
+          w: sliceW,
+          h: BINDER_HEIGHT,
+          style: currentBinder.style,
+          vy: 1.5,
+          rot: 0,
+          vRot: delta > 0 ? 0.06 : -0.06
+        });
+
+        playDropSound(false, 0);
+      }
+
+      score++;
+      scoreEl.textContent = score;
+      comboEl.textContent = `🔥 ${combo}x`;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestEl.textContent = bestScore;
+        localStorage.setItem("nccq_binder_best", bestScore);
+      }
+
+      if (stack.length > 6) {
+        targetCameraY = (stack.length - 6) * BINDER_HEIGHT;
+      }
+
+      spawnNextBinder();
+    }
+
+    function endGame() {
+      gameState = "GAMEOVER";
+      bgMusic.pause();
+      playGameOverSound();
+      setTimeout(() => {
+        overlayTitle.textContent = "💸 Tower Toppled!";
+        overlayRules.innerHTML = `
+          <div class="good">📒 Binders Stacked: <b>${score}</b></div>
+          <div class="bonus">👑 Personal Best: <b>${bestScore}</b></div>
+          <div class="tip">Tip: Aim dead-center for 3x combos to widen your binder!</div>
+        `;
+        startBtn.textContent = "Play Again";
+        overlay.style.display = "flex";
+      }, 450);
+    }
+
+    function spawnSparkles(x, y) {
+      const colors = ["#f472b6", "#ffd166", "#52b788", "#a78bfa"];
+      for (let i = 0; i < 14; i++) {
+        const angle = (Math.PI * 2 * i) / 14;
+        const speed = 1.3 + Math.random() * 2.2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1,
+          size: 2.5 + Math.random() * 2.5,
+          color: colors[i % colors.length],
+          alpha: 1
+        });
+      }
+    }
+    function drawRoundedBox(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawBinder(b) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+
+      ctx.fillStyle = "rgba(155, 34, 38, 0.12)";
+      drawRoundedBox(2, 3, b.w, b.h, 5);
+      ctx.fill();
+
+      ctx.fillStyle = b.style.bg;
+      drawRoundedBox(0, 0, b.w, b.h, 5);
+      ctx.fill();
+
+      const spineW = Math.min(16, b.w * 0.25);
+      ctx.fillStyle = b.style.spine;
+      drawRoundedBox(0, 0, spineW, b.h, 4);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      drawRoundedBox(0, 0, b.w, b.h, 5);
+      ctx.stroke();
+
+      if (b.w > 22) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        [5, b.h - 9].forEach(ry => {
+          ctx.fillRect(-3, ry, 7, 4);
+          ctx.strokeRect(-3, ry, 7, 4);
+        });
+      }
+
+      if (b.w > 62) {
+        ctx.fillStyle = b.style.text;
+        ctx.font = "800 9.5px Quicksand, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.style.label, spineW + (b.w - spineW) / 2, b.h / 2 + 1);
+      }
+
+      if (b.glow && b.glow > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${b.glow * 0.65})`;
+        drawRoundedBox(0, 0, b.w, b.h, 5);
+        ctx.fill();
+        b.glow = Math.max(0, b.glow - 0.05);
+      }
+
+      ctx.restore();
+    }
+
+    function updateAndDraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      cameraY += (targetCameraY - cameraY) * 0.12;
+
+      ctx.save();
+      ctx.translate(0, cameraY);
+
+      if (bestScore > 0) {
+        const bestY = canvas.height - 42 - bestScore * BINDER_HEIGHT;
+        ctx.save();
+        ctx.strokeStyle = "rgba(155, 34, 38, 0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(14, bestY);
+        ctx.lineTo(canvas.width - 14, bestY);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(155, 34, 38, 0.65)";
+        ctx.font = "800 9.5px Quicksand, sans-serif";
+        ctx.fillText(`👑 BEST: ${bestScore}`, 16, bestY - 4);
+        ctx.restore();
+      }
+
+      for (let i = 0; i < stack.length; i++) {
+        if (stack[i].y + cameraY < canvas.height + 40) {
+          drawBinder(stack[i]);
+        }
+      }
+
+      if (gameState === "PLAYING" && currentBinder) {
+        currentBinder.x += currentBinder.vx;
+        if (currentBinder.x <= 0) {
+          currentBinder.x = 0;
+          currentBinder.vx *= -1;
+        } else if (currentBinder.x + currentBinder.w >= canvas.width) {
+          currentBinder.x = canvas.width - currentBinder.w;
+          currentBinder.vx *= -1;
+        }
+        drawBinder(currentBinder);
+      }
+
+      for (let i = debris.length - 1; i >= 0; i--) {
+        const d = debris[i];
+        d.y += d.vy;
+        d.vy += 0.45;
+        d.rot += d.vRot;
+
+        ctx.save();
+        ctx.translate(d.x + d.w / 2, d.y + d.h / 2);
+        ctx.rotate(d.rot);
+        drawBinder({ ...d, x: -d.w / 2, y: -d.h / 2 });
+        ctx.restore();
+
+        if (d.y + cameraY > canvas.height + 100) {
+          debris.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.alpha -= 0.03;
+
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.75;
+        ft.alpha -= 0.022;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.fillStyle = "#9b2226";
+        ctx.font = "800 12px Quicksand, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(updateAndDraw);
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (gameState === "PLAYING") dropBinder();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowDown") {
+        e.preventDefault();
+        if (gameState === "PLAYING") dropBinder();
+      }
+    });
+
+    startBtn.addEventListener("click", initGame);
+
+    updateAndDraw();
+  </script>
+</body>
+</html>
