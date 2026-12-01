@@ -1880,7 +1880,37 @@
             });
             renderReviewsEditor();
         }
-
+        function renderReviewsEditor() {
+            const list = document.getElementById('editorReviewsList');
+            if (!list) return;
+            list.innerHTML = editorReviews.map((rev, idx) => `
+                <div class="ed-item-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:#b76e79; font-size:0.88rem;">Review #${idx + 1}</strong>
+                        <button type="button" onclick="deleteReview(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px; margin-bottom:8px;">
+                        <div>
+                            <label class="ed-label">Customer Name</label>
+                            <input class="ed-input" type="text" value="${(rev.name || '').replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value">
+                        </div>
+                        <div>
+                            <label class="ed-label">Stars (1–5)</label>
+                            <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value) || 5">
+                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${Number(rev.stars || 5) === s ? 'selected' : ''}>${'⭐'.repeat(s)} (${s})</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <label class="ed-label">Customer Comment</label>
+                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value">${rev.comment || ''}</textarea>
+                    ${rev.photo ? `
+                    <div style="margin-top:8px; display:flex; align-items:center; gap:10px;">
+                        <img src="${rev.photo}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;">
+                        <button type="button" onclick="editorReviews[${idx}].photo = ''; renderReviewsEditor();" style="background:none; border:none; color:#c04055; font-size:0.78rem; text-decoration:underline; cursor:pointer;">Remove Photo</button>
+                    </div>` : ''}
+                </div>
+            `).join('');
+        }
         function deleteReview(idx) {
             if (confirm("Remove this review?")) {
                 editorReviews.splice(idx, 1);
