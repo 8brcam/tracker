@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-     <script>
+         <script>
       window.onTurnstileLoad = function () {
         if (document.getElementById('reviewTurnstileBox')) {
           turnstile.render('#reviewTurnstileBox', {
@@ -17,8 +17,12 @@
           });
         }
       };
+      const tsScript = document.createElement('script');
+      tsScript.src = 'https://' + '://cloudflare.com' + '/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
+      tsScript.async = true;
+      tsScript.defer = true;
+      document.head.appendChild(tsScript);
     </script>
-    <script src="https://cloudflare.com" async defer></script>
     <style>
         :root {
             --bg-color: #fdf6f8;
