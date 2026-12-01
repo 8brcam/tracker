@@ -308,6 +308,7 @@ export default {
           approvedReviews: data.approvedReviews || [],
           pendingReviews: data.pendingReviews || [],
           categories: data.categories || [],
+          brenNote: data.brenNote || "",
         }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -368,6 +369,7 @@ export default {
           pendingReviews: [...brandNewReviews, ...cleanPending],
           categories: Array.isArray(body.categories) ? body.categories : [],
           processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
+          brenNote: existingData.brenNote || "",
         };
 
         await env.SHOP_DATA.put("store_data", JSON.stringify(toSave));
@@ -382,6 +384,32 @@ export default {
       }
     }
 
+    // 4B. SAVE SECRET BREN NOTE (POST /api/admin/save-note)
+    if (url.pathname === "/api/admin/save-note" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        if (!env.BREN_NOTE_PASSWORD || body.notePassword !== env.BREN_NOTE_PASSWORD) {
+          return new Response(JSON.stringify({ error: "Wrong password!" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const raw = await env.SHOP_DATA.get("store_data");
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
+        data.brenNote = String(body.note || "").trim().slice(0, 2000);
+
+        await env.SHOP_DATA.put("store_data", JSON.stringify(data));
+        return new Response(JSON.stringify({ success: true, brenNote: data.brenNote }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
     // 5. STRIPE CHECKOUT (POST /api/checkout)
     if (url.pathname === "/api/checkout" && request.method === "POST") {
       try {
