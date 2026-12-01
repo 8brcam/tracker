@@ -1666,75 +1666,54 @@
                 prompt("Copy this product link:", fullUrl);
             });
         }
+                let expandedProductIds = new Set();
 
-        function renderEditor() {
-            const list = document.getElementById('editorList');
-            const slots = new Array(0, 1, 2);
-            list.innerHTML = editorItems.map((item, idx) => {
-                if (!item.images) item.images = item.image ? [item.image] : [];
+        function toggleProductCard(id) {
+            if (expandedProductIds.has(id)) {
+                expandedProductIds.delete(id);
+            } else {
+                expandedProductIds.add(id);
+            }
+            renderEditor();
+        }
 
-                return `
-                <div class="ed-item-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; transition:all 0.2s ease;">📋 Copy Product Link (#${item.id})</button>
-                        <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
-                    </div>
-                    <div class="ed-row-3">
-                        <div>
-                            <label class="ed-label">Product Name</label>
-                            <input class="ed-input" type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].name = this.value">
-                        </div>
-                        <div>
-                            <label class="ed-label">Price ($)</label>
-                            <input class="ed-input" type="number" step="0.01" value="${item.price}" oninput="editorItems[${idx}].price = parseFloat(this.value) || 0">
-                        </div>
-                        <div>
-                            <label class="ed-label">Stock Qty</label>
-                            <input class="ed-input" type="number" min="0" value="${item.stock !== undefined ? item.stock : 10}" oninput="editorItems[${idx}].stock = parseInt(this.value) || 0">
-                        </div>
-                    </div>
+        function toggleAllProducts() {
+            if (expandedProductIds.size > 0) {
+                expandedProductIds.clear();
+            } else {
+                editorItems.forEach(item => expandedProductIds.add(item.id));
+            }
+            renderEditor();
+        }
 
-                    <label class="ed-label">Category</label>
-                    <select class="ed-input" onchange="editorItems[${idx}].category = this.value">
-                        <option value="">-- Uncategorized (Shows in "All") --</option>
-                        ${editorCategories.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`).join('')}
-                    </select>
+        function adjustStock(idx, delta) {
+            const current = editorItems[idx].stock !== undefined ? parseInt(editorItems[idx].stock) : 10;
+            editorItems[idx].stock = Math.max(0, current + delta);
+            renderEditor();
+        }
 
-                    <label class="ed-label">Product Photos (Up to 3 — Photo 1 shows on main grid)</label>
-                    <div class="ed-row-3" style="margin-top:6px;">
-                        ${slots.map(slot => {
-                            const photoSrc = item.images[slot] || '';
-                            return `
-                            <div style="background:#fdf6f8; padding:8px; border-radius:10px; border:1px dashed #e5c5ce; text-align:center;">
-                                <div style="font-size:0.75rem; font-weight:600; color:#b76e79; margin-bottom:6px;">
-                                    ${slot === 0 ? 'Photo 1 (Main)' : 'Photo ' + (slot + 1) + ' (Optional)'}
-                                </div>
-                                ${photoSrc
-                                    ? `<img src="${photoSrc}" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">`
-                                    : `<div style="width:100%; height:90px; display:flex; align-items:center; justify-content:center; color:#b89fa6; font-size:0.78rem; background:#fff; border-radius:6px; margin-bottom:6px;">Empty</div>`
-                                }
-                                <label class="btn-pink" style="display:inline-block; padding:4px 10px; font-size:0.74rem; cursor:pointer;">
-                                    ${photoSrc ? 'Change' : 'Upload'}
-                                    <input type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, ${idx}, ${slot})">
-                                </label>
-                                <div id="edStatus-${idx}-${slot}" style="font-size:0.7rem; color:#d85a82; margin-top:3px;"></div>
-                                ${slot > 0 && photoSrc ? `<button type="button" onclick="removeSlotPhoto(${idx}, ${slot})" style="display:block; margin:4px auto 0; background:none; border:none; color:#c04055; font-size:0.72rem; text-decoration:underline; cursor:pointer;">Remove</button>` : ''}
-                            </div>
-                            `;
-                        }).join('')}
-                    </div>
+        function moveProduct(idx, direction) {
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= editorItems.length) return;
+            const temp = editorItems[idx];
+            editorItems[idx] = editorItems[newIdx];
+            editorItems[newIdx] = temp;
+            renderEditor();
+        }
 
-                    <label class="ed-label">Short Card Description (1-2 lines)</label>
-                    <input class="ed-input" type="text" value="${item.shortDesc.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].shortDesc = this.value">
-
-                    <label class="ed-label">Full Pop-Up Description</label>
-                    <textarea class="ed-textarea" oninput="editorItems[${idx}].fullDesc = this.value">${item.fullDesc}</textarea>
-
-                    <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
-                    <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
-                </div>
-                `;
-            }).join('');
+        function duplicateProduct(idx) {
+            const orig = editorItems[idx];
+            const maxNum = editorItems.reduce((max, p) => {
+                const n = parseInt(p.id.replace('product-', ''));
+                return !isNaN(n) && n > max ? n : max;
+            }, 0);
+            const newId = "product-" + (maxNum + 1);
+            const copy = JSON.parse(JSON.stringify(orig));
+            copy.id = newId;
+            copy.name = orig.name + " (Copy)";
+            editorItems.splice(idx + 1, 0, copy);
+            expandedProductIds.add(newId);
+            renderEditor();
         }
                 function renderEditor() {
             const list = document.getElementById('editorList');
@@ -1885,8 +1864,7 @@
             expandedProductIds.add(newId);
             renderEditor();
         }
-        }
-
+        
         function deleteProduct(idx) {
             if (confirm("Remove this product?")) {
                 editorItems.splice(idx, 1);
