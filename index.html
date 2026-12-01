@@ -1575,11 +1575,12 @@
                 </div>
             `).join('');
         }
-        function approvePendingReview(idx) {
+                function approvePendingReview(idx) {
             const removed = pendingReviews.splice(idx, 1);
             const rev = removed.at(0);
             if (rev) {
                 editorReviews.unshift({
+                    id: rev.id || ("rev-" + Date.now()),
                     name: rev.name,
                     stars: Number(rev.stars) || 5,
                     comment: rev.comment,
