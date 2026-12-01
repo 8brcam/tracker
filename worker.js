@@ -121,19 +121,45 @@ export default {
         });
       }
     }
-
     // 2. CUSTOMER SUBMITS A REVIEW FOR APPROVAL (POST /api/review)
     if (url.pathname === "/api/review" && request.method === "POST") {
       try {
         const body = await request.json();
-        const name = String(body.name || "").trim().slice(0, 60);
-        const comment = String(body.comment || "").trim().slice(0, 800);
-        const stars = Math.min(5, Math.max(1, parseInt(body.stars) || 5));
-        const photo = (typeof body.photo === "string" && body.photo.startsWith("data:image/"))
-          ? body.photo
-          : "";
+
+        // --- CLOUDFLARE TURNSTILE VERIFICATION ---
+        if (!body.turnstileToken) {
+          return new Response(JSON.stringify({ error: "Please complete the security check." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const verifyForm = new FormData();
+        verifyForm.append("secret", env.TURNSTILE_SECRET_KEY);
+        verifyForm.append("response", body.turnstileToken);
+        verifyForm.append("remoteip", request.headers.get("CF-Connecting-IP") || "");
+
+        const tsRes = await fetch("https://cloudflare.com", {
+          method: "POST",
+          body: verifyForm,
+        });
+        const tsOutcome = await tsRes.json();
+
+        if (!tsOutcome.success) {
+          return new Response(JSON.stringify({ error: "Spam verification failed. Please refresh and try again." }), {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        // --- END TURNSTILE VERIFICATION ---
+
+        const name = String(body.name || "").trim().slice(0, 80);
+        const stars = Math.min(5, Math.max(1, Number(body.stars) || 5));
+        const comment = String(body.comment || "").trim().slice(0, 1000);
+        const photo = typeof body.photo === "string" && body.photo.startsWith("data:image/") ? body.photo : "";
+
         if (!name || !comment) {
-          return new Response(JSON.stringify({ error: "Name and comment are required." }), {
+          return new Response(JSON.stringify({ error: "Please enter your name and comment." }), {
             status: 400,
             headers: { "Content-Type": "application/json" },
           });
@@ -227,7 +253,6 @@ export default {
         });
       }
     }
-
     // 5. STRIPE CHECKOUT (POST /api/checkout)
     if (url.pathname === "/api/checkout" && request.method === "POST") {
       try {
@@ -330,7 +355,6 @@ export default {
         });
       }
     }
-
     // 6. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
     if (url.pathname === "/api/confirm-order" && request.method === "POST") {
       try {
