@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cloudflare.com" async defer></script>
     <style>
         :root {
             --bg-color: #fdf6f8;
@@ -899,6 +900,7 @@
                     <label class="ed-label">Add a Photo of Your Goodies (Optional)</label>
                     <input class="ed-input" type="file" id="revInputPhoto" accept="image/*" style="padding: 6px;">
 
+                    <div class="cf-turnstile" data-sitekey="YOUR_SITE_KEY_HERE" data-theme="light" style="margin-top: 14px;"></div>
                     <button type="submit" id="revSubmitBtn" class="btn-pink" style="width: 100%; margin-top: 14px; padding: 11px;">Submit Review for Approval</button>
                 </form>
             </div>
@@ -1465,7 +1467,7 @@
                 img.src = tempUrl;
             });
         }
-                async function submitCustomerReview(e) {
+            async function submitCustomerReview(e) {
             e.preventDefault();
             const btn = document.getElementById("revSubmitBtn");
             const name = document.getElementById("revInputName").value;
@@ -1473,6 +1475,13 @@
             const comment = document.getElementById("revInputComment").value;
             const fileList = document.getElementById("revInputPhoto").files;
             const photoFile = (fileList && fileList.length > 0) ? fileList.item(0) : null;
+
+            const turnstileToken = window.turnstile ? turnstile.getResponse() : "";
+            if (!turnstileToken) {
+                alert("Please wait a moment for the security check to finish, then try again.");
+                return;
+            }
+
             btn.innerText = "Sending...";
             btn.disabled = true;
 
@@ -1481,7 +1490,7 @@
                 const res = await fetch("/api/review", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, stars, comment, photo })
+                    body: JSON.stringify({ name, stars, comment, photo, turnstileToken })
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
@@ -1494,10 +1503,12 @@
             } catch (err) {
                 alert("Connection error. Please try again.");
             } finally {
+                if (window.turnstile) turnstile.reset();
                 btn.innerText = "Submit Review for Approval";
                 btn.disabled = false;
             }
         }
+
 
         function renderPendingEditor() {
             const list = document.getElementById("pendingReviewsList");
