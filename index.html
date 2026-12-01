@@ -1002,11 +1002,11 @@
             <button class="btn-pink" style="width: 100%; padding: 14px; font-size: 1rem; border-radius: 8px; letter-spacing: 0.3px;" onclick="checkout()">Proceed to Checkout</button>
         </div>
     </div>
-    <div id="secretEditorOverlay" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.75); backdrop-filter:blur(4px); z-index:2000; overflow-y:auto; padding:20px;">
-        <div style="background:#fdf6f8; max-width:750px; margin:20px auto; border-radius:20px; padding:25px; border:2px solid #d85a82; position:relative;">
+        <div id="secretEditorOverlay" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.75); backdrop-filter:blur(4px); z-index:2000; overflow-y:auto; padding:12px;">
+        <div style="background:#fdf6f8; max-width:920px; margin:10px auto; border-radius:20px; padding:24px; border:2px solid #d85a82; position:relative;">
             <button onclick="document.getElementById('secretEditorOverlay').style.display='none'" style="position:absolute; top:15px; right:18px; background:#f8dce4; color:#d85a82; border:none; width:34px; height:34px; border-radius:50%; font-size:1.2rem; cursor:pointer; font-weight:bold;">&times;</button>
-            <h2 style="font-family:'Playfair Display', serif; color:#d85a82; text-align:center; margin-bottom:6px;">Boutique Store &amp; Reviews Editor</h2>
-            <p style="font-size:0.88rem; color:#7a666d; text-align:center; margin-bottom:20px;">Manage products, stock quantities, approve pending reviews, and click <strong>Save &amp; Publish Live</strong> to update the shop instantly!</p>
+            <h2 style="font-family:'Playfair Display', serif; color:#d85a82; text-align:center; margin-bottom:6px; padding-right:28px;">Boutique Store &amp; Reviews Editor</h2>
+            <p style="font-size:0.86rem; color:#7a666d; text-align:center; margin-bottom:18px;">Click any product to expand &amp; edit, or use <strong>− / +</strong> for quick stock updates!</p>
 
             <h3 style="font-family:'Playfair Display', serif; color:#d85a82; margin-bottom:10px;">⏳ Pending Customer Reviews (<span id="pendingCount">0</span>)</h3>
             <div id="pendingReviewsList" style="margin-bottom:24px;"></div>
@@ -1015,13 +1015,25 @@
             <p style="font-size:0.82rem; color:#7a666d; margin-bottom:10px;">Create as many categories as you like! Empty categories stay hidden on the live shop until you assign a product to them.</p>
             <div class="ed-item-box" style="margin-bottom:24px;">
                 <div style="display:flex; gap:8px; margin-bottom:12px;">
-                    <input class="ed-input" type="text" id="newCategoryInput" placeholder="e.g. Savings Challenges, Cash Envelopes, Binders..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewCategory();}">
+                    <input class="ed-input" type="text" id="newCategoryInput" placeholder="e.g. Savings Challenges, Cash Envelopes..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewCategory();}">
                     <button type="button" class="btn-pink" style="white-space:nowrap; padding:8px 16px;" onclick="addNewCategory()">+ Add</button>
                 </div>
                 <div id="editorCategoriesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
             </div>
 
-            <h3 style="font-family:'Playfair Display', serif; color:#b76e79; border-top:1.5px solid #f8dce4; padding-top:20px; margin-bottom:10px;">1. Boutique Products</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1.5px solid #f8dce4; padding-top:20px; margin-bottom:10px;">
+                <h3 style="font-family:'Playfair Display', serif; color:#b76e79; margin:0;">1. Boutique Products (<span id="editorProductCount">0</span>)</h3>
+                <button type="button" onclick="toggleAllProducts()" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">Expand / Collapse All</button>
+            </div>
+
+            <!-- Search & Category Filter -->
+            <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <input class="ed-input" type="text" id="editorSearchInput" placeholder="🔍 Search products..." oninput="renderEditor()" style="flex:1; min-width:180px; margin-bottom:0;">
+                <select class="ed-input" id="editorFilterCategory" onchange="renderEditor()" style="width:auto; min-width:160px; margin-bottom:0;">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+
             <div id="editorList"></div>
             <div style="text-align:center; margin:15px 0 28px;">
                 <button class="btn-pink" style="background:#fff; color:#d85a82; border:1.5px solid #d85a82;" onclick="addNewProduct()">+ Add New Product</button>
@@ -1033,9 +1045,10 @@
                 <button class="btn-pink" style="background:#fff; color:#d85a82; border:1.5px solid #d85a82;" onclick="addNewReview()">+ Add Approved Review</button>
             </div>
 
-            <div style="text-align:center; border-top:1.5px solid #f8dce4; padding-top:20px;">
-                <button id="publishLiveBtn" class="btn-pink" style="padding:14px 32px; font-size:1.05rem;" onclick="saveLiveStore()">✨ Save &amp; Publish Live</button>
-                <div style="margin-top:10px;">
+            <!-- Sticky Save Footer -->
+            <div style="position:sticky; bottom:-12px; background:#fdf6f8; border-top:1.5px solid #f8dce4; padding:14px 10px; margin:0 -24px -24px; border-radius:0 0 18px 18px; text-align:center; z-index:20; box-shadow:0 -4px 14px rgba(216,90,130,0.12);">
+                <button id="publishLiveBtn" class="btn-pink" style="width:100%; max-width:340px; padding:13px 24px; font-size:1.05rem;" onclick="saveLiveStore()">✨ Save &amp; Publish Live</button>
+                <div style="margin-top:8px;">
                     <button type="button" onclick="logoutAdmin()" style="background:none; border:none; color:#7a666d; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Lock / Log out of Editor</button>
                 </div>
             </div>
@@ -1723,97 +1736,142 @@
                 `;
             }).join('');
         }
-        function renderReviewsEditor() {
-            const list = document.getElementById('editorReviewsList');
-            if (!list) return;
-            const starOptions = new Array(5, 4, 3, 2, 1);
-            list.innerHTML = editorReviews.map((rev, idx) => `
-                <div class="ed-item-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-size:0.8rem; color:#b76e79; font-weight:600;">Review #${idx + 1}</span>
-                        <button type="button" onclick="deleteReview(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
+                function renderEditor() {
+            const list = document.getElementById('editorList');
+            const countEl = document.getElementById('editorProductCount');
+            if (countEl) countEl.textContent = editorItems.length;
+
+            const filterSelect = document.getElementById('editorFilterCategory');
+            const currentFilter = filterSelect ? filterSelect.value : '';
+            if (filterSelect) {
+                filterSelect.innerHTML = `<option value="">All Categories</option>` +
+                    editorCategories.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${currentFilter === cat ? 'selected' : ''}>${cat}</option>`).join('');
+            }
+
+            const searchTerm = (document.getElementById('editorSearchInput')?.value || '').toLowerCase().trim();
+            const slots = new Array(0, 1, 2);
+
+            list.innerHTML = editorItems.map((item, idx) => {
+                if (!item.images) item.images = item.image ? [item.image] : [];
+
+                const matchesSearch = !searchTerm ||
+                    item.name.toLowerCase().includes(searchTerm) ||
+                    (item.shortDesc || '').toLowerCase().includes(searchTerm);
+                const matchesCat = !currentFilter || (item.category || '') === currentFilter;
+                if (!matchesSearch || !matchesCat) return '';
+
+                const isExpanded = expandedProductIds.has(item.id);
+                const stockVal = item.stock !== undefined ? item.stock : 10;
+                const thumbSrc = item.images[0] || item.image || 'https://placehold.co';
+
+                return `
+                <div class="ed-item-box" style="padding:12px; transition:all 0.2s ease;">
+                    <div style="display:flex; align-items:center; gap:10px; justify-content:space-between;">
+                        <div onclick="toggleProductCard('${item.id}')" style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; cursor:pointer;">
+                            <img src="${thumbSrc}" style="width:48px; height:48px; object-fit:cover; border-radius:10px; border:1px solid #f8dce4; flex-shrink:0;">
+                            <div style="min-width:0; flex:1;">
+                                <div id="edCardTitle-${idx}" style="font-weight:700; color:#3a2e32; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                    ${item.name || 'Untitled Product'}
+                                </div>
+                                <div style="font-size:0.8rem; color:#7a666d; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                                    <span id="edCardPrice-${idx}" style="color:#d85a82; font-weight:700;">$${Number(item.price || 0).toFixed(2)}</span>
+                                    ${item.category ? `<span style="background:#fff0f5; color:#b76e79; padding:1px 7px; border-radius:10px; font-size:0.72rem; border:1px solid #f8dce4;">${item.category}</span>` : ''}
+                                    ${stockVal === 0 ? `<span style="background:#fee2e2; color:#b91c1c; padding:1px 7px; border-radius:10px; font-size:0.72rem; font-weight:600;">Sold Out</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                            <div style="display:flex; align-items:center; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:20px; padding:2px 4px;">
+                                <button type="button" onclick="adjustStock(${idx}, -1)" style="width:26px; height:26px; border:none; background:#fff; color:#d85a82; border-radius:50%; font-weight:bold; cursor:pointer; font-size:1rem; line-height:1;">−</button>
+                                <span style="min-width:26px; text-align:center; font-size:0.82rem; font-weight:700; color:#3a2e32;">${stockVal}</span>
+                                <button type="button" onclick="adjustStock(${idx}, 1)" style="width:26px; height:26px; border:none; background:#fff; color:#d85a82; border-radius:50%; font-weight:bold; cursor:pointer; font-size:1rem; line-height:1;">+</button>
+                            </div>
+                            <button type="button" onclick="toggleProductCard('${item.id}')" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.8rem; font-weight:bold;" title="Expand / Collapse">
+                                ${isExpanded ? '▲' : '▼'}
+                            </button>
+                        </div>
                     </div>
-                    <div class="ed-row-2">
-                        <div>
-                            <label class="ed-label">Customer Name</label>
-                            <input class="ed-input" type="text" value="${(rev.name || '').replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value">
+                    ${isExpanded ? `
+                    <div style="border-top:1px dashed #e5c5ce; margin-top:12px; padding-top:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                                <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">📋 Link</button>
+                                <button type="button" onclick="duplicateProduct(${idx})" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">📑 Duplicate</button>
+                                <button type="button" onclick="moveProduct(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === 0 ? '0.4' : '1'};" title="Move Up">↑</button>
+                                <button type="button" onclick="moveProduct(${idx}, 1)" ${idx === editorItems.length - 1 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === editorItems.length - 1 ? '0.4' : '1'};" title="Move Down">↓</button>
+                            </div>
+                            <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.78rem;">Remove</button>
                         </div>
-                        <div>
-                            <label class="ed-label">Star Rating (1 to 5)</label>
-                            <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value)">
-                                ${starOptions.map(s => `<option value="${s}" ${Number(rev.stars) === s ? 'selected' : ''}>${'⭐'.repeat(s)} (${s}/5)</option>`).join('')}
-                            </select>
+
+                        <div class="ed-row-3">
+                            <div>
+                                <label class="ed-label">Product Name</label>
+                                <input class="ed-input" type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].name = this.value; const t = document.getElementById('edCardTitle-${idx}'); if(t) t.textContent = this.value || 'Untitled Product';">
+                            </div>
+                            <div>
+                                <label class="ed-label">Price ($)</label>
+                                <input class="ed-input" type="number" step="0.01" value="${item.price}" oninput="editorItems[${idx}].price = parseFloat(this.value) || 0; const p = document.getElementById('edCardPrice-${idx}'); if(p) p.textContent = '$' + (parseFloat(this.value) || 0).toFixed(2);">
+                            </div>
+                            <div>
+                                <label class="ed-label">Stock Qty</label>
+                                <input class="ed-input" type="number" min="0" value="${stockVal}" oninput="editorItems[${idx}].stock = parseInt(this.value) || 0">
+                            </div>
                         </div>
+
+                        <label class="ed-label">Category</label>
+                        <select class="ed-input" onchange="editorItems[${idx}].category = this.value; renderEditor();">
+                            <option value="">-- Uncategorized (Shows in "All") --</option>
+                            ${editorCategories.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+                        </select>
+                        <label class="ed-label">Product Photos (Up to 3 — Photo 1 shows on main grid)</label>
+                        <div class="ed-row-3" style="margin-top:6px;">
+                            ${slots.map(slot => {
+                                const photoSrc = item.images[slot] || '';
+                                return `
+                                <div style="background:#fdf6f8; padding:8px; border-radius:10px; border:1px dashed #e5c5ce; text-align:center;">
+                                    <div style="font-size:0.75rem; font-weight:600; color:#b76e79; margin-bottom:6px;">
+                                        ${slot === 0 ? 'Photo 1 (Main)' : 'Photo ' + (slot + 1) + ' (Optional)'}
+                                    </div>
+                                    ${photoSrc
+                                        ? `<img src="${photoSrc}" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">`
+                                        : `<div style="width:100%; height:90px; display:flex; align-items:center; justify-content:center; color:#b89fa6; font-size:0.78rem; background:#fff; border-radius:6px; margin-bottom:6px;">Empty</div>`
+                                    }
+                                    <label class="btn-pink" style="display:inline-block; padding:4px 10px; font-size:0.74rem; cursor:pointer;">
+                                        ${photoSrc ? 'Change' : 'Upload'}
+                                        <input type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event, ${idx}, ${slot})">
+                                    </label>
+                                    <div id="edStatus-${idx}-${slot}" style="font-size:0.7rem; color:#d85a82; margin-top:3px;"></div>
+                                    ${slot > 0 && photoSrc ? `<button type="button" onclick="removeSlotPhoto(${idx}, ${slot})" style="display:block; margin:4px auto 0; background:none; border:none; color:#c04055; font-size:0.72rem; text-decoration:underline; cursor:pointer;">Remove</button>` : ''}
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <label class="ed-label">Short Card Description (1-2 lines)</label>
+                        <input class="ed-input" type="text" value="${item.shortDesc.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].shortDesc = this.value">
+
+                        <label class="ed-label">Full Pop-Up Description</label>
+                        <textarea class="ed-textarea" oninput="editorItems[${idx}].fullDesc = this.value">${item.fullDesc}</textarea>
+
+                        <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
+                        <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
                     </div>
-                    <label class="ed-label">Customer Comment</label>
-                    <textarea class="ed-textarea" oninput="editorReviews[${idx}].comment = this.value">${rev.comment}</textarea>
-                    ${rev.photo ? `
-                        <div style="margin-top:8px; display:flex; align-items:center; gap:10px;">
-                            <img src="${rev.photo}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;">
-                            <button type="button" onclick="editorReviews[${idx}].photo = ''; renderReviewsEditor();" style="background:none; border:none; color:#c04055; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Remove Photo</button>
-                        </div>
                     ` : ''}
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
-        function removeSlotPhoto(idx, slot) {
-            const target = editorItems[idx];
-            target.images.splice(slot, 1);
-            target.image = target.images[0] || '';
-            renderEditor();
-        }
-                function handleImageUpload(event, idx, slot) {
-            const fileList = event.target.files;
-            if (!fileList || fileList.length === 0) return;
-            const file = fileList.item(0);
 
-            const status = document.getElementById(`edStatus-${idx}-${slot}`);
-            status.innerText = "Optimizing...";
-
-            const tempUrl = URL.createObjectURL(file);
-            const img = new Image();
-            img.onload = function() {
-                const canvas = document.createElement('canvas');
-                const maxSize = 600;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > height && width > maxSize) {
-                    height *= maxSize / width;
-                    width = maxSize;
-                } else if (height > maxSize) {
-                    width *= maxSize / height;
-                    height = maxSize;
-                }
-
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-
-                const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-                const target = editorItems.at(idx);
-                if (!target.images) target.images = new Array();
-                target.images.splice(slot, 1, compressedDataUrl);
-                target.images = target.images.filter(Boolean);
-                target.image = target.images.at(0);
-
-                URL.revokeObjectURL(tempUrl);
-                renderEditor();
-            };
-            img.onerror = function() {
-                status.innerText = "⚠️ Use JPG/PNG";
-            };
-            img.src = tempUrl;
-        }
         function addNewProduct() {
             const maxNum = editorItems.reduce((max, p) => {
                 const n = parseInt(p.id.replace('product-', ''));
                 return !isNaN(n) && n > max ? n : max;
             }, 0);
+            const newId = "product-" + (maxNum + 1);
             const defaultImg = "https://placehold.co";
             editorItems.push({
-                id: "product-" + (maxNum + 1),
+                id: newId,
                 name: "New Product",
                 price: 10.00,
                 stock: 10,
@@ -1824,7 +1882,9 @@
                 fullDesc: "Full product details shown when clicked.",
                 youtube: ""
             });
+            expandedProductIds.add(newId);
             renderEditor();
+        }
         }
 
         function deleteProduct(idx) {
