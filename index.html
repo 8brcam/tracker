@@ -1715,6 +1715,58 @@
             expandedProductIds.add(newId);
             renderEditor();
         }
+                async function handleImageUpload(event, idx, slot) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById(`edStatus-${idx}-${slot}`);
+            if (statusEl) statusEl.textContent = "Optimizing...";
+
+            try {
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement("canvas");
+                            const maxDim = 1000;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > h && w > maxDim) {
+                                h *= maxDim / w;
+                                w = maxDim;
+                            } else if (h > maxDim) {
+                                w *= maxDim / h;
+                                h = maxDim;
+                            }
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL("image/jpeg", 0.85));
+                        };
+                        img.onerror = reject;
+                        img.src = reader.result;
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+
+                if (!editorItems[idx].images) editorItems[idx].images = [];
+                editorItems[idx].images[slot] = dataUrl;
+                if (slot === 0) editorItems[idx].image = dataUrl;
+                renderEditor();
+            } catch (err) {
+                if (statusEl) statusEl.textContent = "Error";
+                alert("Could not load image: " + err.message);
+            }
+        }
+
+        function removeSlotPhoto(idx, slot) {
+            if (!editorItems[idx].images) return;
+            editorItems[idx].images.splice(slot, 1);
+            editorItems[idx].image = editorItems[idx].images[0] || "";
+            renderEditor();
+        }
                 function renderEditor() {
             const list = document.getElementById('editorList');
             const countEl = document.getElementById('editorProductCount');
