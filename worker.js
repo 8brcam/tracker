@@ -49,10 +49,10 @@ async function deductStockOnce(env, session) {
   return { updated: true };
 }
 
-// Helper: Save Base64 data:image/... to R2 and return /api/img/<key>
-async function uploadDataUrlToR2(env, dataUrl, prefix = "img") {
+// Helper: Save Base64 data:image/... into its own KV key and return /api/img/<key>
+async function uploadDataUrlToKV(env, dataUrl, prefix = "img") {
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return dataUrl;
-  if (!env.SHOP_IMAGES) return dataUrl;
+  if (!env.SHOP_DATA) return dataUrl;
 
   const commaIdx = dataUrl.indexOf(",");
   if (commaIdx === -1) return "";
@@ -69,9 +69,9 @@ async function uploadDataUrlToR2(env, dataUrl, prefix = "img") {
     bytes[i] = binaryStr.charCodeAt(i);
   }
 
-  const key = `${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  await env.SHOP_IMAGES.put(key, bytes, {
-    httpMetadata: { contentType },
+  const key = `img:${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  await env.SHOP_DATA.put(key, bytes.buffer, {
+    metadata: { contentType },
   });
 
   return `/api/img/${key}`;
@@ -81,20 +81,22 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // SERVE IMAGES FROM R2 (GET /api/img/<key>)
+    // SERVE IMAGES FROM INDIVIDUAL KV KEYS (GET /api/img/<key>)
     if (url.pathname.startsWith("/api/img/") && request.method === "GET") {
       const key = decodeURIComponent(url.pathname.slice("/api/img/".length));
-      if (!key || !env.SHOP_IMAGES) {
+      if (!key || !key.startsWith("img:") || !env.SHOP_DATA) {
         return new Response("Not found", { status: 404 });
       }
-      const object = await env.SHOP_IMAGES.get(key);
-      if (!object) {
+      const { value, metadata } = await env.SHOP_DATA.getWithMetadata(key, { type: "arrayBuffer" });
+      if (!value) {
         return new Response("Image not found", { status: 404 });
       }
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      return new Response(object.body, { headers });
+      return new Response(value, {
+        headers: {
+          "Content-Type": metadata?.contentType || "image/png",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
     }
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — LATEST VIDEO ONLY, NEWEST FIRST
     if (url.pathname === "/api/comments" && request.method === "GET") {
@@ -260,7 +262,7 @@ export default {
           });
         }
 
-        const photo = rawPhoto ? await uploadDataUrlToR2(env, rawPhoto, "review") : "";
+        const photo = rawPhoto ? await uploadDataUrlToKV(env, rawPhoto, "review") : "";
 
         const raw = await env.SHOP_DATA.get("store_data");
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
@@ -330,25 +332,25 @@ export default {
         const cleanProducts = Array.isArray(body.products) ? await Promise.all(body.products.map(async (p) => {
           const updated = { ...p };
           if (typeof updated.image === "string" && updated.image.startsWith("data:image/")) {
-            updated.image = await uploadDataUrlToR2(env, updated.image, "prod");
+            updated.image = await uploadDataUrlToKV(env, updated.image, "prod");
           }
           if (typeof updated.img === "string" && updated.img.startsWith("data:image/")) {
-            updated.img = await uploadDataUrlToR2(env, updated.img, "prod");
+            updated.img = await uploadDataUrlToKV(env, updated.img, "prod");
           }
           if (Array.isArray(updated.images)) {
-            updated.images = await Promise.all(updated.images.map(src => uploadDataUrlToR2(env, src, "prod")));
+            updated.images = await Promise.all(updated.images.map(src => uploadDataUrlToKV(env, src, "prod")));
           }
           return updated;
         })) : [];
 
         const cleanApproved = Array.isArray(body.approvedReviews) ? await Promise.all(body.approvedReviews.map(async (r) => ({
           ...r,
-          photo: r.photo ? await uploadDataUrlToR2(env, r.photo, "review") : "",
+          photo: r.photo ? await uploadDataUrlToKV(env, r.photo, "review") : "",
         }))) : [];
 
         const cleanPending = Array.isArray(body.pendingReviews) ? await Promise.all(body.pendingReviews.map(async (r) => ({
           ...r,
-          photo: r.photo ? await uploadDataUrlToR2(env, r.photo, "review") : "",
+          photo: r.photo ? await uploadDataUrlToKV(env, r.photo, "review") : "",
         }))) : [];
 
         const existingRaw = await env.SHOP_DATA.get("store_data");
