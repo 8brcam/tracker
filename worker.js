@@ -1,7 +1,101 @@
+// Helper: Verify Stripe Webhook Signature (HMAC-SHA256)
+async function verifyStripeSignature(rawBody, sigHeader, secret) {
+  if (!sigHeader || !secret) return false;
+  const parts = Object.fromEntries(sigHeader.split(",").map(p => p.split("=")));
+  if (!parts.t || !parts.v1) return false;
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(`${parts.t}.${rawBody}`));
+  const expected = Array.from(new Uint8Array(signed)).map(b => b.toString(16).padStart(2, "0")).join("");
+  return expected === parts.v1;
+}
+
+// Helper: Deduct Stock Once Per Order
+async function deductStockOnce(env, session) {
+  if (session.payment_status !== "paid" || !session.metadata?.purchased_items) {
+    return { updated: false };
+  }
+
+  const raw = env.SHOP_DATA ? await env.SHOP_DATA.get("store_data") : null;
+  if (!raw) return { ok: false };
+
+  const storeData = JSON.parse(raw);
+  if (!Array.isArray(storeData.processedOrders)) storeData.processedOrders = [];
+
+  if (storeData.processedOrders.includes(session.id)) {
+    return { alreadyProcessed: true };
+  }
+
+  const purchased = JSON.parse(session.metadata.purchased_items);
+  if (Array.isArray(storeData.products)) {
+    purchased.forEach(bought => {
+      const prod = storeData.products.find(p => p.id === bought.id || p.name === bought.name);
+      if (prod && prod.stock !== undefined) {
+        prod.stock = Math.max(0, Number(prod.stock) - Number(bought.qty || 1));
+      }
+    });
+  }
+
+  storeData.processedOrders.unshift(session.id);
+  storeData.processedOrders = storeData.processedOrders.slice(0, 200);
+  await env.SHOP_DATA.put("store_data", JSON.stringify(storeData));
+  return { updated: true };
+}
+
+// Helper: Save Base64 data:image/... to R2 and return /api/img/<key>
+async function uploadDataUrlToR2(env, dataUrl, prefix = "img") {
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return dataUrl;
+  if (!env.SHOP_IMAGES) return dataUrl;
+
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx === -1) return "";
+
+  const header = dataUrl.slice(5, commaIdx);
+  const base64Data = dataUrl.slice(commaIdx + 1);
+  const contentType = header.split(";").at(0) || "image/png";
+  const rawExt = contentType.split("/").at(1) || "png";
+  const ext = rawExt.replace("jpeg", "jpg").replace("+xml", "");
+
+  const binaryStr = atob(base64Data);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    bytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  const key = `${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  await env.SHOP_IMAGES.put(key, bytes, {
+    httpMetadata: { contentType },
+  });
+
+  return `/api/img/${key}`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // SERVE IMAGES FROM R2 (GET /api/img/<key>)
+    if (url.pathname.startsWith("/api/img/") && request.method === "GET") {
+      const key = decodeURIComponent(url.pathname.slice("/api/img/".length));
+      if (!key || !env.SHOP_IMAGES) {
+        return new Response("Not found", { status: 404 });
+      }
+      const object = await env.SHOP_IMAGES.get(key);
+      if (!object) {
+        return new Response("Image not found", { status: 404 });
+      }
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      return new Response(object.body, { headers });
+    }
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — LATEST VIDEO ONLY, NEWEST FIRST
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
@@ -86,7 +180,7 @@ export default {
         return new Response(JSON.stringify({ videoId, comments }), {
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "public, max-age=30",
+            "Cache-Control": "public, max-age=300",
           },
         });
       } catch (err) {
@@ -157,7 +251,7 @@ export default {
         const name = String(body.name || "").trim().slice(0, 80);
         const stars = Math.min(5, Math.max(1, Number(body.stars) || 5));
         const comment = String(body.comment || "").trim().slice(0, 1000);
-        const photo = typeof body.photo === "string" && body.photo.startsWith("data:image/") ? body.photo : "";
+        const rawPhoto = typeof body.photo === "string" && body.photo.startsWith("data:image/") ? body.photo : "";
 
         if (!name || !comment) {
           return new Response(JSON.stringify({ error: "Please enter your name and comment." }), {
@@ -165,6 +259,8 @@ export default {
             headers: { "Content-Type": "application/json" },
           });
         }
+
+        const photo = rawPhoto ? await uploadDataUrlToR2(env, rawPhoto, "review") : "";
 
         const raw = await env.SHOP_DATA.get("store_data");
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
@@ -220,7 +316,6 @@ export default {
         });
       }
     }
-
     // 4. ADMIN SAVE & PUBLISH LIVE (POST /api/admin/save)
     if (url.pathname === "/api/admin/save" && request.method === "POST") {
       try {
@@ -232,13 +327,43 @@ export default {
           });
         }
 
+        const cleanProducts = Array.isArray(body.products) ? await Promise.all(body.products.map(async (p) => {
+          const updated = { ...p };
+          if (typeof updated.image === "string" && updated.image.startsWith("data:image/")) {
+            updated.image = await uploadDataUrlToR2(env, updated.image, "prod");
+          }
+          if (typeof updated.img === "string" && updated.img.startsWith("data:image/")) {
+            updated.img = await uploadDataUrlToR2(env, updated.img, "prod");
+          }
+          if (Array.isArray(updated.images)) {
+            updated.images = await Promise.all(updated.images.map(src => uploadDataUrlToR2(env, src, "prod")));
+          }
+          return updated;
+        })) : [];
+
+        const cleanApproved = Array.isArray(body.approvedReviews) ? await Promise.all(body.approvedReviews.map(async (r) => ({
+          ...r,
+          photo: r.photo ? await uploadDataUrlToR2(env, r.photo, "review") : "",
+        }))) : [];
+
+        const cleanPending = Array.isArray(body.pendingReviews) ? await Promise.all(body.pendingReviews.map(async (r) => ({
+          ...r,
+          photo: r.photo ? await uploadDataUrlToR2(env, r.photo, "review") : "",
+        }))) : [];
+
         const existingRaw = await env.SHOP_DATA.get("store_data");
         const existingData = existingRaw ? JSON.parse(existingRaw) : {};
 
+        const approvedIds = new Set(cleanApproved.map(r => r.id));
+        const adminPendingIds = new Set(cleanPending.map(r => r.id));
+        const brandNewReviews = (existingData.pendingReviews || []).filter(
+          r => !approvedIds.has(r.id) && !adminPendingIds.has(r.id)
+        );
+
         const toSave = {
-          products: Array.isArray(body.products) ? body.products : [],
-          approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : [],
-          pendingReviews: Array.isArray(body.pendingReviews) ? body.pendingReviews : [],
+          products: cleanProducts,
+          approvedReviews: cleanApproved,
+          pendingReviews: [...brandNewReviews, ...cleanPending],
           categories: Array.isArray(body.categories) ? body.categories : [],
           processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
         };
@@ -254,6 +379,7 @@ export default {
         });
       }
     }
+
     // 5. STRIPE CHECKOUT (POST /api/checkout)
     if (url.pathname === "/api/checkout" && request.method === "POST") {
       try {
@@ -269,6 +395,28 @@ export default {
         const storeData = raw ? JSON.parse(raw) : { products: [] };
         const catalog = storeData.products || [];
 
+        const mergedMap = new Map();
+        for (const item of items) {
+          const qty = Number(item.qty ?? item.quantity ?? 1);
+          if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+            return new Response(JSON.stringify({ error: "Invalid item quantity." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const official = catalog.find(p => p.id === item.id || p.name === item.name);
+          if (!official) {
+            return new Response(JSON.stringify({ error: "Product \"" + (item.name || "Unknown") + "\" not found." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          const existing = mergedMap.get(official.id);
+          mergedMap.set(official.id, { official, qty: (existing ? existing.qty : 0) + qty });
+        }
+
         let subtotal = 0;
         const purchasedSummary = [];
         const zeroIdx = 0;
@@ -278,18 +426,8 @@ export default {
         params.append("cancel_url", url.origin + "/");
         params.append("shipping_address_collection[allowed_countries][" + zeroIdx + "]", "US");
 
-        for (let idx = 0; idx < items.length; idx++) {
-          const item = items[idx];
-          const qty = Number(item.qty || item.quantity || 1);
-          const official = catalog.find(p => p.id === item.id || p.name === item.name);
-
-          if (!official) {
-            return new Response(JSON.stringify({ error: "Product \"" + (item.name || "Unknown") + "\" not found." }), {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            });
-          }
-
+        let idx = 0;
+        for (const { official, qty } of mergedMap.values()) {
           if (official.stock !== undefined) {
             const available = Number(official.stock);
             if (available <= 0) {
@@ -307,16 +445,14 @@ export default {
           }
 
           const price = Number(official.price);
-          const name = official.name;
-          const id = official.id;
-
           subtotal += price * qty;
-          purchasedSummary.push({ id, name, qty });
+          purchasedSummary.push({ id: official.id, qty });
 
           params.append("line_items[" + idx + "][price_data][currency]", "usd");
-          params.append("line_items[" + idx + "][price_data][product_data][name]", name);
+          params.append("line_items[" + idx + "][price_data][product_data][name]", official.name);
           params.append("line_items[" + idx + "][price_data][unit_amount]", String(Math.round(price * 100)));
           params.append("line_items[" + idx + "][quantity]", String(qty));
+          idx++;
         }
 
         params.append("metadata[purchased_items]", JSON.stringify(purchasedSummary));
@@ -356,29 +492,13 @@ export default {
         });
       }
     }
-    // 6. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
+    // 6A. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
     if (url.pathname === "/api/confirm-order" && request.method === "POST") {
       try {
         const { sessionId } = await request.json();
         if (!sessionId || typeof sessionId !== "string" || !sessionId.startsWith("cs_")) {
           return new Response(JSON.stringify({ error: "Invalid session ID" }), {
             status: 400,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-
-        const raw = env.SHOP_DATA ? await env.SHOP_DATA.get("store_data") : null;
-        if (!raw) {
-          return new Response(JSON.stringify({ ok: false }), {
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-
-        const storeData = JSON.parse(raw);
-        if (!Array.isArray(storeData.processedOrders)) storeData.processedOrders = [];
-
-        if (storeData.processedOrders.includes(sessionId)) {
-          return new Response(JSON.stringify({ alreadyProcessed: true }), {
             headers: { "Content-Type": "application/json" },
           });
         }
@@ -399,28 +519,35 @@ export default {
         }
 
         const session = await verifyRes.json();
-        if (session.payment_status === "paid" && session.metadata?.purchased_items) {
-          const purchased = JSON.parse(session.metadata.purchased_items);
+        const result = await deductStockOnce(env, session);
+        return new Response(JSON.stringify(result), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
 
-          if (Array.isArray(storeData.products)) {
-            purchased.forEach(bought => {
-              const prod = storeData.products.find(p => p.id === bought.id || p.name === bought.name);
-              if (prod && prod.stock !== undefined) {
-                prod.stock = Math.max(0, Number(prod.stock) - Number(bought.qty || 1));
-              }
-            });
-          }
+    // 6B. STRIPE WEBHOOK (POST /api/stripe-webhook)
+    if (url.pathname === "/api/stripe-webhook" && request.method === "POST") {
+      try {
+        const rawBody = await request.text();
+        const sig = request.headers.get("stripe-signature");
+        const isValid = await verifyStripeSignature(rawBody, sig, env.STRIPE_WEBHOOK_SECRET);
 
-          storeData.processedOrders.unshift(sessionId);
-          storeData.processedOrders = storeData.processedOrders.slice(0, 200);
-
-          await env.SHOP_DATA.put("store_data", JSON.stringify(storeData));
-          return new Response(JSON.stringify({ updated: true }), {
-            headers: { "Content-Type": "application/json" },
-          });
+        if (!isValid) {
+          return new Response("Invalid signature", { status: 400 });
         }
 
-        return new Response(JSON.stringify({ updated: false }), {
+        const event = JSON.parse(rawBody);
+        if (event.type === "checkout.session.completed") {
+          await deductStockOnce(env, event.data.object);
+        }
+
+        return new Response(JSON.stringify({ received: true }), {
           headers: { "Content-Type": "application/json" },
         });
       } catch (err) {
