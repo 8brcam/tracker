@@ -8,24 +8,18 @@
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-             <script>
-      window.addEventListener('DOMContentLoaded', function () {
-        window.onTurnstileLoad = function () {
-          const box = document.getElementById('reviewTurnstileBox');
-          if (box) {
-            turnstile.render(box, {
-              sitekey: '0x4AAAAAAGa9UcBQLERoQY2P',
-              theme: 'light'
-            });
-          }
-        };
-        const tsScript = document.createElement('script');
-        tsScript.src = 'https://' + '://cloudflare.com' + '/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
-        tsScript.async = true;
-        tsScript.defer = true;
-        document.head.appendChild(tsScript);
-      });
+    <script>
+      window.onTurnstileLoad = function () {
+        const box = document.getElementById('reviewTurnstileBox');
+        if (box) {
+          turnstile.render(box, {
+            sitekey: '0x4AAAAAAGa9UcBQLERoQY2P',
+            theme: 'light'
+          });
+        }
+      };
     </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
     <style>
         :root {
             --bg-color: #fdf6f8;
