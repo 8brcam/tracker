@@ -359,9 +359,12 @@ export default {
 
         const approvedIds = new Set(cleanApproved.map(r => r.id));
         const adminPendingIds = new Set(cleanPending.map(r => r.id));
-        const brandNewReviews = (existingData.pendingReviews || []).filter(
-          r => !approvedIds.has(r.id) && !adminPendingIds.has(r.id)
-        );
+        const fiveMinsAgo = Date.now() - 5 * 60 * 1000;
+        const brandNewReviews = (existingData.pendingReviews || []).filter(r => {
+          if (approvedIds.has(r.id) || adminPendingIds.has(r.id)) return false;
+          const submittedTime = r.submittedAt ? new Date(r.submittedAt).getTime() : 0;
+          return submittedTime > fiveMinsAgo;
+        });
 
         const toSave = {
           products: cleanProducts,
