@@ -664,7 +664,47 @@
             font-size: 0.9rem;
             background: #fff;
         }
-        .ed-textarea { resize: vertical; height: 65px; }
+                .ed-textarea { resize: vertical; height: 65px; }
+
+        .top-announcement-bar {
+            background: linear-gradient(135deg, #d87a90, #b76e79, #e5a9b4);
+            color: #ffffff;
+            padding: 9px 16px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            letter-spacing: 0.4px;
+            text-shadow: 0 1px 2px rgba(58, 46, 50, 0.25);
+            border-bottom: 1px solid #f8dce4;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .announcement-ticker-wrap { width: 100%; overflow: hidden; white-space: nowrap; }
+        .announcement-ticker-track {
+            display: inline-flex;
+            align-items: center;
+            width: max-content;
+            animation: marqueeScroll 28s linear infinite;
+        }
+        .top-announcement-bar:hover .announcement-ticker-track,
+        .top-announcement-bar:active .announcement-ticker-track { animation-play-state: paused; }
+        .announcement-ticker-group { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; }
+        .announcement-sep { opacity: 0.75; }
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .vacation-banner {
+            display: none;
+            background: linear-gradient(135deg, #fff0f5, #ffe4ec);
+            border-bottom: 1.5px solid #f2b8ca;
+            color: #880e4f;
+            text-align: center;
+            padding: 11px 16px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
 
         footer {
             text-align: center;
@@ -2923,7 +2963,20 @@
         </div>
     `);
 
-    renderTopBannerAndVacation();
+        (async function syncSavedShopSettings() {
+        try {
+            const res = await fetch("/api/store?t=" + Date.now());
+            if (res.ok) {
+                const data = await res.json();
+                if (data.shopSettings) {
+                    shopSettings = { ...shopSettings, ...data.shopSettings };
+                }
+            }
+        } catch (e) {}
+        renderTopBannerAndVacation();
+        if (typeof updateBasketUI === "function") updateBasketUI();
+        if (typeof renderStore === "function") renderStore();
+    })();
 </script>
 </body>
 </html>
