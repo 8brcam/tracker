@@ -52,12 +52,17 @@ async function deductStockOnce(env, session) {
     });
   }
 
+  const shippingInfo =
+    session.collected_information?.shipping_details ||
+    session.shipping_details ||
+    null;
+
   const customerName =
-    session.shipping_details?.name ||
+    shippingInfo?.name ||
     session.customer_details?.name ||
     "Customer";
   const customerEmail = session.customer_details?.email || "";
-  const addr = session.shipping_details?.address || session.customer_details?.address || null;
+  const addr = shippingInfo?.address || session.customer_details?.address || null;
   const shippingAddress = addr
     ? [
         addr.line1,
