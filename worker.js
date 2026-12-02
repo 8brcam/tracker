@@ -53,10 +53,22 @@ async function deductStockOnce(env, session) {
   }
 
   const customerName =
-    session.customer_details?.name ||
     session.shipping_details?.name ||
+    session.customer_details?.name ||
     "Customer";
   const customerEmail = session.customer_details?.email || "";
+  const addr = session.shipping_details?.address || session.customer_details?.address || null;
+  const shippingAddress = addr
+    ? [
+        addr.line1,
+        addr.line2,
+        [addr.city, addr.state, addr.postal_code].filter(Boolean).join(", "),
+        addr.country,
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "";
+
   const totalPaid =
     typeof session.amount_total === "number"
       ? +(session.amount_total / 100).toFixed(2)
@@ -67,6 +79,7 @@ async function deductStockOnce(env, session) {
     date: new Date().toISOString(),
     customerName,
     customerEmail,
+    shippingAddress,
     items: itemSummaries,
     total: totalPaid,
     packed: false,
