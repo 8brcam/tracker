@@ -17,7 +17,7 @@ async function verifyStripeSignature(rawBody, sigHeader, secret) {
   return expected === parts.v1;
 }
 
-// Helper: Deduct Stock Once Per Order
+// Helper: Deduct Stock & Record Order Summary Once Per Paid Session
 async function deductStockOnce(env, session) {
   if (session.payment_status !== "paid" || !session.metadata?.purchased_items) {
     return { updated: false };
@@ -28,23 +28,54 @@ async function deductStockOnce(env, session) {
 
   const storeData = JSON.parse(raw);
   if (!Array.isArray(storeData.processedOrders)) storeData.processedOrders = [];
+  if (!Array.isArray(storeData.recentOrders)) storeData.recentOrders = [];
 
   if (storeData.processedOrders.includes(session.id)) {
     return { alreadyProcessed: true };
   }
 
   const purchased = JSON.parse(session.metadata.purchased_items);
+  const itemSummaries = [];
+
   if (Array.isArray(storeData.products)) {
     purchased.forEach(bought => {
+      const qty = Number(bought.qty || 1);
       const prod = storeData.products.find(p => p.id === bought.id || p.name === bought.name);
-      if (prod && prod.stock !== undefined) {
-        prod.stock = Math.max(0, Number(prod.stock) - Number(bought.qty || 1));
+      if (prod) {
+        if (prod.stock !== undefined) {
+          prod.stock = Math.max(0, Number(prod.stock) - qty);
+        }
+        itemSummaries.push(`${qty}x ${prod.name}`);
+      } else {
+        itemSummaries.push(`${qty}x ${bought.name || bought.id || "Item"}`);
       }
     });
   }
 
+  const customerName =
+    session.customer_details?.name ||
+    session.shipping_details?.name ||
+    "Customer";
+  const customerEmail = session.customer_details?.email || "";
+  const totalPaid =
+    typeof session.amount_total === "number"
+      ? +(session.amount_total / 100).toFixed(2)
+      : 0;
+
+  storeData.recentOrders.unshift({
+    id: session.id,
+    date: new Date().toISOString(),
+    customerName,
+    customerEmail,
+    items: itemSummaries,
+    total: totalPaid,
+    packed: false,
+  });
+  storeData.recentOrders = storeData.recentOrders.slice(0, 100);
+
   storeData.processedOrders.unshift(session.id);
   storeData.processedOrders = storeData.processedOrders.slice(0, 200);
+
   await env.SHOP_DATA.put("store_data", JSON.stringify(storeData));
   return { updated: true };
 }
@@ -77,6 +108,31 @@ async function uploadDataUrlToKV(env, dataUrl, prefix = "img") {
   return `/api/img/${key}`;
 }
 
+// Helper: Normalize Shop Settings with Safe Defaults
+function normalizeShopSettings(rawSettings) {
+  const s = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
+  const threshold = Number(s.freeShippingThreshold);
+  const flatRate = Number(s.flatShippingRate);
+  return {
+    freeShippingThreshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 50,
+    flatShippingRate: Number.isFinite(flatRate) && flatRate >= 0 ? flatRate : 6,
+    announcements: Array.isArray(s.announcements)
+      ? s.announcements
+          .filter(a => a && typeof a.text === "string" && a.text.trim())
+          .map(a => ({
+            id: a.id || "ann-" + Math.random().toString(36).slice(2, 8),
+            text: a.text.trim().slice(0, 160),
+            active: a.active !== false,
+          }))
+      : [],
+    vacationMode: Boolean(s.vacationMode),
+    vacationMessage:
+      typeof s.vacationMessage === "string" && s.vacationMessage.trim()
+        ? s.vacationMessage.trim().slice(0, 240)
+        : "We're taking a short boutique break! Checkout is temporarily paused—check back soon 💕",
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -98,6 +154,7 @@ export default {
         },
       });
     }
+
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — LATEST VIDEO ONLY, NEWEST FIRST
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
@@ -192,13 +249,17 @@ export default {
         });
       }
     }
-
     // 1. PUBLIC STORE DATA (GET /api/store)
     if (url.pathname === "/api/store" && request.method === "GET") {
       try {
         const raw = env.SHOP_DATA ? await env.SHOP_DATA.get("store_data") : null;
         if (!raw) {
-          return new Response(JSON.stringify({ products: null, approvedReviews: null, categories: [] }), {
+          return new Response(JSON.stringify({
+            products: null,
+            approvedReviews: null,
+            categories: [],
+            shopSettings: normalizeShopSettings(null),
+          }), {
             headers: { "Content-Type": "application/json" },
           });
         }
@@ -207,6 +268,7 @@ export default {
           products: parsed.products || [],
           approvedReviews: parsed.approvedReviews || [],
           categories: parsed.categories || [],
+          shopSettings: normalizeShopSettings(parsed.shopSettings),
         }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -217,6 +279,7 @@ export default {
         });
       }
     }
+
     // 2. CUSTOMER SUBMITS A REVIEW FOR APPROVAL (POST /api/review)
     if (url.pathname === "/api/review" && request.method === "POST") {
       try {
@@ -308,6 +371,8 @@ export default {
           approvedReviews: data.approvedReviews || [],
           pendingReviews: data.pendingReviews || [],
           categories: data.categories || [],
+          shopSettings: normalizeShopSettings(data.shopSettings),
+          recentOrders: Array.isArray(data.recentOrders) ? data.recentOrders : [],
           brenNote: data.brenNote || "",
         }), {
           headers: { "Content-Type": "application/json" },
@@ -366,11 +431,20 @@ export default {
           return submittedTime > fiveMinsAgo;
         });
 
+        // Merge recentOrders so orders placed while the editor was open aren't lost
+        const incomingOrders = Array.isArray(body.recentOrders) ? body.recentOrders : [];
+        const incomingOrderMap = new Map(incomingOrders.map(o => [o.id, o]));
+        const existingOrders = Array.isArray(existingData.recentOrders) ? existingData.recentOrders : [];
+        const brandNewOrders = existingOrders.filter(o => !incomingOrderMap.has(o.id));
+        const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 100);
+
         const toSave = {
           products: cleanProducts,
           approvedReviews: cleanApproved,
           pendingReviews: [...brandNewReviews, ...cleanPending],
           categories: Array.isArray(body.categories) ? body.categories : [],
+          shopSettings: normalizeShopSettings(body.shopSettings),
+          recentOrders: mergedRecentOrders,
           processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
           brenNote: existingData.brenNote || "",
         };
@@ -426,6 +500,17 @@ export default {
 
         const raw = env.SHOP_DATA ? await env.SHOP_DATA.get("store_data") : null;
         const storeData = raw ? JSON.parse(raw) : { products: [] };
+        const shopSettings = normalizeShopSettings(storeData.shopSettings);
+
+        if (shopSettings.vacationMode) {
+          return new Response(JSON.stringify({
+            error: shopSettings.vacationMessage || "The shop is currently on a short break. Checkout is paused!",
+          }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
         const catalog = storeData.products || [];
 
         const mergedMap = new Map();
@@ -479,7 +564,7 @@ export default {
 
           const price = Number(official.price);
           subtotal += price * qty;
-          purchasedSummary.push({ id: official.id, qty });
+          purchasedSummary.push({ id: official.id, name: official.name, qty });
 
           params.append("line_items[" + idx + "][price_data][currency]", "usd");
           params.append("line_items[" + idx + "][price_data][product_data][name]", official.name);
@@ -490,8 +575,14 @@ export default {
 
         params.append("metadata[purchased_items]", JSON.stringify(purchasedSummary));
 
-        const shippingAmount = subtotal >= 50 ? 0 : 600;
-        const shippingLabel = subtotal >= 50 ? "Free Standard Shipping ($50+ Order)" : "Standard USA Shipping";
+        const freeThreshold = shopSettings.freeShippingThreshold;
+        const flatRateCents = Math.round(shopSettings.flatShippingRate * 100);
+        const qualifiesFree = subtotal >= freeThreshold;
+        const shippingAmount = qualifiesFree ? 0 : flatRateCents;
+        const shippingLabel = qualifiesFree
+          ? (freeThreshold === 0 ? "Free Standard USA Shipping" : `Free Standard Shipping ($${freeThreshold.toFixed(2)}+ Order)`)
+          : "Standard USA Shipping";
+
         params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][type]", "fixed_amount");
         params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][amount]", String(shippingAmount));
         params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][currency]", "usd");
@@ -525,6 +616,7 @@ export default {
         });
       }
     }
+
     // 6A. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /api/confirm-order)
     if (url.pathname === "/api/confirm-order" && request.method === "POST") {
       try {
