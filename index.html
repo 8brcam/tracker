@@ -1006,7 +1006,85 @@
         <div style="background:#fdf6f8; max-width:920px; margin:10px auto; border-radius:20px; padding:24px; border:2px solid #d85a82; position:relative;">
             <button onclick="document.getElementById('secretEditorOverlay').style.display='none'" style="position:absolute; top:15px; right:18px; background:#f8dce4; color:#d85a82; border:none; width:34px; height:34px; border-radius:50%; font-size:1.2rem; cursor:pointer; font-weight:bold;">&times;</button>
             <h2 style="font-family:'Playfair Display', serif; color:#d85a82; text-align:center; margin-bottom:6px; padding-right:28px;">Boutique Store &amp; Reviews Editor</h2>
-            <p style="font-size:0.86rem; color:#7a666d; text-align:center; margin-bottom:18px;">Click any product to expand &amp; edit, or use <strong>− / +</strong> for quick stock updates!</p>
+                        <p style="font-size:0.86rem; color:#7a666d; text-align:center; margin-bottom:16px;">Click any product or review to expand &amp; edit, or use <strong>− / +</strong> for quick stock updates!</p>
+
+            <div class="ed-snapshot-grid">
+                <div class="ed-stat-card">
+                    <div class="ed-stat-num" id="statTotalProducts">0</div>
+                    <div class="ed-stat-label">Total Products</div>
+                </div>
+                <div class="ed-stat-card" style="cursor:pointer;" onclick="toggleLowStockFilter(true)" title="Click to filter low stock items">
+                    <div class="ed-stat-num" id="statLowStock" style="color:#d97706;">0</div>
+                    <div class="ed-stat-label">Low Stock (≤2)</div>
+                </div>
+                <div class="ed-stat-card" style="cursor:pointer;" onclick="toggleLowStockFilter(true)" title="Click to filter sold out items">
+                    <div class="ed-stat-num" id="statSoldOut" style="color:#c04055;">0</div>
+                    <div class="ed-stat-label">Sold Out</div>
+                </div>
+                <div class="ed-stat-card">
+                    <div class="ed-stat-num" id="statOrdersToPack">0</div>
+                    <div class="ed-stat-label">Orders to Pack</div>
+                </div>
+            </div>
+
+            <details class="ed-drawer" open>
+                <summary class="ed-drawer-summary">
+                    <span>📦 Recent Orders (<span id="recentOrdersCount">0</span>)</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to toggle ▼</span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <span style="font-size:0.82rem; color:#7a666d;">Check off orders as you pack them, then click <strong>Save &amp; Publish</strong>.</span>
+                        <label style="font-size:0.8rem; color:#b76e79; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                            <input type="checkbox" id="showPackedOrdersChk" onchange="renderRecentOrdersEditor()"> Show packed orders
+                        </label>
+                    </div>
+                    <div id="recentOrdersList"></div>
+                </div>
+            </details>
+
+            <details class="ed-drawer">
+                <summary class="ed-drawer-summary">
+                    <span>⚙️ Shop Settings, Shipping &amp; Announcements</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <div class="ed-row-2" style="margin-bottom:14px;">
+                        <div>
+                            <label class="ed-label">Free Shipping Threshold ($)</label>
+                            <input class="ed-input" type="number" step="0.01" min="0" id="edFreeShipInput" oninput="updateEditorShipping('freeShippingThreshold', this.value)">
+                        </div>
+                        <div>
+                            <label class="ed-label">Flat Rate Shipping Under Threshold ($)</label>
+                            <input class="ed-input" type="number" step="0.01" min="0" id="edFlatShipInput" oninput="updateEditorShipping('flatShippingRate', this.value)">
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
+                        <label class="ed-label" style="margin-top:0;">📢 Top Banner Scrolling Announcements</label>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Active messages smoothly scroll alongside your live US shipping rule at the top of the site.</p>
+                        <div style="display:flex; gap:8px; margin-bottom:10px;">
+                            <input class="ed-input" type="text" id="newAnnouncementInput" placeholder="e.g. ✨ New Friday challenges just dropped!" onkeydown="if(event.key==='Enter'){event.preventDefault(); addAnnouncement();}">
+                            <button type="button" class="btn-pink" style="white-space:nowrap; padding:8px 16px;" onclick="addAnnouncement()">+ Add</button>
+                        </div>
+                        <div id="editorAnnouncementsList"></div>
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px;">
+                            <div>
+                                <strong style="font-size:0.9rem; color:#3a2e32;">🌴 Shop Vacation / Pause Checkout Mode</strong>
+                                <div style="font-size:0.78rem; color:#7a666d;">Displays a break banner and temporarily pauses Add to Basket &amp; Stripe Checkout.</div>
+                            </div>
+                            <label class="ed-toggle-switch">
+                                <input type="checkbox" id="edVacationToggle" onchange="toggleEditorVacation(this.checked)">
+                                <span class="ed-toggle-slider"></span>
+                            </label>
+                        </div>
+                        <input class="ed-input" type="text" id="edVacationMsgInput" placeholder="Vacation message shown to shoppers..." oninput="updateEditorVacationMsg(this.value)">
+                    </div>
+                </div>
+            </details>
 
             <h3 style="font-family:'Playfair Display', serif; color:#d85a82; margin-bottom:10px;">⏳ Pending Customer Reviews (<span id="pendingCount">0</span>)</h3>
             <div id="pendingReviewsList" style="margin-bottom:24px;"></div>
