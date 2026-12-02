@@ -715,6 +715,94 @@
             margin-top: 60px;
         }
 
+                /* --- Missing Admin Snapshot, Drawers, Toggle & Note Clamp --- */
+        .ed-snapshot-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 600px) {
+            .ed-snapshot-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .ed-stat-card {
+            background: #fff;
+            border: 1.5px solid #f8dce4;
+            border-radius: 14px;
+            padding: 12px 10px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(183, 110, 121, 0.06);
+        }
+        .ed-stat-num {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--primary-pink);
+            line-height: 1.2;
+        }
+        .ed-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .ed-drawer {
+            background: #fff;
+            border: 1.5px solid #f8dce4;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        .ed-drawer-summary {
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            list-style: none;
+            background: #fff9fb;
+        }
+        .ed-drawer-summary::-webkit-details-marker { display: none; }
+        .ed-drawer-body {
+            padding: 14px 16px;
+            border-top: 1px solid #f8dce4;
+        }
+        .ed-toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .ed-toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .ed-toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #e5c5ce;
+            transition: 0.25s;
+            border-radius: 34px;
+        }
+        .ed-toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+        .ed-toggle-switch input:checked + .ed-toggle-slider { background-color: var(--primary-pink); }
+        .ed-toggle-switch input:checked + .ed-toggle-slider:before { transform: translateX(20px); }
+        .bren-note-clamped {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
         /* --- Mobile Phone Optimizations --- */
         @media (max-width: 600px) {
             .top-nav { padding: 10px 14px; }
@@ -1041,12 +1129,12 @@
                 <span>Subtotal:</span>
                 <span id="basketTotal">$0.00</span>
             </div>
-            <button class="btn-pink" style="width: 100%; padding: 14px; font-size: 1rem; border-radius: 8px; letter-spacing: 0.3px;" onclick="checkout()">Proceed to Checkout</button>
+            <button id="checkoutBtn" class="btn-pink" style="width: 100%; padding: 14px; font-size: 1rem; border-radius: 8px; letter-spacing: 0.3px;" onclick="checkout()">Proceed to Checkout</button>
         </div>
     </div>
         <div id="secretEditorOverlay" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.75); backdrop-filter:blur(4px); z-index:2000; overflow-y:auto; padding:12px;">
         <div style="background:#fdf6f8; max-width:920px; margin:10px auto; border-radius:20px; padding:24px; border:2px solid #d85a82; position:relative;">
-            <button onclick="document.getElementById('secretEditorOverlay').style.display='none'" style="position:absolute; top:15px; right:18px; background:#f8dce4; color:#d85a82; border:none; width:34px; height:34px; border-radius:50%; font-size:1.2rem; cursor:pointer; font-weight:bold;">&times;</button>
+            <button onclick="attemptCloseEditor()" style="position:absolute; top:15px; right:18px; background:#f8dce4; color:#d85a82; border:none; width:34px; height:34px; border-radius:50%; font-size:1.2rem; cursor:pointer; font-weight:bold;">&times;</button>
             <h2 style="font-family:'Playfair Display', serif; color:#d85a82; text-align:center; margin-bottom:6px; padding-right:28px;">Boutique Store &amp; Reviews Editor</h2>
                         <p style="font-size:0.86rem; color:#7a666d; text-align:center; margin-bottom:16px;">Click any product or review to expand &amp; edit, or use <strong>− / +</strong> for quick stock updates!</p>
 
@@ -1204,8 +1292,8 @@
                 "price": 0,
                 "stock": 5,
                 "category": "",
-                "image": "https://placehold.co",
-                "images": ["https://placehold.co"],
+                "image": "https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie",
+                "images": ["https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie"],
                 "shortDesc": "Handmade savings challenges & budgeting goodies coming soon!",
                 "fullDesc": "We are setting up the shop! Check back soon or open #cashqueen to add your first products.",
                 "youtube": ""
@@ -1293,6 +1381,15 @@
                 </div>
             `}).join('');
         }
+                function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function renderReviews() {
             const grid = document.getElementById('reviewsGrid');
             if (!grid) return;
@@ -1302,16 +1399,16 @@
                 return;
             }
 
-                        grid.innerHTML = approvedReviews.map((r, idx) => {
+            grid.innerHTML = approvedReviews.map((r, idx) => {
                 const count = Math.min(5, Math.max(1, Number(r.stars) || 5));
                 return `
                     <div class="review-card">
                         <div>
                             ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" loading="lazy" onclick="openReviewPhoto(${idx})" title="Click to enlarge" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4; cursor:zoom-in;">` : ''}
                             <div class="review-stars">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</div>
-                            <p class="review-comment">"${r.comment}"</p>
+                            <p class="review-comment">"${escapeHtml(r.comment)}"</p>
                         </div>
-                        <div class="review-author">— ${r.name}</div>
+                        <div class="review-author">— ${escapeHtml(r.name)}</div>
                     </div>
                 `;
             }).join('');
@@ -1585,6 +1682,11 @@
                         storeCategories.length = 0;
                         storeCategories.push(...data.categories);
                     }
+                    if (data.shopSettings) {
+                        shopSettings = { ...shopSettings, ...data.shopSettings };
+                    }
+                    renderTopBannerAndVacation();
+                    updateBasketUI();
                     renderStore();
                     renderReviews();
                 }
@@ -1684,13 +1786,13 @@
             list.innerHTML = pendingReviews.map((rev, idx) => `
                 <div class="ed-item-box" style="border-color:#d85a82; background:#fff9fb;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-                        <strong style="color:#3a2e32;">${rev.name} — ${'⭐'.repeat(Number(rev.stars) || 5)}</strong>
+                        <strong style="color:#3a2e32;">${escapeHtml(rev.name)} — ${'⭐'.repeat(Number(rev.stars) || 5)}</strong>
                         <div style="display:flex; gap:8px;">
                             <button type="button" class="btn-pink" style="padding:5px 14px; font-size:0.8rem;" onclick="approvePendingReview(${idx})">✓ Approve</button>
                             <button type="button" onclick="deletePendingReview(${idx})" style="background:#fff; border:1px solid #c04055; color:#c04055; padding:4px 12px; border-radius:20px; cursor:pointer; font-size:0.8rem;">Delete</button>
                         </div>
                     </div>
-                    <p style="font-size:0.9rem; color:#3a2e32; font-style:italic;">"${rev.comment}"</p>
+                    <p style="font-size:0.9rem; color:#3a2e32; font-style:italic;">"${escapeHtml(rev.comment)}"</p>
                     ${rev.photo ? `<img src="${rev.photo}" alt="Pending review photo" style="max-width:140px; max-height:140px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid #f8dce4;">` : ''}
                 </div>
             `).join('');
@@ -1914,7 +2016,7 @@
 
                 const isExpanded = expandedProductIds.has(item.id);
                 const stockVal = item.stock !== undefined ? item.stock : 10;
-                const thumbSrc = item.images[0] || item.image || 'https://placehold.co';
+                const thumbSrc = item.images[0] || item.image || 'https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie';
 
                 return `
                 <div class="ed-item-box" style="padding:12px; transition:all 0.2s ease;">
@@ -2021,7 +2123,7 @@
                 return !isNaN(n) && n > max ? n : max;
             }, 0);
             const newId = "product-" + (maxNum + 1);
-            const defaultImg = "https://placehold.co";
+            const defaultImg = "https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie";
             editorItems.push({
                 id: newId,
                 name: "New Product",
@@ -2075,7 +2177,7 @@
                         </div>
                     </div>
                     <label class="ed-label">Customer Comment</label>
-                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value">${rev.comment || ''}</textarea>
+                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value; markEditorDirty(); const p = document.getElementById('edRevPreview-${idx}'); if(p) p.textContent = '&quot;' + this.value + '&quot;';">${escapeHtml(rev.comment || '')}</textarea>
                     ${rev.photo ? `
                     <div style="margin-top:8px; display:flex; align-items:center; gap:10px;">
                         <img src="${rev.photo}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;">
@@ -2319,6 +2421,8 @@
             editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || []));
             pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
+            editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
+            editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
             if (data.brenNote) {
                 const noteSpan = document.getElementById("brenNoteText");
                 if (noteSpan) noteSpan.textContent = data.brenNote;
@@ -2375,9 +2479,9 @@
         container.innerHTML = data.comments.map(c => `
           <div style="display:flex; gap:12px; margin-bottom:16px; border-bottom:1px solid #f5ebf0; padding-bottom:12px;">
             <img src="${c.avatar}" alt="" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border: 2px solid #fce4ec;">
-            <div>
-              <strong>${c.author}</strong> <small style="color:#888;">${c.published}</small>
-              <p style="margin:4px 0 0; line-height:1.45;">${c.text}</p>
+             <div>
+              <strong>${escapeHtml(c.author)}</strong> <small style="color:#888;">${escapeHtml(c.published)}</small>
+              <p style="margin:4px 0 0; line-height:1.45;">${escapeHtml(c.text)}</p>
             </div>
           </div>
         `).join("");
@@ -2854,34 +2958,8 @@
         }
     });
 
-    const _baseLoadLiveStore = loadLiveStore;
-    loadLiveStore = async function() {
-        try {
-            const res = await fetch("/api/store");
-            if (res.ok) {
-                const data = await res.clone().json();
-                if (data.shopSettings) shopSettings = { ...shopSettings, ...data.shopSettings };
-            }
-        } catch (e) {}
-        await _baseLoadLiveStore();
-        renderTopBannerAndVacation();
-        updateBasketUI();
-    };
-
-    const _baseFetchAndOpenEditor = window.fetchAndOpenEditor;
+       const _baseFetchAndOpenEditor = window.fetchAndOpenEditor;
     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
-        try {
-            const res = await fetch("/api/admin/load", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ password: pwd })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
-                editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
-            }
-        } catch (e) {}
         await _baseFetchAndOpenEditor(pwd, isFreshLogin);
         expandedReviewIndices.clear();
         filterLowStockOnly = false;
@@ -2965,20 +3043,7 @@
         </div>
     `);
 
-        (async function syncSavedShopSettings() {
-        try {
-            const res = await fetch("/api/store?t=" + Date.now());
-            if (res.ok) {
-                const data = await res.json();
-                if (data.shopSettings) {
-                    shopSettings = { ...shopSettings, ...data.shopSettings };
-                }
-            }
-        } catch (e) {}
-        renderTopBannerAndVacation();
-        if (typeof updateBasketUI === "function") updateBasketUI();
-        if (typeof renderStore === "function") renderStore();
-    })();
+            renderTopBannerAndVacation();
 </script>
 </body>
 </html>
