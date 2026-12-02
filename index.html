@@ -2310,5 +2310,542 @@
       <button type="button" onclick="document.getElementById('reviewLightboxModal').style.display='none'" style="background:linear-gradient(135deg, #d85a82, #b76e79); color:#fff; border:none; padding:5px 14px; border-radius:999px; font-size:0.82rem; font-weight:500; cursor:pointer; margin-left:4px;">Close</button>
     </div>
   </div>
+<script>
+    let shopSettings = {
+        freeShippingThreshold: 50,
+        flatShippingRate: 6,
+        announcements: [],
+        vacationMode: false,
+        vacationMessage: "We're taking a short boutique break! Checkout is temporarily paused—check back soon 💕"
+    };
+    let editorSettings = { ...shopSettings };
+    let editorRecentOrders = [];
+    let editorHasUnsavedChanges = false;
+    let filterLowStockOnly = false;
+    let expandedReviewIndices = new Set();
+
+    function markEditorDirty() {
+        editorHasUnsavedChanges = true;
+        const ind = document.getElementById('unsavedIndicator');
+        if (ind) ind.style.display = 'block';
+    }
+
+    function clearEditorDirty() {
+        editorHasUnsavedChanges = false;
+        const ind = document.getElementById('unsavedIndicator');
+        if (ind) ind.style.display = 'none';
+    }
+
+    window.addEventListener('beforeunload', function (e) {
+        const overlay = document.getElementById('secretEditorOverlay');
+        if (editorHasUnsavedChanges && overlay && overlay.style.display === 'block') {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    function attemptCloseEditor() {
+        if (editorHasUnsavedChanges && !confirm("You have unsaved shop changes! Are you sure you want to close without saving?")) {
+            return;
+        }
+        clearEditorDirty();
+        document.getElementById('secretEditorOverlay').style.display = 'none';
+    }
+
+    function renderTopBannerAndVacation() {
+        const bar = document.getElementById('topAnnouncementBar');
+        const vacBanner = document.getElementById('vacationNoticeBanner');
+        const freeThresh = Number(shopSettings.freeShippingThreshold ?? 50);
+        const flatRate = Number(shopSettings.flatShippingRate ?? 6);
+
+        const flagSvg = `<svg xmlns="http://w3.org" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true"><rect width="7410" height="3900" fill="#b22234"/><path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3c3b6e"/><g fill="#fff"><g id="s18"><g id="s9"><g id="s5"><g id="s4"><path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/><use href="#s" y="420"/><use href="#s" y="840"/><use href="#s" y="1260"/></g><use href="#s" y="1680"/></g><use href="#s4" x="247" y="210"/></g><use href="#s9" x="494"/></g><use href="#s18" x="988"/><use href="#s9" x="1976"/><use href="#s5" x="2470"/></g></svg>`;
+
+        const shippingHtml = freeThresh === 0
+            ? `${flagSvg} USA shipping only • ✨ <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!`
+            : `${flagSvg} USA shipping only • ✨ Free shipping on orders over <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">$${freeThresh.toFixed(2)}</strong> ($${flatRate.toFixed(2)} flat rate under $${freeThresh.toFixed(2)})`;
+
+        const activeAnns = (shopSettings.announcements || []).filter(a => a && a.active !== false && a.text && a.text.trim());
+
+        if (bar) {
+            if (activeAnns.length === 0) {
+                bar.innerHTML = `<span>${shippingHtml}</span>`;
+            } else {
+                const itemsHtml = [
+                    `<span>${shippingHtml}</span>`,
+                    ...activeAnns.map(a => `<span>${a.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`)
+                ].join('<span class="announcement-sep">•</span>');
+
+                bar.innerHTML = `
+                    <div class="announcement-ticker-wrap">
+                        <div class="announcement-ticker-track">
+                            <div class="announcement-ticker-group">${itemsHtml}</div>
+                            <div class="announcement-ticker-group" aria-hidden="true">${itemsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        if (vacBanner) {
+            if (shopSettings.vacationMode) {
+                vacBanner.textContent = "🌴 " + (shopSettings.vacationMessage || "We're taking a short boutique break! Checkout is temporarily paused—check back soon 💕");
+                vacBanner.style.display = "block";
+            } else {
+                vacBanner.style.display = "none";
+            }
+        }
+
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        if (checkoutBtn) {
+            checkoutBtn.disabled = Boolean(shopSettings.vacationMode);
+            checkoutBtn.innerText = shopSettings.vacationMode ? "🌴 Shop on Break (Checkout Paused)" : "Proceed to Checkout";
+            checkoutBtn.style.background = shopSettings.vacationMode ? "#ccc" : "";
+            checkoutBtn.style.cursor = shopSettings.vacationMode ? "not-allowed" : "pointer";
+        }
+    }
+    function renderEditorSnapshot() {
+        const totalEl = document.getElementById('statTotalProducts');
+        const lowEl = document.getElementById('statLowStock');
+        const outEl = document.getElementById('statSoldOut');
+        const packEl = document.getElementById('statOrdersToPack');
+
+        const lowCount = editorItems.filter(p => {
+            const s = p.stock !== undefined ? Number(p.stock) : 10;
+            return s > 0 && s <= 2;
+        }).length;
+        const outCount = editorItems.filter(p => (p.stock !== undefined ? Number(p.stock) : 10) <= 0).length;
+        const unpackCount = editorRecentOrders.filter(o => !o.packed).length;
+
+        if (totalEl) totalEl.textContent = editorItems.length;
+        if (lowEl) lowEl.textContent = lowCount;
+        if (outEl) outEl.textContent = outCount;
+        if (packEl) packEl.textContent = unpackCount;
+    }
+
+    function renderRecentOrdersEditor() {
+        const list = document.getElementById('recentOrdersList');
+        const countEl = document.getElementById('recentOrdersCount');
+        const showPacked = document.getElementById('showPackedOrdersChk')?.checked || false;
+        const unpackCount = editorRecentOrders.filter(o => !o.packed).length;
+        if (countEl) countEl.textContent = unpackCount + " to pack";
+        renderEditorSnapshot();
+        if (!list) return;
+
+        const visible = editorRecentOrders
+            .map((order, idx) => ({ order, idx }))
+            .filter(({ order }) => showPacked || !order.packed);
+
+        if (visible.length === 0) {
+            list.innerHTML = `<p style="font-size:0.84rem; color:#7a666d; text-align:center; padding:10px; background:#fdf6f8; border-radius:10px; border:1px dashed #e5c5ce;">${editorRecentOrders.length === 0 ? 'No orders recorded yet — new Stripe orders will appear right here!' : 'All orders packed! Check "Show packed orders" above to view past orders.'}</p>`;
+            return;
+        }
+
+        list.innerHTML = visible.map(({ order, idx }) => {
+            const dateStr = order.date ? new Date(order.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            const itemsText = Array.isArray(order.items) ? order.items.join(', ') : '';
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:${order.packed ? '#f9f9f9' : '#fff9fb'}; border:1px solid ${order.packed ? '#e5e7eb' : '#f8dce4'}; border-radius:12px; padding:10px 12px; margin-bottom:8px; opacity:${order.packed ? '0.7' : '1'};">
+                    <div style="flex:1; min-width:200px;">
+                        <div style="font-size:0.88rem; font-weight:700; color:#3a2e32;">
+                            ${order.customerName || 'Customer'} <span style="color:#d85a82; margin-left:6px;">$${Number(order.total || 0).toFixed(2)}</span>
+                            <span style="font-size:0.75rem; font-weight:400; color:#7a666d; margin-left:6px;">${dateStr}</span>
+                        </div>
+                        <div style="font-size:0.8rem; color:#7a666d; margin-top:2px;">${itemsText}</div>
+                    </div>
+                    <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
+                        ${order.packed ? '↩ Undo Packed' : '✓ Packed'}
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function toggleOrderPacked(idx) {
+        if (!editorRecentOrders[idx]) return;
+        editorRecentOrders[idx].packed = !editorRecentOrders[idx].packed;
+        markEditorDirty();
+        renderRecentOrdersEditor();
+    }
+
+    function renderShopSettingsEditor() {
+        const freeIn = document.getElementById('edFreeShipInput');
+        const flatIn = document.getElementById('edFlatShipInput');
+        const vacTog = document.getElementById('edVacationToggle');
+        const vacMsg = document.getElementById('edVacationMsgInput');
+        if (freeIn) freeIn.value = editorSettings.freeShippingThreshold ?? 50;
+        if (flatIn) flatIn.value = editorSettings.flatShippingRate ?? 6;
+        if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
+        if (vacMsg) vacMsg.value = editorSettings.vacationMessage || '';
+        renderAnnouncementsEditor();
+    }
+
+    function updateEditorShipping(field, val) {
+        const num = parseFloat(val);
+        editorSettings[field] = Number.isFinite(num) && num >= 0 ? num : 0;
+        markEditorDirty();
+    }
+
+    function toggleEditorVacation(isOn) {
+        editorSettings.vacationMode = Boolean(isOn);
+        markEditorDirty();
+    }
+
+    function updateEditorVacationMsg(val) {
+        editorSettings.vacationMessage = val;
+        markEditorDirty();
+    }
+    function renderAnnouncementsEditor() {
+        const list = document.getElementById('editorAnnouncementsList');
+        if (!list) return;
+        const anns = editorSettings.announcements || [];
+        if (anns.length === 0) {
+            list.innerHTML = `<div style="font-size:0.8rem; color:#7a666d;">No extra announcements added yet — only your US shipping rule is showing.</div>`;
+            return;
+        }
+        list.innerHTML = anns.map((ann, idx) => `
+            <div style="display:flex; align-items:center; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:6px 10px; margin-bottom:6px;">
+                <input type="checkbox" ${ann.active !== false ? 'checked' : ''} onchange="toggleAnnouncementActive(${idx}, this.checked)" title="Toggle On/Off" style="cursor:pointer;">
+                <input class="ed-input" type="text" value="${(ann.text || '').replace(/"/g, '&quot;')}" oninput="updateAnnouncementText(${idx}, this.value)" style="padding:5px 8px; font-size:0.84rem; margin:0;">
+                <button type="button" onclick="deleteAnnouncement(${idx})" style="background:none; border:none; color:#c04055; font-weight:bold; font-size:1rem; cursor:pointer;" title="Delete">&times;</button>
+            </div>
+        `).join('');
+    }
+
+    function addAnnouncement() {
+        const input = document.getElementById('newAnnouncementInput');
+        const text = (input?.value || '').trim();
+        if (!text) return;
+        if (!Array.isArray(editorSettings.announcements)) editorSettings.announcements = [];
+        editorSettings.announcements.push({ id: "ann-" + Date.now(), text, active: true });
+        input.value = '';
+        markEditorDirty();
+        renderAnnouncementsEditor();
+    }
+
+    function toggleAnnouncementActive(idx, checked) {
+        if (!editorSettings.announcements[idx]) return;
+        editorSettings.announcements[idx].active = checked;
+        markEditorDirty();
+    }
+
+    function updateAnnouncementText(idx, val) {
+        if (!editorSettings.announcements[idx]) return;
+        editorSettings.announcements[idx].text = val;
+        markEditorDirty();
+    }
+
+    function deleteAnnouncement(idx) {
+        editorSettings.announcements.splice(idx, 1);
+        markEditorDirty();
+        renderAnnouncementsEditor();
+    }
+
+    function toggleLowStockFilter(forceOn) {
+        filterLowStockOnly = typeof forceOn === 'boolean' ? forceOn : !filterLowStockOnly;
+        const btn = document.getElementById('lowStockFilterBtn');
+        if (btn) {
+            btn.style.background = filterLowStockOnly ? '#d85a82' : '#fff';
+            btn.style.color = filterLowStockOnly ? '#fff' : '#7a666d';
+            btn.style.borderColor = filterLowStockOnly ? '#d85a82' : '#e5c5ce';
+        }
+        renderEditor();
+    }
+
+    function toggleReviewCard(idx) {
+        if (expandedReviewIndices.has(idx)) {
+            expandedReviewIndices.delete(idx);
+        } else {
+            expandedReviewIndices.add(idx);
+        }
+        renderReviewsEditor();
+    }
+
+    function toggleAllReviews() {
+        if (expandedReviewIndices.size > 0) {
+            expandedReviewIndices.clear();
+        } else {
+            editorReviews.forEach((_, idx) => expandedReviewIndices.add(idx));
+        }
+        renderReviewsEditor();
+    }
+
+    const _baseRenderStore = renderStore;
+    renderStore = function() {
+        _baseRenderStore();
+        if (!shopSettings.vacationMode) return;
+        document.querySelectorAll('#productGrid .product-footer .btn-pink').forEach(btn => {
+            if (!btn.disabled) {
+                btn.disabled = true;
+                btn.innerText = 'Shop on Break';
+                btn.style.background = '#ccc';
+                btn.style.cursor = 'not-allowed';
+            }
+        });
+    };
+
+    const _baseOpenModal = openModal;
+    openModal = function(id) {
+        _baseOpenModal(id);
+        if (shopSettings.vacationMode) {
+            const addBtn = document.getElementById('modalAddBtn');
+            if (addBtn && !addBtn.disabled) {
+                addBtn.innerText = 'Shop on Break';
+                addBtn.disabled = true;
+                addBtn.style.background = '#ccc';
+                addBtn.style.cursor = 'not-allowed';
+                addBtn.onclick = null;
+            }
+        }
+    };
+
+    const _baseAddToBasket = addToBasket;
+    addToBasket = function(id) {
+        if (shopSettings.vacationMode) {
+            return alert(shopSettings.vacationMessage || "We're taking a short break! Checkout is temporarily paused.");
+        }
+        _baseAddToBasket(id);
+    };
+
+    const _baseCheckout = checkout;
+    checkout = async function() {
+        if (shopSettings.vacationMode) {
+            return alert(shopSettings.vacationMessage || "We're taking a short break! Checkout is temporarily paused.");
+        }
+        await _baseCheckout();
+    };
+    updateShippingBanner = function(cartSubtotal) {
+        const FREE_SHIPPING_THRESHOLD = Number(shopSettings.freeShippingThreshold ?? 50);
+        const STANDARD_SHIPPING_COST = Number(shopSettings.flatShippingRate ?? 6);
+        const card = document.getElementById("shipping-card");
+        const text = document.getElementById("shipping-text");
+        const bar = document.getElementById("shipping-progress-bar");
+        if (!card || !text || !bar) return;
+
+        if (FREE_SHIPPING_THRESHOLD <= 0) {
+            bar.style.width = "100%";
+            card.style.background = "#fdf2f8";
+            card.style.borderColor = "#db2777";
+            text.style.color = "#9d174d";
+            bar.style.background = "#db2777";
+            text.innerHTML = `✨ <strong>Free shipping</strong> on all orders!`;
+            return;
+        }
+        const percent = Math.min(100, (cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100);
+        bar.style.width = `${percent}%`;
+
+        if (cartSubtotal <= 0) {
+            card.style.background = "#fff5f7";
+            card.style.borderColor = "#fbcfe8";
+            text.style.color = "#831843";
+            bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
+            text.innerHTML = `Free shipping on orders <strong>$${FREE_SHIPPING_THRESHOLD.toFixed(2)}+</strong> (otherwise $${STANDARD_SHIPPING_COST.toFixed(2)})`;
+        } else if (cartSubtotal < FREE_SHIPPING_THRESHOLD) {
+            const amountLeft = (FREE_SHIPPING_THRESHOLD - cartSubtotal).toFixed(2);
+            card.style.background = "#fff5f7";
+            card.style.borderColor = "#f9a8d4";
+            text.style.color = "#831843";
+            bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
+            text.innerHTML = `You're only <strong>$${amountLeft}</strong> away from <strong>free shipping</strong> ✨`;
+        } else {
+            card.style.background = "#fdf2f8";
+            card.style.borderColor = "#db2777";
+            text.style.color = "#9d174d";
+            bar.style.background = "#db2777";
+            text.innerHTML = `✨ You’ve unlocked <strong>free shipping!</strong>`;
+        }
+    };
+
+    const _baseRenderEditor = renderEditor;
+    renderEditor = function() {
+        renderEditorSnapshot();
+        _baseRenderEditor();
+        if (!filterLowStockOnly) return;
+        const list = document.getElementById('editorList');
+        if (!list) return;
+        Array.from(list.children).forEach(card => {
+            const titleEl = card.querySelector('[id^="edCardTitle-"]');
+            if (!titleEl) return;
+            const idx = Number(titleEl.id.replace('edCardTitle-', ''));
+            const item = editorItems[idx];
+            const stockVal = item && item.stock !== undefined ? Number(item.stock) : 10;
+            if (stockVal > 2) card.style.display = 'none';
+        });
+    };
+
+    renderReviewsEditor = function() {
+        const list = document.getElementById('editorReviewsList');
+        const countEl = document.getElementById('editorReviewCount');
+        if (countEl) countEl.textContent = editorReviews.length;
+        if (!list) return;
+        if (editorReviews.length === 0) {
+            list.innerHTML = `<p style="font-size:0.84rem; color:#7a666d; text-align:center; padding:12px; background:#fff; border-radius:12px; border:1px dashed #e5c5ce;">No approved reviews yet.</p>`;
+            return;
+        }
+        list.innerHTML = editorReviews.map((rev, idx) => {
+            const isExpanded = expandedReviewIndices.has(idx);
+            const starCount = Math.min(5, Math.max(1, Number(rev.stars || 5)));
+            return `
+            <div class="ed-item-box" style="padding:12px;">
+                <div onclick="toggleReviewCard(${idx})" style="display:flex; align-items:center; gap:10px; justify-content:space-between; cursor:pointer;">
+                    <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+                        ${rev.photo ? `<img src="${rev.photo}" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#fff0f5; border:1px solid #f8dce4; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;">💬</div>`}
+                        <div style="min-width:0; flex:1;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <strong id="edRevTitle-${idx}" style="color:#3a2e32; font-size:0.92rem;">${rev.name || 'Customer'}</strong>
+                                <span id="edRevStars-${idx}" style="color:#f59e0b; font-size:0.82rem; letter-spacing:1px;">${'★'.repeat(starCount)}</span>
+                            </div>
+                            <div id="edRevPreview-${idx}" style="font-size:0.8rem; color:#7a666d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">"${rev.comment || ''}"</div>
+                        </div>
+                    </div>
+                    <button type="button" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.8rem; font-weight:bold; flex-shrink:0;">${isExpanded ? '▲' : '▼'}</button>
+                </div>
+                ${isExpanded ? `
+                <div style="border-top:1px dashed #e5c5ce; margin-top:12px; padding-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:#b76e79; font-size:0.86rem;">Editing Review #${idx + 1}</strong>
+                        <button type="button" onclick="deleteReview(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.8rem;">Remove</button>
+                    </div>
+                    <div class="ed-row-2" style="margin-bottom:8px;">
+                        <div>
+                            <label class="ed-label">Customer Name</label>
+                            <input class="ed-input" type="text" value="${(rev.name || '').replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value; markEditorDirty(); const t = document.getElementById('edRevTitle-${idx}'); if(t) t.textContent = this.value || 'Customer';">
+                        </div>
+                        <div>
+                            <label class="ed-label">Stars (1–5)</label>
+                            <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value) || 5; markEditorDirty(); const s = document.getElementById('edRevStars-${idx}'); if(s) s.textContent = '★'.repeat(editorReviews[${idx}].stars);">
+                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${starCount === s ? 'selected' : ''}>${'⭐'.repeat(s)} (${s})</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <label class="ed-label">Customer Comment</label>
+                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value; markEditorDirty(); const p = document.getElementById('edRevPreview-${idx}'); if(p) p.textContent = '&quot;' + this.value + '&quot;';">${rev.comment || ''}</textarea>
+                    ${rev.photo ? `<div style="margin-top:8px; display:flex; align-items:center; gap:10px;"><img src="${rev.photo}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;"><button type="button" onclick="editorReviews[${idx}].photo = ''; markEditorDirty(); renderReviewsEditor();" style="background:none; border:none; color:#c04055; font-size:0.78rem; text-decoration:underline; cursor:pointer;">Remove Photo</button></div>` : ''}
+                </div>` : ''}
+            </div>`;
+        }).join('');
+    };
+    ['adjustStock', 'moveProduct', 'duplicateProduct', 'addNewProduct', 'deleteProduct', 'removeSlotPhoto', 'addNewCategory', 'renameCategory', 'deleteCategory', 'approvePendingReview', 'deletePendingReview', 'addNewReview', 'deleteReview'].forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+            const orig = window[fnName];
+            window[fnName] = function(...args) {
+                markEditorDirty();
+                return orig.apply(this, args);
+            };
+        }
+    });
+
+    const _baseLoadLiveStore = loadLiveStore;
+    loadLiveStore = async function() {
+        try {
+            const res = await fetch("/api/store");
+            if (res.ok) {
+                const data = await res.clone().json();
+                if (data.shopSettings) shopSettings = { ...shopSettings, ...data.shopSettings };
+            }
+        } catch (e) {}
+        await _baseLoadLiveStore();
+        renderTopBannerAndVacation();
+        updateBasketUI();
+    };
+
+    const _baseFetchAndOpenEditor = window.fetchAndOpenEditor;
+    window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
+        try {
+            const res = await fetch("/api/admin/load", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: pwd })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
+                editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
+            }
+        } catch (e) {}
+        await _baseFetchAndOpenEditor(pwd, isFreshLogin);
+        expandedReviewIndices.clear();
+        filterLowStockOnly = false;
+        clearEditorDirty();
+        renderRecentOrdersEditor();
+        renderShopSettingsEditor();
+        renderReviewsEditor();
+
+        const noteSpan = document.getElementById("brenNoteText");
+        if (noteSpan && !document.getElementById("toggleBrenNoteBtn")) {
+            noteSpan.classList.add("bren-note-clamped");
+            noteSpan.insertAdjacentHTML("afterend", `<button type="button" id="toggleBrenNoteBtn" style="display:block; background:none; border:none; color:var(--primary-pink); font-size:0.82rem; font-weight:600; text-decoration:underline; cursor:pointer; margin-top:4px; padding:0;">Read full note 💌</button>`);
+            document.getElementById("toggleBrenNoteBtn").addEventListener("click", function() {
+                const clamped = noteSpan.classList.toggle("bren-note-clamped");
+                this.textContent = clamped ? "Read full note 💌" : "Show less ▲";
+                if (!clamped) localStorage.setItem("nccq_last_seen_bren_note", noteSpan.textContent);
+            });
+        }
+    };
+
+    confirmAndPublish = async function(e) {
+        e.preventDefault();
+        const pwd = document.getElementById('publishPwdInput').value;
+        if (!pwd) return;
+        const modalBtn = document.getElementById('confirmPublishBtn');
+        const errBox = document.getElementById('publishPwdError');
+        const origText = modalBtn.innerText;
+        modalBtn.innerText = "Publishing...";
+        modalBtn.disabled = true;
+        errBox.style.display = 'none';
+
+        try {
+            const res = await fetch("/api/admin/save", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    password: pwd,
+                    products: editorItems,
+                    approvedReviews: editorReviews,
+                    pendingReviews: pendingReviews,
+                    categories: editorCategories,
+                    shopSettings: editorSettings,
+                    recentOrders: editorRecentOrders
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                sessionStorage.setItem("nccq_admin_pwd", pwd);
+                clearEditorDirty();
+                closePublishConfirm();
+                document.getElementById('secretEditorOverlay').style.display = 'none';
+                document.getElementById('publishSuccessModal').style.display = 'flex';
+                await loadLiveStore();
+            } else {
+                errBox.innerText = "❌ " + (data.error || "Wrong password! Try again 💕");
+                errBox.style.display = 'block';
+            }
+        } catch (err) {
+            errBox.innerText = "Connection error: " + err.message;
+            errBox.style.display = 'block';
+        } finally {
+            modalBtn.innerText = origText;
+            modalBtn.disabled = false;
+        }
+    };
+
+    document.body.insertAdjacentHTML("beforeend", `
+        <div class="modal-overlay" id="publishSuccessModal" style="z-index: 2600;" onclick="if(event.target.id==='publishSuccessModal') this.style.display='none'">
+            <div class="modal-box" style="max-width: 400px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
+                <button type="button" class="modal-close" onclick="document.getElementById('publishSuccessModal').style.display='none'">&times;</button>
+                <div style="font-size: 2.4rem; margin-bottom: 8px;">👑💖✨</div>
+                <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 8px;">Saved &amp; Published!</h3>
+                <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 20px;">
+                    Your live shop is updated immediately with all your latest goodies and settings 💕
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-pink" style="padding: 11px 22px; font-size: 0.95rem;" onclick="document.getElementById('publishSuccessModal').style.display='none'">View Live Shop ✨</button>
+                    <button type="button" class="social-pill-btn" style="padding: 10px 18px; font-size: 0.9rem; cursor: pointer;" onclick="document.getElementById('publishSuccessModal').style.display='none'; document.getElementById('secretEditorOverlay').style.display='block';">Keep Editing</button>
+                </div>
+            </div>
+        </div>
+    `);
+
+    renderTopBannerAndVacation();
+</script>
 </body>
 </html>
