@@ -449,7 +449,30 @@ export default {
           brenNote: existingData.brenNote || "",
         };
 
+        // Helper to collect all /api/img/<key> references in a store object
+        const collectImgKeys = (obj) => {
+          const keys = new Set();
+          const scan = (val) => {
+            if (typeof val === "string" && val.startsWith("/api/img/")) {
+              keys.add(decodeURIComponent(val.slice("/api/img/".length)));
+            } else if (Array.isArray(val)) {
+              val.forEach(scan);
+            } else if (val && typeof val === "object") {
+              Object.values(val).forEach(scan);
+            }
+          };
+          scan(obj);
+          return keys;
+        };
+
+        const oldKeys = collectImgKeys(existingData);
+        const newKeys = collectImgKeys(toSave);
+        const orphanedKeys = [...oldKeys].filter(k => k.startsWith("img:") && !newKeys.has(k));
+
         await env.SHOP_DATA.put("store_data", JSON.stringify(toSave));
+        if (orphanedKeys.length > 0) {
+          await Promise.all(orphanedKeys.map(k => env.SHOP_DATA.delete(k)));
+        }
         return new Response(JSON.stringify({ success: true }), {
           headers: { "Content-Type": "application/json" },
         });
