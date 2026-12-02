@@ -154,7 +154,6 @@ export default {
         },
       });
     }
-
     // 0. LATEST YOUTUBE COMMENTS (GET /api/comments) — LATEST VIDEO ONLY, NEWEST FIRST
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const CHANNEL_ID = "UC91bJ_M8j-HcWuT38LPcA6g";
@@ -249,6 +248,7 @@ export default {
         });
       }
     }
+
     // 1. PUBLIC STORE DATA (GET /api/store)
     if (url.pathname === "/api/store" && request.method === "GET") {
       try {
@@ -351,7 +351,6 @@ export default {
         });
       }
     }
-
     // 3. ADMIN LOAD (POST /api/admin/load)
     if (url.pathname === "/api/admin/load" && request.method === "POST") {
       try {
@@ -384,6 +383,7 @@ export default {
         });
       }
     }
+
     // 4. ADMIN SAVE & PUBLISH LIVE (POST /api/admin/save)
     if (url.pathname === "/api/admin/save" && request.method === "POST") {
       try {
