@@ -2307,9 +2307,11 @@
             document.getElementById('secretEditorOverlay').style.display = 'none';
         }
 
-       function checkUrlHash() {
+        function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
-            if (hashId && productDetails[hashId]) {
+            if (hashId === 'cashqueen') {
+                openSecretEditor();
+            } else if (hashId && productDetails[hashId]) {
                 openModal(hashId);
             }
         }
@@ -2331,19 +2333,6 @@
         renderReviews();
         loadLiveStore();
         window.addEventListener('hashchange', checkUrlHash);
-
-        let brenTapCount = 0;
-        let brenTapTimer = null;
-        document.getElementById("brenTrigger")?.addEventListener("click", () => {
-            brenTapCount++;
-            clearTimeout(brenTapTimer);
-            if (brenTapCount >= 5) {
-                brenTapCount = 0;
-                openSecretEditor();
-            } else {
-                brenTapTimer = setTimeout(() => { brenTapCount = 0; }, 2000);
-            }
-        });
     </script>
     <script>
     document.addEventListener("DOMContentLoaded", function() {
