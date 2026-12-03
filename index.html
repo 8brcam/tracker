@@ -1040,12 +1040,12 @@
                         </div>
                         <div>
                             <label class="ed-label">Star Rating</label>
-                            <select class="ed-input" id="revInputStars" required style="cursor: pointer;">
-                                <option value="5">⭐⭐⭐⭐⭐ (5/5 - Love it!)</option>
-                                <option value="4">⭐⭐⭐⭐ (4/5 - Great)</option>
-                                <option value="3">⭐⭐⭐ (3/5 - Good)</option>
-                                <option value="2">⭐⭐ (2/5 - Okay)</option>
-                                <option value="1">⭐ (1/5 - Needs work)</option>
+                                <select class="ed-input" id="revInputStars" required style="cursor: pointer;">
+                                <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5/5 - Love it!)</option>
+                                <option value="4">&#9733;&#9733;&#9733;&#9733;&#9734; (4/5 - Great)</option>
+                                <option value="3">&#9733;&#9733;&#9733;&#9734;&#9734; (3/5 - Good)</option>
+                                <option value="2">&#9733;&#9733;&#9734;&#9734;&#9734; (2/5 - Okay)</option>
+                                <option value="1">&#9733;&#9734;&#9734;&#9734;&#9734; (1/5 - Needs work)</option>
                             </select>
                         </div>
                     </div>
@@ -1408,9 +1408,9 @@
                 const count = Math.min(5, Math.max(1, Number(r.stars) || 5));
                 return `
                     <div class="review-card">
-                        <div>
+                            <div>
                             ${r.photo ? `<img src="${r.photo}" alt="Customer review photo" loading="lazy" onclick="openReviewPhoto(${idx})" title="Click to enlarge" style="display:block; width:auto; max-width:100%; max-height:150px; object-fit:contain; border-radius:10px; margin-bottom:12px; border:1px solid #f8dce4; cursor:zoom-in;">` : ''}
-                            <div class="review-stars">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</div>
+                            <div class="review-stars">${'&#9733;'.repeat(count)}${'&#9734;'.repeat(5 - count)}</div>
                             <p class="review-comment">"${escapeHtml(r.comment)}"</p>
                         </div>
                         <div class="review-author">— ${escapeHtml(r.name)}</div>
@@ -1567,7 +1567,7 @@
                             <div style="color: var(--primary-pink); font-size: 0.88rem;">$${item.price.toFixed(2)} each</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 6px; background: #fdf6f8; padding: 4px 8px; border-radius: 20px; border: 1px solid #f8dce4;">
-                            <button onclick="changeQty(${idx}, -1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">−</button>
+                            <button onclick="changeQty(${idx}, -1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">&minus;</button>
                             <span style="font-weight: 600; min-width: 18px; text-align: center; font-size: 0.9rem;">${item.qty}</span>
                             <button onclick="changeQty(${idx}, 1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">+</button>
                         </div>
@@ -1789,16 +1789,16 @@
             }
 
             list.innerHTML = pendingReviews.map((rev, idx) => `
-                <div class="ed-item-box" style="border-color:#d85a82; background:#fff9fb;">
+                    <div class="ed-item-box" style="border-color:#d85a82; background:#fff9fb;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-                        <strong style="color:#3a2e32;">${escapeHtml(rev.name)} — ${'⭐'.repeat(Number(rev.stars) || 5)}</strong>
+                        <strong style="color:#3a2e32;">${escapeHtml(rev.name)} — <span style="color:#f59e0b;">${'&#9733;'.repeat(Number(rev.stars) || 5)}</span></strong>
                         <div style="display:flex; gap:8px;">
                             <button type="button" class="btn-pink" style="padding:5px 14px; font-size:0.8rem;" onclick="approvePendingReview(${idx})">✓ Approve</button>
                             <button type="button" onclick="deletePendingReview(${idx})" style="background:#fff; border:1px solid #c04055; color:#c04055; padding:4px 12px; border-radius:20px; cursor:pointer; font-size:0.8rem;">Delete</button>
                         </div>
                     </div>
                     <p style="font-size:0.9rem; color:#3a2e32; font-style:italic;">"${escapeHtml(rev.comment)}"</p>
-                    ${rev.photo ? `<img src="${rev.photo}" alt="Pending review photo" style="max-width:140px; max-height:140px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid #f8dce4;">` : ''}
+                    ${rev.photo ? `<img src="${rev.photo}" alt="Pending review photo" onclick="openPendingReviewPhoto(${idx})" title="Click to enlarge" style="max-width:140px; max-height:140px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid #f8dce4; cursor:zoom-in;">` : ''}
                 </div>
             `).join('');
         }
@@ -2046,14 +2046,14 @@
                             </div>
                         </div>
 
-                        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                             <div style="display:flex; align-items:center; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:20px; padding:2px 4px;">
-                                <button type="button" onclick="adjustStock(${idx}, -1)" style="width:26px; height:26px; border:none; background:#fff; color:#d85a82; border-radius:50%; font-weight:bold; cursor:pointer; font-size:1rem; line-height:1;">−</button>
+                                <button type="button" onclick="adjustStock(${idx}, -1)" style="width:26px; height:26px; border:none; background:#fff; color:#d85a82; border-radius:50%; font-weight:bold; cursor:pointer; font-size:1rem; line-height:1;">&minus;</button>
                                 <span style="min-width:26px; text-align:center; font-size:0.82rem; font-weight:700; color:#3a2e32;">${stockVal}</span>
                                 <button type="button" onclick="adjustStock(${idx}, 1)" style="width:26px; height:26px; border:none; background:#fff; color:#d85a82; border-radius:50%; font-weight:bold; cursor:pointer; font-size:1rem; line-height:1;">+</button>
                             </div>
-                            <button type="button" onclick="toggleProductCard('${item.id}')" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.8rem; font-weight:bold;" title="Expand / Collapse">
-                                ${isExpanded ? '▲' : '▼'}
+                            <button type="button" onclick="toggleProductCard('${item.id}')" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.75rem; font-weight:bold;" title="Expand / Collapse">
+                                ${isExpanded ? '&#9650;' : '&#9660;'}
                             </button>
                         </div>
                     </div>
@@ -2061,10 +2061,10 @@
                     <div style="border-top:1px dashed #e5c5ce; margin-top:12px; padding-top:12px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
                             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                                <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">📋 Link</button>
-                                <button type="button" onclick="duplicateProduct(${idx})" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">📑 Duplicate</button>
-                                <button type="button" onclick="moveProduct(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === 0 ? '0.4' : '1'};" title="Move Up">↑</button>
-                                <button type="button" onclick="moveProduct(${idx}, 1)" ${idx === editorItems.length - 1 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === editorItems.length - 1 ? '0.4' : '1'};" title="Move Down">↓</button>
+                                <button type="button" onclick="copyProductLink('${item.id}', this)" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">Link</button>
+                                <button type="button" onclick="duplicateProduct(${idx})" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer;">Duplicate</button>
+                                <button type="button" onclick="moveProduct(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === 0 ? '0.4' : '1'};" title="Move Up">&#9650;</button>
+                                <button type="button" onclick="moveProduct(${idx}, 1)" ${idx === editorItems.length - 1 ? 'disabled' : ''} style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 9px; border-radius:20px; font-size:0.75rem; cursor:pointer; opacity:${idx === editorItems.length - 1 ? '0.4' : '1'};" title="Move Down">&#9660;</button>
                             </div>
                             <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.78rem;">Remove</button>
                         </div>
@@ -2512,16 +2512,25 @@
       if (e.target === modal) modal.style.display = "none";
     });
 
-    let reviewPhotoZoom = 1;
-        function openReviewPhoto(idx) {
-      const rev = approvedReviews[idx];
-      if (!rev || !rev.photo) return;
+     let reviewPhotoZoom = 1;
+    function showReviewLightbox(photoSrc) {
+      if (!photoSrc) return;
       reviewPhotoZoom = 1;
       const img = document.getElementById("reviewLightboxImg");
-      img.src = rev.photo;
+      img.src = photoSrc;
       img.style.transform = "scale(1)";
       document.getElementById("reviewZoomLabel").innerText = "100%";
       document.getElementById("reviewLightboxModal").style.display = "flex";
+    }
+
+    function openReviewPhoto(idx) {
+      const rev = approvedReviews[idx];
+      if (rev && rev.photo) showReviewLightbox(rev.photo);
+    }
+
+    function openPendingReviewPhoto(idx) {
+      const rev = pendingReviews[idx];
+      if (rev && rev.photo) showReviewLightbox(rev.photo);
     }
 
     function changeReviewZoom(delta) {
@@ -2542,7 +2551,7 @@
       <img id="reviewLightboxImg" src="" alt="Enlarged customer review photo" style="display:block; max-width:88vw; max-height:74vh; object-fit:contain; border-radius:12px; transform:scale(1); transform-origin:center center; transition:transform 0.2s ease;">
     </div>
     <div style="display:flex; align-items:center; gap:10px; margin-top:14px; background:#fff; padding:8px 16px; border-radius:999px; border:1.5px solid #f8dce4; box-shadow:0 6px 20px rgba(0,0,0,0.2);">
-      <button type="button" onclick="changeReviewZoom(-0.25)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; font-size:1.1rem; font-weight:bold; cursor:pointer;">−</button>
+      <button type="button" onclick="changeReviewZoom(-0.25)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; font-size:1.1rem; font-weight:bold; cursor:pointer;">&minus;</button>
       <span id="reviewZoomLabel" style="font-size:0.85rem; font-weight:600; color:#3a2e32; min-width:44px; text-align:center;">100%</span>
       <button type="button" onclick="changeReviewZoom(0.25)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; font-size:1.1rem; font-weight:bold; cursor:pointer;">+</button>
       <button type="button" onclick="resetReviewZoom()" style="background:none; border:none; color:#b76e79; font-size:0.82rem; font-weight:500; text-decoration:underline; cursor:pointer; margin-left:4px;">Reset</button>
@@ -2944,15 +2953,15 @@
                 <div onclick="toggleReviewCard(${idx})" style="display:flex; align-items:center; gap:10px; justify-content:space-between; cursor:pointer;">
                     <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
                         ${rev.photo ? `<img src="${rev.photo}" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#fff0f5; border:1px solid #f8dce4; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;">💬</div>`}
-                        <div style="min-width:0; flex:1;">
+                            <div style="min-width:0; flex:1;">
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                 <strong id="edRevTitle-${idx}" style="color:#3a2e32; font-size:0.92rem;">${rev.name || 'Customer'}</strong>
-                                <span id="edRevStars-${idx}" style="color:#f59e0b; font-size:0.82rem; letter-spacing:1px;">${'★'.repeat(starCount)}</span>
+                                <span id="edRevStars-${idx}" style="color:#f59e0b; font-size:0.82rem; letter-spacing:1px;">${'&#9733;'.repeat(starCount)}</span>
                             </div>
                             <div id="edRevPreview-${idx}" style="font-size:0.8rem; color:#7a666d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">"${rev.comment || ''}"</div>
                         </div>
                     </div>
-                    <button type="button" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.8rem; font-weight:bold; flex-shrink:0;">${isExpanded ? '▲' : '▼'}</button>
+                    <button type="button" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.75rem; font-weight:bold; flex-shrink:0;">${isExpanded ? '&#9650;' : '&#9660;'}</button>
                 </div>
                 ${isExpanded ? `
                 <div style="border-top:1px dashed #e5c5ce; margin-top:12px; padding-top:12px;">
@@ -2967,8 +2976,8 @@
                         </div>
                         <div>
                             <label class="ed-label">Stars (1–5)</label>
-                            <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value) || 5; markEditorDirty(); const s = document.getElementById('edRevStars-${idx}'); if(s) s.textContent = '★'.repeat(editorReviews[${idx}].stars);">
-                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${starCount === s ? 'selected' : ''}>${'⭐'.repeat(s)} (${s})</option>`).join('')}
+                            <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value) || 5; markEditorDirty(); const s = document.getElementById('edRevStars-${idx}'); if(s) s.innerHTML = '&#9733;'.repeat(editorReviews[${idx}].stars);">
+                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${starCount === s ? 'selected' : ''}>${'&#9733;'.repeat(s)} (${s})</option>`).join('')}
                             </select>
                         </div>
                     </div>
