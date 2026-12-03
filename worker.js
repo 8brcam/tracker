@@ -149,7 +149,11 @@ function normalizeShopSettings(rawSettings) {
     vacationMessage:
       typeof s.vacationMessage === "string" && s.vacationMessage.trim()
         ? s.vacationMessage.trim().slice(0, 240)
-        : "We're taking a short boutique break! Checkout is temporarily paused—check back soon 💕",
+        : "We're taking a short boutique break! Checkout is temporarily paused—check back soon ",
+    packingSlipNote:
+      typeof s.packingSlipNote === "string" && s.packingSlipNote.trim()
+        ? s.packingSlipNote.trim().slice(0, 500)
+        : "Thank you so much for supporting North Country Cash Queen! Happy budgeting & cash stuffing! Follow along on YouTube & Instagram @Northcountrycashqueen",
   };
 }
 
