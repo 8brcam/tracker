@@ -1170,13 +1170,48 @@
                             <input type="checkbox" id="showPackedOrdersChk" onchange="renderRecentOrdersEditor()"> Show packed orders
                         </label>
                     </div>
-                    <div id="recentOrdersList"></div>
+                                        <div id="recentOrdersList"></div>
+                </div>
+            </details>
+
+            <details class="ed-drawer" id="salesAnalyticsDrawer">
+                <summary class="ed-drawer-summary">
+                    <span>📊 Sales &amp; Revenue Breakdown</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:14px;" id="salesRangeTabs">
+                        <button type="button" class="category-pill active" onclick="renderSalesStats(7, this)" style="padding:5px 12px; font-size:0.78rem;">1 Week</button>
+                        <button type="button" class="category-pill" onclick="renderSalesStats(30, this)" style="padding:5px 12px; font-size:0.78rem;">1 Month</button>
+                        <button type="button" class="category-pill" onclick="renderSalesStats(180, this)" style="padding:5px 12px; font-size:0.78rem;">6 Months</button>
+                        <button type="button" class="category-pill" onclick="renderSalesStats(365, this)" style="padding:5px 12px; font-size:0.78rem;">1 Year</button>
+                        <button type="button" class="category-pill" onclick="renderSalesStats(0, this)" style="padding:5px 12px; font-size:0.78rem;">All Time</button>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:10px;">
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsOrdersCount">0</div>
+                            <div class="ed-stat-label">Orders</div>
+                        </div>
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsGrossTotal" style="color:#16a34a;">$0.00</div>
+                            <div class="ed-stat-label">Gross Sales</div>
+                        </div>
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsEstProfit" style="color:#d85a82;">$0.00</div>
+                            <div class="ed-stat-label">Est. After Stripe</div>
+                        </div>
+                    </div>
+
+                    <div id="analyticsTopSeller" style="font-size:0.8rem; color:#7a666d; text-align:center; background:#fdf6f8; padding:8px 10px; border-radius:10px; border:1px dashed #e5c5ce;">
+                        No sales in this time period yet.
+                    </div>
                 </div>
             </details>
 
             <details class="ed-drawer">
                 <summary class="ed-drawer-summary">
-                    <span>⚙️ Shop Settings, Shipping &amp; Announcements</span>
+                    <span> Shop Settings, Shipping &amp; Announcements</span>
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
                 </summary>
                 <div class="ed-drawer-body">
@@ -2896,6 +2931,65 @@
         if (outEl) outEl.textContent = outCount;
         if (packEl) packEl.textContent = unpackCount;
     }
+    let currentAnalyticsDays = 7;
+
+    function renderSalesStats(days, clickedBtn) {
+        currentAnalyticsDays = days;
+        if (clickedBtn) {
+            document.querySelectorAll('#salesRangeTabs .category-pill').forEach(b => b.classList.remove('active'));
+            clickedBtn.classList.add('active');
+        }
+
+        const now = Date.now();
+        const cutoff = days > 0 ? now - (days * 24 * 60 * 60 * 1000) : 0;
+
+        const filtered = editorRecentOrders.filter(order => {
+            if (!days || days <= 0) return true;
+            const orderTime = order.date ? new Date(order.date).getTime() : 0;
+            return orderTime >= cutoff;
+        });
+
+        let gross = 0;
+        let stripeFees = 0;
+        const itemCounts = {};
+
+        filtered.forEach(order => {
+            const total = Number(order.total || 0);
+            gross += total;
+            if (total > 0) {
+                stripeFees += (total * 0.029) + 0.30;
+            }
+            if (Array.isArray(order.items)) {
+                order.items.forEach(line => {
+                    const match = String(line).match(/^(\d+)x\s+(.+)$/);
+                    const qty = match ? Number(match[1]) : 1;
+                    const name = match ? match[2].trim() : String(line).trim();
+                    itemCounts[name] = (itemCounts[name] || 0) + qty;
+                });
+            }
+        });
+
+        const netAfterFees = Math.max(0, gross - stripeFees);
+
+        const countEl = document.getElementById('analyticsOrdersCount');
+        const grossEl = document.getElementById('analyticsGrossTotal');
+        const profitEl = document.getElementById('analyticsEstProfit');
+        const topEl = document.getElementById('analyticsTopSeller');
+
+        if (countEl) countEl.textContent = filtered.length;
+        if (grossEl) grossEl.textContent = '$' + gross.toFixed(2);
+        if (profitEl) profitEl.textContent = '$' + netAfterFees.toFixed(2);
+
+        if (topEl) {
+            const entries = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0) {
+                topEl.innerHTML = 'No sales in this time period yet.';
+            } else {
+                const [topName, topQty] = entries[0];
+                topEl.innerHTML = `🏆 Best Seller: <strong style="color:#3a2e32;">${escapeHtml(topName)}</strong> (${topQty} sold)`;
+            }
+        }
+    }
 
     function renderRecentOrdersEditor() {
         const list = document.getElementById('recentOrdersList');
@@ -2904,6 +2998,7 @@
         const unpackCount = editorRecentOrders.filter(o => !o.packed).length;
         if (countEl) countEl.textContent = unpackCount + " to pack";
         renderEditorSnapshot();
+        renderSalesStats(currentAnalyticsDays);
         if (!list) return;
 
         const visible = editorRecentOrders
