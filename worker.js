@@ -564,9 +564,16 @@ export default {
             });
           }
 
-          const official = catalog.find(p => p.id === item.id || p.name === item.name);
+         const official = catalog.find(p => p.id === item.id || p.name === item.name);
           if (!official) {
             return new Response(JSON.stringify({ error: "Product \"" + (item.name || "Unknown") + "\" not found." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          if ((official.category || "").trim().toUpperCase() === "HIDE") {
+            return new Response(JSON.stringify({ error: "Product \"" + official.name + "\" is currently unavailable." }), {
               status: 400,
               headers: { "Content-Type": "application/json" },
             });
