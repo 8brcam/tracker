@@ -2691,7 +2691,6 @@
             list.innerHTML = visible.map(({ order, idx }) => {
             const dateStr = order.date ? new Date(order.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
             const itemsText = Array.isArray(order.items) ? order.items.join(', ') : '';
-            const fullLabel = [order.customerName, order.shippingAddress].filter(Boolean).join('\n');
             return `
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; background:${order.packed ? '#f9f9f9' : '#fff9fb'}; border:1px solid ${order.packed ? '#e5e7eb' : '#f8dce4'}; border-radius:12px; padding:10px 12px; margin-bottom:8px; opacity:${order.packed ? '0.7' : '1'};">
                     <div style="flex:1; min-width:200px;">
@@ -2707,7 +2706,7 @@
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
                             ${order.packed ? '↩ Undo Packed' : '✓ Packed'}
                         </button>
-                         ${order.shippingAddress ? `<button type="button" onclick="navigator.clipboard.writeText(${JSON.stringify(fullLabel)}); this.innerText='✓ Copied!'; setTimeout(()=>this.innerText='📋 Copy Address', 1500);" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">📋 Copy Address</button>` : ''}
+                        ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
                         <button type="button" onclick="deleteOrder(${idx})" style="background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
                     </div>
                 </div>
@@ -2715,6 +2714,17 @@
         }).join('');
     }
 
+    function copyOrderAddress(idx, btn) {
+        const order = editorRecentOrders[idx];
+        if (!order) return;
+        const fullLabel = [order.customerName, order.shippingAddress].filter(Boolean).join('\n');
+        navigator.clipboard.writeText(fullLabel).then(() => {
+            btn.innerText = 'Copied!';
+            setTimeout(() => { btn.innerText = 'Copy Address'; }, 1500);
+        }).catch(() => {
+            prompt('Copy shipping address:', fullLabel);
+        });
+    }
         function toggleOrderPacked(idx) {
         if (!editorRecentOrders[idx]) return;
         editorRecentOrders[idx].packed = !editorRecentOrders[idx].packed;
