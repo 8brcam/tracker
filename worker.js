@@ -1,3 +1,5 @@
+const delayFail = () => new Promise(r => setTimeout(r, 900));
+
 // Helper: Verify Stripe Webhook Signature (HMAC-SHA256)
 async function verifyStripeSignature(rawBody, sigHeader, secret) {
   if (!sigHeader || !secret) return false;
@@ -373,7 +375,8 @@ export default {
     if (url.pathname === "/api/admin/load" && request.method === "POST") {
       try {
         const body = await request.json();
-        if (!env.ADMIN_PASSWORD || body.password !== env.ADMIN_PASSWORD) {
+          if (!env.ADMIN_PASSWORD || body.password !== env.ADMIN_PASSWORD) {
+          await delayFail();
           return new Response(JSON.stringify({ error: "Incorrect password." }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
@@ -507,7 +510,8 @@ export default {
     if (url.pathname === "/api/admin/save-note" && request.method === "POST") {
       try {
         const body = await request.json();
-        if (!env.BREN_NOTE_PASSWORD || body.notePassword !== env.BREN_NOTE_PASSWORD) {
+          if (!env.BREN_NOTE_PASSWORD || body.notePassword !== env.BREN_NOTE_PASSWORD) {
+          await delayFail();
           return new Response(JSON.stringify({ error: "Wrong password!" }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
