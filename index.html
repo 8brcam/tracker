@@ -3337,20 +3337,22 @@
             list.innerHTML = `<p style="font-size:0.84rem; color:#7a666d; text-align:center; padding:12px; background:#fff; border-radius:12px; border:1px dashed #e5c5ce;">No approved reviews yet.</p>`;
             return;
         }
-        list.innerHTML = editorReviews.map((rev, idx) => {
+            list.innerHTML = editorReviews.map((rev, idx) => {
             const isExpanded = expandedReviewIndices.has(idx);
             const starCount = Math.min(5, Math.max(1, Number(rev.stars || 5)));
+            const safeName = escapeHtml(rev.name || 'Customer');
+            const safeComment = escapeHtml(rev.comment || '');
             return `
             <div class="ed-item-box" style="padding:12px;">
                 <div onclick="toggleReviewCard(${idx})" style="display:flex; align-items:center; gap:10px; justify-content:space-between; cursor:pointer;">
                     <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
-                        ${rev.photo ? `<img src="${rev.photo}" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#fff0f5; border:1px solid #f8dce4; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;">💬</div>`}
+                        ${rev.photo ? `<img src="${escapeHtml(rev.photo)}" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#fff0f5; border:1px solid #f8dce4; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;"></div>`}
                             <div style="min-width:0; flex:1;">
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                                <strong id="edRevTitle-${idx}" style="color:#3a2e32; font-size:0.92rem;">${rev.name || 'Customer'}</strong>
+                                <strong id="edRevTitle-${idx}" style="color:#3a2e32; font-size:0.92rem;">${safeName}</strong>
                                 <span id="edRevStars-${idx}" style="color:#f59e0b; font-size:0.82rem; letter-spacing:1px;">${'&#9733;'.repeat(starCount)}</span>
                             </div>
-                            <div id="edRevPreview-${idx}" style="font-size:0.8rem; color:#7a666d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">"${rev.comment || ''}"</div>
+                            <div id="edRevPreview-${idx}" style="font-size:0.8rem; color:#7a666d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">"${safeComment}"</div>
                         </div>
                     </div>
                     <button type="button" style="background:#fff0f5; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:0.75rem; font-weight:bold; flex-shrink:0;">${isExpanded ? '&#9650;' : '&#9660;'}</button>
@@ -3364,7 +3366,7 @@
                     <div class="ed-row-2" style="margin-bottom:8px;">
                         <div>
                             <label class="ed-label">Customer Name</label>
-                            <input class="ed-input" type="text" value="${(rev.name || '').replace(/"/g, '&quot;')}" oninput="editorReviews[${idx}].name = this.value; markEditorDirty(); const t = document.getElementById('edRevTitle-${idx}'); if(t) t.textContent = this.value || 'Customer';">
+                            <input class="ed-input" type="text" value="${safeName}" oninput="editorReviews[${idx}].name = this.value; markEditorDirty(); const t = document.getElementById('edRevTitle-${idx}'); if(t) t.textContent = this.value || 'Customer';">
                         </div>
                         <div>
                             <label class="ed-label">Stars (1–5)</label>
@@ -3374,8 +3376,8 @@
                         </div>
                     </div>
                     <label class="ed-label">Customer Comment</label>
-                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value; markEditorDirty(); const p = document.getElementById('edRevPreview-${idx}'); if(p) p.textContent = '&quot;' + this.value + '&quot;';">${rev.comment || ''}</textarea>
-                    ${rev.photo ? `<div style="margin-top:8px; display:flex; align-items:center; gap:10px;"><img src="${rev.photo}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;"><button type="button" onclick="editorReviews[${idx}].photo = ''; markEditorDirty(); renderReviewsEditor();" style="background:none; border:none; color:#c04055; font-size:0.78rem; text-decoration:underline; cursor:pointer;">Remove Photo</button></div>` : ''}
+                    <textarea class="ed-textarea" style="min-height:65px;" oninput="editorReviews[${idx}].comment = this.value; markEditorDirty(); const p = document.getElementById('edRevPreview-${idx}'); if(p) p.textContent = '&quot;' + this.value + '&quot;';">${safeComment}</textarea>
+                    ${rev.photo ? `<div style="margin-top:8px; display:flex; align-items:center; gap:10px;"><img src="${escapeHtml(rev.photo)}" style="width:60px; height:60px; object-fit:cover; border-radius:8px; border:1px solid #f8dce4;"><button type="button" onclick="editorReviews[${idx}].photo = ''; markEditorDirty(); renderReviewsEditor();" style="background:none; border:none; color:#c04055; font-size:0.78rem; text-decoration:underline; cursor:pointer;">Remove Photo</button></div>` : ''}
                 </div>` : ''}
             </div>`;
         }).join('');
