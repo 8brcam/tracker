@@ -1264,6 +1264,12 @@
                         </div>
                         <input class="ed-input" type="text" id="edVacationMsgInput" placeholder="Vacation message shown to shoppers..." oninput="updateEditorVacationMsg(this.value)">
                     </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
+                        <label class="ed-label" style="margin-top:0;"> Packing Slip Thank-You Note</label>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:6px;">Appears at the bottom of printed packing slips when you click "Print Slip" on an order.</p>
+                        <textarea class="ed-textarea" id="edPackingNoteInput" placeholder="Thank you for your order! Follow @Northcountrycashqueen..." oninput="updateEditorPackingNote(this.value)"></textarea>
+                    </div>
                 </div>
             </details>
 
@@ -3063,6 +3069,7 @@
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
                             ${order.packed ? '↩ Undo Packed' : '✓ Packed'}
                         </button>
+                        <button type="button" onclick="printPackingSlip(${idx})" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;">Print Slip</button>
                         ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
                         <button type="button" onclick="deleteOrder(${idx})" style="background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
                     </div>
@@ -3123,15 +3130,163 @@
         );
     }
 
+        function printPackingSlip(idx) {
+        const order = editorRecentOrders[idx];
+        if (!order) return;
+
+        const dateStr = order.date
+            ? new Date(order.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+            : '';
+        const orderRef = order.id ? '#' + String(order.id).slice(-8).toUpperCase() : '';
+        const itemsList = Array.isArray(order.items) ? order.items : [];
+        const customNote = (editorSettings.packingSlipNote || shopSettings.packingSlipNote || 'Thank you for supporting North Country Cash Queen!').trim();
+
+        const slipWin = window.open('', '_blank', 'width=440,height=640');
+        if (!slipWin) {
+            showBoutiqueNotice("Pop-Up Blocked", "Please allow pop-ups in your browser to print packing slips.");
+            return;
+        }
+
+        const itemsHtml = itemsList.map(line => `
+            <div class="item-row">
+                <span class="checkbox"></span>
+                <span>${escapeHtml(line)}</span>
+            </div>
+        `).join('');
+
+        slipWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Packing Slip ${orderRef}</title>
+                <style>
+                    * { box-sizing: border-box; margin: 0; padding: 0; }
+                    body {
+                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                        color: #111;
+                        padding: 18px;
+                        max-width: 400px;
+                        margin: 0 auto;
+                        font-size: 13px;
+                        line-height: 1.45;
+                    }
+                    .header {
+                        text-align: center;
+                        border-bottom: 2px solid #111;
+                        padding-bottom: 10px;
+                        margin-bottom: 12px;
+                    }
+                    .brand { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+                    .sub { font-size: 11px; color: #444; margin-top: 2px; }
+                    .meta {
+                        display: flex;
+                        justify-content: space-between;
+                        font-size: 11.5px;
+                        margin-bottom: 12px;
+                        padding-bottom: 8px;
+                        border-bottom: 1px dashed #999;
+                    }
+                    .section-label {
+                        font-size: 10.5px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        letter-spacing: 0.6px;
+                        color: #444;
+                        margin-bottom: 4px;
+                    }
+                    .ship-box {
+                        border: 1px solid #111;
+                        border-radius: 6px;
+                        padding: 8px 10px;
+                        margin-bottom: 14px;
+                        white-space: pre-line;
+                        font-size: 13px;
+                    }
+                    .items-box { margin-bottom: 14px; }
+                    .item-row {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 6px 0;
+                        border-bottom: 1px solid #e5e5e5;
+                        font-weight: 600;
+                    }
+                    .checkbox {
+                        display: inline-block;
+                        width: 14px;
+                        height: 14px;
+                        border: 1.5px solid #111;
+                        border-radius: 3px;
+                        flex-shrink: 0;
+                    }
+                    .total-row {
+                        display: flex;
+                        justify-content: space-between;
+                        font-size: 14px;
+                        font-weight: 800;
+                        padding: 8px 0;
+                        border-top: 2px solid #111;
+                        margin-bottom: 14px;
+                    }
+                    .note-box {
+                        background: #f7f7f7;
+                        border: 1px dashed #888;
+                        border-radius: 6px;
+                        padding: 10px;
+                        text-align: center;
+                        font-size: 12px;
+                        white-space: pre-line;
+                    }
+                    @media print {
+                        body { padding: 6px; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <div class="brand">North Country Cash Queen</div>
+                    <div class="sub">Handmade Savings Challenges &amp; Budgeting Goodies</div>
+                </div>
+                <div class="meta">
+                    <span><strong>Order:</strong> ${escapeHtml(orderRef)}</span>
+                    <span><strong>Date:</strong> ${escapeHtml(dateStr)}</span>
+                </div>
+                <div class="section-label">Ship To</div>
+                <div class="ship-box"><strong>${escapeHtml(order.customerName || 'Customer')}</strong>${order.shippingAddress ? '\n' + escapeHtml(order.shippingAddress) : ''}</div>
+                <div class="section-label">Items to Pack</div>
+                <div class="items-box">${itemsHtml}</div>
+                <div class="total-row">
+                    <span>Total Paid</span>
+                    <span>$${Number(order.total || 0).toFixed(2)}</span>
+                </div>
+                ${customNote ? `<div class="note-box">${escapeHtml(customNote)}</div>` : ''}
+                <script>
+                    window.onload = function() {
+                        setTimeout(function() { window.print(); }, 250);
+                    };
+                <\/script>
+            </body>
+            </html>
+        `);
+        slipWin.document.close();
+    }
+
+    function updateEditorPackingNote(val) {
+        editorSettings.packingSlipNote = val;
+        markEditorDirty();
+    }
+
     function renderShopSettingsEditor() {
         const freeIn = document.getElementById('edFreeShipInput');
         const flatIn = document.getElementById('edFlatShipInput');
         const vacTog = document.getElementById('edVacationToggle');
         const vacMsg = document.getElementById('edVacationMsgInput');
+        const packNote = document.getElementById('edPackingNoteInput');
         if (freeIn) freeIn.value = editorSettings.freeShippingThreshold ?? 50;
         if (flatIn) flatIn.value = editorSettings.flatShippingRate ?? 6;
         if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
         if (vacMsg) vacMsg.value = editorSettings.vacationMessage || '';
+        if (packNote) packNote.value = editorSettings.packingSlipNote || '';
         renderAnnouncementsEditor();
     }
 
