@@ -1309,11 +1309,12 @@
         storeProducts.forEach(p => { productDetails[p.id] = p; });
         let basket = [];
 
-        function renderCategoryBar() {
+            function renderCategoryBar() {
             const bar = document.getElementById('categoryFilterBar');
             if (!bar) return;
 
             const activeCats = storeCategories.filter(cat =>
+                cat.trim().toUpperCase() !== 'HIDE' &&
                 storeProducts.some(p => (p.category || '').trim() === cat)
             );
 
@@ -1340,15 +1341,19 @@
             renderCategoryBar();
             renderStore();
         }
-        function renderStore() {
+         function renderStore() {
             const grid = document.getElementById('productGrid');
             if (!grid) return;
 
             renderCategoryBar();
 
+            const publicProducts = storeProducts.filter(
+                p => (p.category || '').trim().toUpperCase() !== 'HIDE'
+            );
+
             const visibleProducts = activeCategory === 'All'
-                ? storeProducts
-                : storeProducts.filter(p => (p.category || '').trim() === activeCategory);
+                ? publicProducts
+                : publicProducts.filter(p => (p.category || '').trim() === activeCategory);
 
             grid.innerHTML = visibleProducts.map(item => {
                 const stock = item.stock !== undefined ? Number(item.stock) : 99;
@@ -1432,9 +1437,9 @@
                 return "";
             }
         }
-        function openModal(id) {
+         function openModal(id) {
             const item = productDetails[id];
-            if (!item) return;
+            if (!item || (item.category || '').trim().toUpperCase() === 'HIDE') return;
 
             const stock = item.stock !== undefined ? Number(item.stock) : 99;
             const isOut = stock <= 0;
@@ -1500,9 +1505,9 @@
             document.getElementById('productModal').style.display = 'none';
         }
 
-        function addToBasket(id) {
+         function addToBasket(id) {
             const item = productDetails[id];
-            if (!item) return;
+            if (!item || (item.category || '').trim().toUpperCase() === 'HIDE') return;
 
             const maxStock = item.stock !== undefined ? Number(item.stock) : 99;
             if (maxStock <= 0) return alert("Sorry, this item is sold out!");
@@ -1836,11 +1841,11 @@
             `).join('');
         }
 
-        function addNewCategory() {
+         function addNewCategory() {
             const input = document.getElementById('newCategoryInput');
             const name = (input.value || '').trim();
             if (!name) return;
-            if (editorCategories.some(c => c.toLowerCase() === name.toLowerCase())) {
+            if (name.toUpperCase() === 'HIDE' || editorCategories.some(c => c.toLowerCase() === name.toLowerCase())) {
                 alert("That category already exists!");
                 return;
             }
@@ -1999,7 +2004,11 @@
             const currentFilter = filterSelect ? filterSelect.value : '';
             if (filterSelect) {
                 filterSelect.innerHTML = `<option value="">All Categories</option>` +
-                    editorCategories.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${currentFilter === cat ? 'selected' : ''}>${cat}</option>`).join('');
+                    `<option value="HIDE" ${currentFilter === 'HIDE' ? 'selected' : ''}>HIDE (Hidden from Store)</option>` +
+                    editorCategories
+                        .filter(cat => cat.trim().toUpperCase() !== 'HIDE')
+                        .map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${currentFilter === cat ? 'selected' : ''}>${cat}</option>`)
+                        .join('');
             }
 
             const searchTerm = (document.getElementById('editorSearchInput')?.value || '').toLowerCase().trim();
@@ -2029,7 +2038,9 @@
                                 </div>
                                 <div style="font-size:0.8rem; color:#7a666d; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
                                     <span id="edCardPrice-${idx}" style="color:#d85a82; font-weight:700;">$${Number(item.price || 0).toFixed(2)}</span>
-                                    ${item.category ? `<span style="background:#fff0f5; color:#b76e79; padding:1px 7px; border-radius:10px; font-size:0.72rem; border:1px solid #f8dce4;">${item.category}</span>` : ''}
+                                    ${(item.category || '').trim().toUpperCase() === 'HIDE'
+                                        ? `<span style="background:#f3f4f6; color:#4b5563; padding:1px 7px; border-radius:10px; font-size:0.72rem; font-weight:600; border:1px solid #d1d5db;">Hidden</span>`
+                                        : (item.category ? `<span style="background:#fff0f5; color:#b76e79; padding:1px 7px; border-radius:10px; font-size:0.72rem; border:1px solid #f8dce4;">${item.category}</span>` : '')}
                                     ${stockVal === 0 ? `<span style="background:#fee2e2; color:#b91c1c; padding:1px 7px; border-radius:10px; font-size:0.72rem; font-weight:600;">Sold Out</span>` : ''}
                                 </div>
                             </div>
@@ -2073,10 +2084,14 @@
                             </div>
                         </div>
 
-                        <label class="ed-label">Category</label>
+                         <label class="ed-label">Category</label>
                         <select class="ed-input" onchange="editorItems[${idx}].category = this.value; renderEditor();">
                             <option value="">-- Uncategorized (Shows in "All") --</option>
-                            ${editorCategories.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+                            <option value="HIDE" ${(item.category || '').trim().toUpperCase() === 'HIDE' ? 'selected' : ''}>HIDE (Hidden from Home Page)</option>
+                            ${editorCategories
+                                .filter(cat => cat.trim().toUpperCase() !== 'HIDE')
+                                .map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`)
+                                .join('')}
                         </select>
                         <label class="ed-label">Product Photos (Up to 3 — Photo 1 shows on main grid)</label>
                         <div class="ed-row-3" style="margin-top:6px;">
