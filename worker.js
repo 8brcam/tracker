@@ -89,7 +89,7 @@ async function deductStockOnce(env, session) {
     total: totalPaid,
     packed: false,
   });
-  storeData.recentOrders = storeData.recentOrders.slice(0, 100);
+  storeData.recentOrders = storeData.recentOrders.slice(0, 1000);
 
   storeData.processedOrders.unshift(session.id);
   storeData.processedOrders = storeData.processedOrders.slice(0, 200);
@@ -454,7 +454,8 @@ export default {
         const incomingOrderMap = new Map(incomingOrders.map(o => [o.id, o]));
         const existingOrders = Array.isArray(existingData.recentOrders) ? existingData.recentOrders : [];
         const brandNewOrders = existingOrders.filter(o => !incomingOrderMap.has(o.id));
-        const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 100);
+        const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 1000);
+
 
         const toSave = {
           products: cleanProducts,
