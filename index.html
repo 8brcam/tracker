@@ -1174,7 +1174,7 @@
                 </div>
             </details>
 
-            <details class="ed-drawer" id="salesAnalyticsDrawer">
+             <details class="ed-drawer" id="salesAnalyticsDrawer">
                 <summary class="ed-drawer-summary">
                     <span>📊 Sales &amp; Revenue Breakdown</span>
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
@@ -1203,7 +1203,22 @@
                         </div>
                     </div>
 
-                    <div id="analyticsTopSeller" style="font-size:0.8rem; color:#7a666d; text-align:center; background:#fdf6f8; padding:8px 10px; border-radius:10px; border:1px dashed #e5c5ce;">
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsAvgOrder" style="font-size:1.15rem; color:#3a2e32;">$0.00</div>
+                            <div class="ed-stat-label">Avg. Order</div>
+                        </div>
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsUnitsSold" style="font-size:1.15rem; color:#3a2e32;">0</div>
+                            <div class="ed-stat-label">Items Sold</div>
+                        </div>
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsRepeatBuyers" style="font-size:1.15rem; color:#b76e79;">0</div>
+                            <div class="ed-stat-label">Repeat Buyers</div>
+                        </div>
+                    </div>
+
+                    <div id="analyticsTopSeller" style="font-size:0.82rem; color:#7a666d; background:#fdf6f8; padding:10px 12px; border-radius:10px; border:1px dashed #e5c5ce; line-height:1.6;">
                         No sales in this time period yet.
                     </div>
                 </div>
@@ -2931,7 +2946,7 @@
         if (outEl) outEl.textContent = outCount;
         if (packEl) packEl.textContent = unpackCount;
     }
-    let currentAnalyticsDays = 7;
+        let currentAnalyticsDays = 7;
 
     function renderSalesStats(days, clickedBtn) {
         currentAnalyticsDays = days;
@@ -2951,7 +2966,9 @@
 
         let gross = 0;
         let stripeFees = 0;
+        let totalUnits = 0;
         const itemCounts = {};
+        const emailCounts = {};
 
         filtered.forEach(order => {
             const total = Number(order.total || 0);
@@ -2959,34 +2976,52 @@
             if (total > 0) {
                 stripeFees += (total * 0.029) + 0.30;
             }
+            const email = (order.customerEmail || '').trim().toLowerCase();
+            if (email) {
+                emailCounts[email] = (emailCounts[email] || 0) + 1;
+            }
             if (Array.isArray(order.items)) {
                 order.items.forEach(line => {
                     const match = String(line).match(/^(\d+)x\s+(.+)$/);
                     const qty = match ? Number(match[1]) : 1;
                     const name = match ? match[2].trim() : String(line).trim();
+                    totalUnits += qty;
                     itemCounts[name] = (itemCounts[name] || 0) + qty;
                 });
             }
         });
 
         const netAfterFees = Math.max(0, gross - stripeFees);
+        const avgOrder = filtered.length > 0 ? (gross / filtered.length) : 0;
+        const repeatBuyers = Object.values(emailCounts).filter(c => c > 1).length;
 
         const countEl = document.getElementById('analyticsOrdersCount');
         const grossEl = document.getElementById('analyticsGrossTotal');
         const profitEl = document.getElementById('analyticsEstProfit');
+        const avgEl = document.getElementById('analyticsAvgOrder');
+        const unitsEl = document.getElementById('analyticsUnitsSold');
+        const repeatEl = document.getElementById('analyticsRepeatBuyers');
         const topEl = document.getElementById('analyticsTopSeller');
 
         if (countEl) countEl.textContent = filtered.length;
         if (grossEl) grossEl.textContent = '$' + gross.toFixed(2);
         if (profitEl) profitEl.textContent = '$' + netAfterFees.toFixed(2);
+        if (avgEl) avgEl.textContent = '$' + avgOrder.toFixed(2);
+        if (unitsEl) unitsEl.textContent = totalUnits;
+        if (repeatEl) repeatEl.textContent = repeatBuyers;
 
         if (topEl) {
-            const entries = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
-            if (entries.length === 0) {
+            const topThree = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+            if (topThree.length === 0) {
+                topEl.style.textAlign = 'center';
                 topEl.innerHTML = 'No sales in this time period yet.';
             } else {
-                const [topName, topQty] = entries[0];
-                topEl.innerHTML = `🏆 Best Seller: <strong style="color:#3a2e32;">${escapeHtml(topName)}</strong> (${topQty} sold)`;
+                const medals = ['🥇', '🥈', '🥉'];
+                topEl.style.textAlign = 'left';
+                topEl.innerHTML = `<div style="font-weight:700; color:#b76e79; margin-bottom:4px; text-align:center;">🏆 Top Best Sellers</div>` +
+                    topThree.map(([name, qty], i) =>
+                        `<div style="display:flex; justify-content:space-between; gap:8px;"><span>${medals[i]} <strong style="color:#3a2e32;">${escapeHtml(name)}</strong></span><span style="color:#d85a82; font-weight:600; white-space:nowrap;">${qty} sold</span></div>`
+                    ).join('');
             }
         }
     }
