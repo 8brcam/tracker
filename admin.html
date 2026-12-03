@@ -2252,9 +2252,9 @@
         }
 
         function logoutAdmin() {
-            sessionStorage.removeItem("nccq_admin_pwd");
-            document.getElementById('secretEditorOverlay').style.display = 'none';
-        }
+    sessionStorage.removeItem("nccq_admin_pwd");
+    window.location.href = '/';
+}
 
         function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
@@ -2265,10 +2265,7 @@
             }
         }
 
-        renderStore();
-        renderReviews();
-        loadLiveStore();
-        window.addEventListener('hashchange', checkUrlHash);
+        openSecretEditor();
     </script>
     <script>
     document.addEventListener("DOMContentLoaded", function() {
