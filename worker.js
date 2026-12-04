@@ -209,6 +209,18 @@ function normalizeShopSettings(rawSettings) {
     printFooterNote: typeof s.printFooterNote === "string" ? s.printFooterNote.trim().slice(0, 220) : "Thank you so much for supporting my small business!",
     printHidePrices: Boolean(s.printHidePrices),
     printAutoPack: Boolean(s.printAutoPack),
+    siteTheme: typeof s.siteTheme === "string" ? s.siteTheme.trim().slice(0, 30) : "pink",
+    customColors: s.customColors && typeof s.customColors === "object"
+      ? {
+          bg: String(s.customColors.bg || "#fdf6f8").slice(0, 20),
+          card: String(s.customColors.card || "#ffffff").slice(0, 20),
+          primary: String(s.customColors.primary || "#d85a82").slice(0, 20),
+          soft: String(s.customColors.soft || "#f8dce4").slice(0, 20),
+          accent: String(s.customColors.accent || "#b76e79").slice(0, 20),
+          text: String(s.customColors.text || "#3a2e32").slice(0, 20),
+          muted: String(s.customColors.muted || "#7a666d").slice(0, 20),
+        }
+      : null,
     gamesSectionEnabled: s.gamesSectionEnabled !== false,
     miniGames: Array.isArray(s.miniGames) && s.miniGames.length > 0
       ? s.miniGames
