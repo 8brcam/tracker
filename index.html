@@ -860,7 +860,7 @@
 </head>
 <body>
     <div id="topAnnouncementBar" class="top-announcement-bar">
-        <svg xmlns="http://w3.org" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
+        <svg xmlns="xmlns="http://www.w3.org/2000/svg"" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
             <rect width="7410" height="3900" fill="#b22234"/>
             <path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/>
             <rect width="2964" height="2100" fill="#3c3b6e"/>
@@ -1575,7 +1575,8 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://youtube.com/embed/" + videoId : "";
+                return videoId ? "https://www.youtube.com/embed/" + videoId : "";
+
             } catch (e) {
                 return "";
             }
@@ -2446,8 +2447,8 @@
             }
         }
 
-        function logoutAdmin() {
-            sessionStorage.removeItem("nccq_admin_pwd");
+            async function logoutAdmin() {
+            await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
             document.getElementById('secretEditorOverlay').style.display = 'none';
         }
 
@@ -2762,13 +2763,16 @@
         document.getElementById('adminLoginError').style.display = 'none';
     };
 
+        sessionStorage.removeItem("nccq_admin_pwd");
+
     window.openSecretEditor = async function() {
-        const savedPwd = sessionStorage.getItem("nccq_admin_pwd");
-        if (savedPwd) { await fetchAndOpenEditor(savedPwd, false); return; }
-        document.getElementById('adminLoginError').style.display = 'none';
-        document.getElementById('adminPwdInput').value = '';
-        document.getElementById('adminLoginModal').style.display = 'flex';
-        setTimeout(() => document.getElementById('adminPwdInput').focus(), 100);
+        const unlocked = await fetchAndOpenEditor("", false);
+        if (!unlocked) {
+            document.getElementById('adminLoginError').style.display = 'none';
+            document.getElementById('adminPwdInput').value = '';
+            document.getElementById('adminLoginModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('adminPwdInput').focus(), 100);
+        }
     };
 
     window.submitAdminLogin = async function(e) {
@@ -2780,22 +2784,22 @@
     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
         const btn = document.getElementById('adminLoginBtn');
         const errBox = document.getElementById('adminLoginError');
-        if (btn) { btn.innerText = "Unlocking..."; btn.disabled = true; }
+        if (btn && isFreshLogin) { btn.innerText = "Unlocking..."; btn.disabled = true; }
         try {
             const res = await fetch("/api/admin/load", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ password: pwd })
+                body: JSON.stringify(pwd ? { password: pwd } : {})
             });
             if (res.status === 401) {
-                sessionStorage.removeItem("nccq_admin_pwd");
-                if (errBox) { errBox.innerText = "❌ Oops, wrong password! Try again 💕"; errBox.style.display = 'block'; }
-                document.getElementById('adminLoginModal').style.display = 'flex';
-                return;
+                if (isFreshLogin && errBox) {
+                    errBox.innerText = " Oops, wrong password! Try again ";
+                    errBox.style.display = 'block';
+                }
+                return false;
             }
-              const data = await res.json();
+            const data = await res.json();
             ensureEditorMounted();
-            sessionStorage.setItem("nccq_admin_pwd", pwd);
             editorItems = JSON.parse(JSON.stringify(data.products || []));
             editorReviews = JSON.parse(JSON.stringify(data.approvedReviews || []));
             pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
@@ -2977,7 +2981,7 @@
         const freeThresh = Number(shopSettings.freeShippingThreshold ?? 50);
         const flatRate = Number(shopSettings.flatShippingRate ?? 6);
 
-        const flagSvg = `<svg xmlns="http://w3.org" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true"><rect width="7410" height="3900" fill="#b22234"/><path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3c3b6e"/><g fill="#fff"><g id="s18"><g id="s9"><g id="s5"><g id="s4"><path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/><use href="#s" y="420"/><use href="#s" y="840"/><use href="#s" y="1260"/></g><use href="#s" y="1680"/></g><use href="#s4" x="247" y="210"/></g><use href="#s9" x="494"/></g><use href="#s18" x="988"/><use href="#s9" x="1976"/><use href="#s5" x="2470"/></g></svg>`;
+        const flagSvg = `<svg xmlns="xmlns="http://www.w3.org/2000/svg"" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true"><rect width="7410" height="3900" fill="#b22234"/><path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3c3b6e"/><g fill="#fff"><g id="s18"><g id="s9"><g id="s5"><g id="s4"><path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/><use href="#s" y="420"/><use href="#s" y="840"/><use href="#s" y="1260"/></g><use href="#s" y="1680"/></g><use href="#s4" x="247" y="210"/></g><use href="#s9" x="494"/></g><use href="#s18" x="988"/><use href="#s9" x="1976"/><use href="#s5" x="2470"/></g></svg>`;
 
         const shippingHtml = freeThresh === 0
             ? `${flagSvg} USA shipping only • ✨ <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!`
@@ -3606,9 +3610,8 @@
                     recentOrders: editorRecentOrders
                 })
             });
-            const data = await res.json();
+             const data = await res.json();
             if (res.ok && data.success) {
-                sessionStorage.setItem("nccq_admin_pwd", pwd);
                 clearEditorDirty();
                 closePublishConfirm();
                 document.getElementById('secretEditorOverlay').style.display = 'none';
