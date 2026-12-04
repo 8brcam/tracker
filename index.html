@@ -1040,7 +1040,7 @@
                         <button type="button" class="game-tab ${idx === 0 ? 'active' : ''}"
                             onclick="loadGame('${g.file.replace(/'/g, "\\'")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this)">
                             ${escapeHtml(g.label)}
-                            ${g.badge ? `<span style="background:#ffe4ec; color:#ad1457; font-size:0.66rem; padding:1px 6px; border-radius:99px; margin-left:4px; border:1px solid #f48fb1;">${escapeHtml(g.badge)}</span>` : ''}
+                            ${g.badge ? `<span style="font-size:1.1rem; margin-left:4px; vertical-align:middle;">${escapeHtml(g.badge)}</span>` : ''}
                         </button>
                     `).join('');
                 }
@@ -3260,7 +3260,16 @@
                     </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
-                    <input class="ed-input" type="text" value="${escapeHtml(game.badge || '')}" placeholder="Badge (e.g. 🎄 Xmas)" oninput="updateMiniGameBadge(${idx}, this.value)" style="width:125px; padding:4px 8px; font-size:0.78rem; margin:0;">
+                        <select class="ed-input" onchange="updateMiniGameBadge(${idx}, this.value)" style="width:135px; padding:4px 8px; font-size:0.78rem; margin:0; cursor:pointer;">
+                        ${[
+                            '', '✨ New', '🔥 Hot', '👑 Popular', '⭐ Fan Fav', '💎 VIP', '🎁 Bonus', '🏆 Challenge',
+                            '🎄 Xmas', '🎅 Santa', '❄️ Winter', '🎆 New Year', '💘 Valentine', '🍀 St. Paddy\'s',
+                            '🐰 Easter', '🌸 Spring', '☀️ Summer', '🍂 Fall', '🎃 Halloween', '🦃 Thanksgiving',
+                            '⏳ Limited', '🎉 Special', '🛍️ Shop Drop', '🎂 Birthday', '💖 Exclusive'
+                        ].map(b =>
+                            `<option value="${b}" ${(game.badge || '') === b ? 'selected' : ''}>${b || 'No Badge'}</option>`
+                        ).join('')}
+                    </select>
                     ${!game.builtIn ? `<button type="button" onclick="deleteMiniGame(${idx})" style="background:none; border:none; color:#c04055; font-weight:bold; font-size:1rem; cursor:pointer;" title="Remove Game">&times;</button>` : ''}
                 </div>
             </div>
@@ -4062,9 +4071,35 @@ async function submitAddNewGameDev(e) {
             </div>
 
             <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-                <div>
+            <div>
                     <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Badge (Optional)</label>
-                    <input type="text" id="devGameBadgeInput" placeholder="🎄 Holiday" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
+                    <select id="devGameBadgeInput" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
+                        <option value="">No Badge</option>
+                        <option value="✨ New">✨ New</option>
+                        <option value="🔥 Hot">🔥 Hot</option>
+                        <option value="👑 Popular">👑 Popular</option>
+                        <option value="⭐ Fan Fav">⭐ Fan Fav</option>
+                        <option value="💎 VIP">💎 VIP</option>
+                        <option value="🎁 Bonus">🎁 Bonus</option>
+                        <option value="🏆 Challenge">🏆 Challenge</option>
+                        <option value="⏳ Limited">⏳ Limited</option>
+                        <option value="🎉 Special">🎉 Special</option>
+                        <option value="🛍️ Shop Drop">🛍️ Shop Drop</option>
+                        <option value="🎂 Birthday">🎂 Birthday</option>
+                        <option value="💖 Exclusive">💖 Exclusive</option>
+                        <option value="🎄 Xmas">🎄 Xmas</option>
+                        <option value="🎅 Santa">🎅 Santa</option>
+                        <option value="❄️ Winter">❄️ Winter</option>
+                        <option value="🎆 New Year">🎆 New Year</option>
+                        <option value="💘 Valentine">💘 Valentine</option>
+                        <option value="🍀 St. Paddy's">🍀 St. Paddy's</option>
+                        <option value="🐰 Easter">🐰 Easter</option>
+                        <option value="🌸 Spring">🌸 Spring</option>
+                        <option value="☀️ Summer">☀️ Summer</option>
+                        <option value="🍂 Fall">🍂 Fall</option>
+                        <option value="🎃 Halloween">🎃 Halloween</option>
+                        <option value="🦃 Thanksgiving">🦃 Thanksgiving</option>
+                    </select>
                 </div>
                 <div>
                     <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Width (px)</label>
