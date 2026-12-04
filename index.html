@@ -963,7 +963,7 @@
                 <rect class="neon-runner" x="3.5" y="3.5" width="calc(100% - 7px)" height="calc(100% - 7px)" rx="16.5" ry="16.5" pathLength="100" />
             </svg>
             <div class="banner-inner">
-                <img src="northcountrycashqueenbanner.jpg" alt="North Country Cash Queen Banner">
+                <img id="mainHeaderBannerImg" src="northcountrycashqueenbanner.jpg" alt="North Country Cash Queen Banner">
             </div>
         </div>
         <div class="channel-intro">
@@ -1368,15 +1368,17 @@
                     </div>
 
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
-                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">🎨 Website Theme &amp; Colors</strong>
+                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Website Theme &amp; Colors</strong>
                         <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it across the whole site and all pop-ups immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
                         <div id="themePresetButtons" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                             <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')">🌸 Rose Gold Pink</button>
-                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')">🎄 Christmas</button>
+                            <button type="button" class="category-pill" data-theme="minimal" onclick="selectEditorTheme('minimal')">🤍 Clean Minimal</button>
+                            <button type="button" class="category-pill" data-theme="slate" onclick="selectEditorTheme('slate')">🌊 Midnight Slate</button>
+                            <button type="button" class="category-pill" data-theme="forest" onclick="selectEditorTheme('forest')">🌲 Forest &amp; Brass</button>
+                            <button type="button" class="category-pill" data-theme="obsidian" onclick="selectEditorTheme('obsidian')">🖤 Obsidian Gold</button>
+                            <button type="button" class="category-pill" data-theme="valentine" onclick="selectEditorTheme('valentine')">💘 Valentine's</button>
                             <button type="button" class="category-pill" data-theme="halloween" onclick="selectEditorTheme('halloween')">🎃 Halloween</button>
-                            <button type="button" class="category-pill" data-theme="lavender" onclick="selectEditorTheme('lavender')">💜 Lavender</button>
-                            <button type="button" class="category-pill" data-theme="sage" onclick="selectEditorTheme('sage')">🌿 Sage &amp; Gold</button>
-                            <button type="button" class="category-pill" data-theme="midnight" onclick="selectEditorTheme('midnight')">🌙 Midnight Luxe</button>
+                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')">🎄 Christmas</button>
                             <button type="button" class="category-pill" data-theme="custom" onclick="selectEditorTheme('custom')">🖌️ Custom</button>
                         </div>
                         <div id="customThemePickers" style="display:none; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--bg-color); padding:10px; border-radius:10px; border:1px dashed var(--rose-gold);">
@@ -1386,6 +1388,23 @@
                             <label style="font-size:0.75rem;">Borders <input type="color" id="custSoft" oninput="updateCustomColor('soft', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
                             <label style="font-size:0.75rem;">Accent <input type="color" id="custAccent" oninput="updateCustomColor('accent', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
                             <label style="font-size:0.75rem;">Main Text <input type="color" id="custText" oninput="updateCustomColor('text', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                        </div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <img id="edBannerPreview" src="northcountrycashqueenbanner.jpg" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
+                                <div>
+                                    <div style="font-size:0.8rem; font-weight:600;">Header Banner Image</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted);">Upload a seasonal or custom banner</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <label class="btn-pink" style="padding:5px 12px; font-size:0.76rem; cursor:pointer;">
+                                    Upload Banner
+                                    <input type="file" accept="image/*" style="display:none;" onchange="handleHeaderBannerUpload(event)">
+                                </label>
+                                <button type="button" onclick="resetHeaderBanner()" style="background:none; border:none; font-size:0.76rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Reset</button>
+                            </div>
                         </div>
                     </div>
 
@@ -3036,19 +3055,22 @@
         document.getElementById('secretEditorOverlay').style.display = 'none';
     }
 
-    function confirmDiscardEditorChanges() {
+        function confirmDiscardEditorChanges() {
         document.getElementById('unsavedChangesModal').style.display = 'none';
+        applySiteTheme(shopSettings);
         clearEditorDirty();
         document.getElementById('secretEditorOverlay').style.display = 'none';
     }
 
-        const SITE_THEMES = {
+            const SITE_THEMES = {
         pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
-        christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" },
+        minimal:   { bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
+        slate:     { bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
+        forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
+        obsidian:  { bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
+        valentine: { bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
         halloween: { bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
-        lavender:  { bg: "#f7f5fc", card: "#ffffff", primary: "#7c3aed", soft: "#ede9fe", accent: "#9333ea", text: "#2e1065", muted: "#6b7280" },
-        sage:      { bg: "#f5f8f5", card: "#ffffff", primary: "#4d7c5f", soft: "#dce8df", accent: "#b48a3e", text: "#24332a", muted: "#5c6e63" },
-        midnight:  { bg: "#0f172a", card: "#1e293b", primary: "#ec4899", soft: "#334155", accent: "#f59e0b", text: "#f8fafc", muted: "#94a3b8" }
+        christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
     };
 
     function applySiteTheme(settingsObj) {
@@ -3063,6 +3085,44 @@
         root.setProperty("--rose-gold", palette.accent);
         root.setProperty("--text-dark", palette.text);
         root.setProperty("--text-muted", palette.muted || palette.text);
+
+        const bannerImg = document.getElementById("mainHeaderBannerImg");
+        if (bannerImg) {
+            bannerImg.src = s.bannerUrl || "northcountrycashqueenbanner.jpg";
+        }
+    }
+
+    function handleHeaderBannerUpload(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                const maxW = 1400;
+                let w = img.width, h = img.height;
+                if (w > maxW) { h *= maxW / w; w = maxW; }
+                canvas.width = w; canvas.height = h;
+                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+                editorSettings.bannerUrl = dataUrl;
+                const prev = document.getElementById("edBannerPreview");
+                if (prev) prev.src = dataUrl;
+                applySiteTheme(editorSettings);
+                markEditorDirty();
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function resetHeaderBanner() {
+        editorSettings.bannerUrl = "northcountrycashqueenbanner.jpg";
+        const prev = document.getElementById("edBannerPreview");
+        if (prev) prev.src = "northcountrycashqueenbanner.jpg";
+        applySiteTheme(editorSettings);
+        markEditorDirty();
     }
 
     function selectEditorTheme(themeKey) {
@@ -3099,6 +3159,8 @@
             document.getElementById('custAccent').value = c.accent;
             document.getElementById('custText').value = c.text;
         }
+        const bannerPrev = document.getElementById('edBannerPreview');
+        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'northcountrycashqueenbanner.jpg';
     }
 
     function renderTopBannerAndVacation() {
