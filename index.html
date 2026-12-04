@@ -35,7 +35,7 @@
     </script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
     <style>
-        :root {
+                :root {
             --bg-color: #fdf6f8;
             --card-bg: #ffffff;
             --primary-pink: #d85a82;
@@ -43,6 +43,51 @@
             --rose-gold: #b76e79;
             --text-dark: #3a2e32;
             --text-muted: #7a666d;
+        }
+
+        /* Global Theme Overrides for Pop-ups, Drawers, Inputs & Modals */
+        .top-nav, .fun-strip, .review-card, .contact-card, .modal-box, .basket-drawer, .ed-item-box, .ed-stat-card, .ed-drawer, .ed-input, .ed-textarea {
+            background-color: var(--card-bg) !important;
+            color: var(--text-dark) !important;
+            border-color: var(--soft-pink) !important;
+        }
+        .ed-drawer-summary, .fun-card, .modal-img, #secretEditorOverlay > div {
+            background-color: var(--bg-color) !important;
+            color: var(--text-dark) !important;
+            border-color: var(--soft-pink) !important;
+        }
+        .banner-frame {
+            background: linear-gradient(135deg, var(--soft-pink), var(--rose-gold), var(--primary-pink)) !important;
+        }
+        .neon-glow-outer { stroke: var(--soft-pink) !important; }
+        .neon-runner { filter: drop-shadow(0 0 4px var(--rose-gold)) drop-shadow(0 0 8px var(--primary-pink)) !important; }
+        .top-announcement-bar {
+            background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold)) !important;
+            border-bottom-color: var(--soft-pink) !important;
+        }
+        #comments-modal > div, #gamesModal > div > div {
+            background: var(--card-bg) !important;
+            color: var(--text-dark) !important;
+            border-color: var(--soft-pink) !important;
+        }
+        #comments-modal > div > div:first-child, #gamesModal > div > div > div:first-child, #gameFrameWrap {
+            background: var(--bg-color) !important;
+            border-color: var(--soft-pink) !important;
+        }
+        #gamesModal h3, #comments-modal h3 { color: var(--primary-pink) !important; }
+        #gamesModal .game-tab {
+            background: var(--card-bg) !important;
+            color: var(--text-dark) !important;
+            border-color: var(--rose-gold) !important;
+            box-shadow: 0 3px 0 var(--soft-pink) !important;
+        }
+        #gamesModal .game-tab.active {
+            background: linear-gradient(180deg, var(--primary-pink) 0%, var(--rose-gold) 100%) !important;
+            color: #ffffff !important;
+            border-color: var(--primary-pink) !important;
+        }
+        #open-comments-btn, #fun button {
+            background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold)) !important;
         }
 
         * {
@@ -1322,10 +1367,32 @@
                         <div id="editorAnnouncementsList"></div>
                     </div>
 
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
+                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">🎨 Website Theme &amp; Colors</strong>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it across the whole site and all pop-ups immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
+                        <div id="themePresetButtons" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')">🌸 Rose Gold Pink</button>
+                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')">🎄 Christmas</button>
+                            <button type="button" class="category-pill" data-theme="halloween" onclick="selectEditorTheme('halloween')">🎃 Halloween</button>
+                            <button type="button" class="category-pill" data-theme="lavender" onclick="selectEditorTheme('lavender')">💜 Lavender</button>
+                            <button type="button" class="category-pill" data-theme="sage" onclick="selectEditorTheme('sage')">🌿 Sage &amp; Gold</button>
+                            <button type="button" class="category-pill" data-theme="midnight" onclick="selectEditorTheme('midnight')">🌙 Midnight Luxe</button>
+                            <button type="button" class="category-pill" data-theme="custom" onclick="selectEditorTheme('custom')">🖌️ Custom</button>
+                        </div>
+                        <div id="customThemePickers" style="display:none; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--bg-color); padding:10px; border-radius:10px; border:1px dashed var(--rose-gold);">
+                            <label style="font-size:0.75rem;">Page BG <input type="color" id="custBg" oninput="updateCustomColor('bg', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Card/Modal <input type="color" id="custCard" oninput="updateCustomColor('card', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Buttons <input type="color" id="custPrimary" oninput="updateCustomColor('primary', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Borders <input type="color" id="custSoft" oninput="updateCustomColor('soft', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Accent <input type="color" id="custAccent" oninput="updateCustomColor('accent', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Main Text <input type="color" id="custText" oninput="updateCustomColor('text', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                        </div>
+                    </div>
+
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px;">
                             <div>
-                                <strong style="font-size:0.9rem; color:#3a2e32;">🌴 Shop Vacation / Pause Checkout Mode</strong>
+                                <strong style="font-size:0.9rem; color:#3a2e32;"> Shop Vacation / Pause Checkout Mode</strong>
                                 <div style="font-size:0.78rem; color:#7a666d;">Displays a break banner and temporarily pauses Add to Basket &amp; Stripe Checkout.</div>
                             </div>
                             <label class="ed-toggle-switch">
@@ -2975,7 +3042,67 @@
         document.getElementById('secretEditorOverlay').style.display = 'none';
     }
 
+        const SITE_THEMES = {
+        pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
+        christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" },
+        halloween: { bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
+        lavender:  { bg: "#f7f5fc", card: "#ffffff", primary: "#7c3aed", soft: "#ede9fe", accent: "#9333ea", text: "#2e1065", muted: "#6b7280" },
+        sage:      { bg: "#f5f8f5", card: "#ffffff", primary: "#4d7c5f", soft: "#dce8df", accent: "#b48a3e", text: "#24332a", muted: "#5c6e63" },
+        midnight:  { bg: "#0f172a", card: "#1e293b", primary: "#ec4899", soft: "#334155", accent: "#f59e0b", text: "#f8fafc", muted: "#94a3b8" }
+    };
+
+    function applySiteTheme(settingsObj) {
+        const s = settingsObj || shopSettings || {};
+        const key = s.siteTheme || "pink";
+        const palette = (key === "custom" && s.customColors) ? s.customColors : (SITE_THEMES[key] || SITE_THEMES.pink);
+        const root = document.documentElement.style;
+        root.setProperty("--bg-color", palette.bg);
+        root.setProperty("--card-bg", palette.card);
+        root.setProperty("--primary-pink", palette.primary);
+        root.setProperty("--soft-pink", palette.soft);
+        root.setProperty("--rose-gold", palette.accent);
+        root.setProperty("--text-dark", palette.text);
+        root.setProperty("--text-muted", palette.muted || palette.text);
+    }
+
+    function selectEditorTheme(themeKey) {
+        editorSettings.siteTheme = themeKey;
+        if (themeKey === "custom" && !editorSettings.customColors) {
+            editorSettings.customColors = { ...SITE_THEMES.pink };
+        }
+        applySiteTheme(editorSettings);
+        renderThemeEditorControls();
+        markEditorDirty();
+    }
+
+    function updateCustomColor(prop, hex) {
+        if (!editorSettings.customColors) editorSettings.customColors = { ...SITE_THEMES.pink };
+        editorSettings.customColors[prop] = hex;
+        editorSettings.customColors.muted = editorSettings.customColors.text;
+        applySiteTheme(editorSettings);
+        markEditorDirty();
+    }
+
+    function renderThemeEditorControls() {
+        const current = editorSettings.siteTheme || "pink";
+        document.querySelectorAll('#themePresetButtons .category-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.theme === current);
+        });
+        const pickerWrap = document.getElementById('customThemePickers');
+        if (pickerWrap) {
+            pickerWrap.style.display = current === "custom" ? "grid" : "none";
+            const c = editorSettings.customColors || SITE_THEMES.pink;
+            document.getElementById('custBg').value = c.bg;
+            document.getElementById('custCard').value = c.card;
+            document.getElementById('custPrimary').value = c.primary;
+            document.getElementById('custSoft').value = c.soft;
+            document.getElementById('custAccent').value = c.accent;
+            document.getElementById('custText').value = c.text;
+        }
+    }
+
     function renderTopBannerAndVacation() {
+        applySiteTheme(shopSettings);
         const bar = document.getElementById('topAnnouncementBar');
         const vacBanner = document.getElementById('vacationNoticeBanner');
         const freeThresh = Number(shopSettings.freeShippingThreshold ?? 50);
@@ -3236,6 +3363,7 @@
         if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
         if (vacMsg) vacMsg.value = editorSettings.vacationMessage || '';
         if (gamesTog) gamesTog.checked = editorSettings.gamesSectionEnabled !== false;
+        renderThemeEditorControls();
         renderAnnouncementsEditor();
         renderMiniGamesEditor();
     }
