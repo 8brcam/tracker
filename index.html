@@ -1450,7 +1450,7 @@
         let activeCategory = "All";
         const productDetails = {};
         storeProducts.forEach(p => { productDetails[p.id] = p; });
-        let basket = [];
+        let basket = JSON.parse(localStorage.getItem('nccq_basket') || '[]');
 
             function renderCategoryBar() {
             const bar = document.getElementById('categoryFilterBar');
@@ -1688,6 +1688,7 @@
             updateBasketUI();
         }
         function updateBasketUI() {
+            localStorage.setItem('nccq_basket', JSON.stringify(basket));
             const totalItems = basket.reduce((sum, item) => sum + item.qty, 0);
             document.getElementById('basketCount').innerText = totalItems;
 
@@ -1791,7 +1792,9 @@
             }
         }
 
-        if (window.location.search.includes("success=true")) {
+            if (window.location.search.includes("success=true")) {
+            basket = [];
+            localStorage.removeItem('nccq_basket');
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
@@ -3147,8 +3150,9 @@
                             ${escapeHtml(order.customerName || 'Customer')} <span style="color:#d85a82; margin-left:6px;">$${Number(order.total || 0).toFixed(2)}</span>
                             <span style="font-size:0.75rem; font-weight:400; color:#7a666d; margin-left:6px;">${dateStr}</span>
                         </div>
-                        <div style="font-size:0.82rem; color:#3a2e32; font-weight:500; margin-top:3px;">🛍️ ${escapeHtml(itemsText)}</div>
-                        ${order.customerEmail ? `<div style="font-size:0.76rem; color:#7a666d; margin-top:2px;">✉️ ${escapeHtml(order.customerEmail)}</div>` : ''}
+                        <div style="font-size:0.82rem; color:#3a2e32; font-weight:500; margin-top:3px;"> ${escapeHtml(itemsText)}</div>
+                        ${order.orderNote ? `<div style="font-size:0.8rem; color:#880e4f; background:#fff0f5; border:1px solid #f8dce4; border-radius:6px; padding:4px 8px; margin-top:4px;"><strong>Note:</strong> ${escapeHtml(order.orderNote)}</div>` : ''}
+                        ${order.customerEmail ? `<div style="font-size:0.76rem; color:#7a666d; margin-top:2px;"> ${escapeHtml(order.customerEmail)}</div>` : ''}
                         ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;">📍 ${escapeHtml(order.shippingAddress)}</div>` : ''}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
@@ -3872,6 +3876,12 @@ function buildOrderSlipHtml(order, isCompact, p) {
                     </div>
                 `).join('')}
             </div>
+
+                        ${order.orderNote ? `
+                <div style="background:#f9f9f9; border:1px dashed #666; border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:11.5px;">
+                    <strong>Customer Note:</strong> ${escapeHtml(order.orderNote)}
+                </div>
+            ` : ''}
 
             ${!p.printHidePrices ? `
                 <div style="text-align:right; font-size:13px; font-weight:700; margin-bottom:8px;">
