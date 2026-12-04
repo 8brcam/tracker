@@ -81,6 +81,11 @@ async function deductStockOnce(env, session) {
       ? +(session.amount_total / 100).toFixed(2)
       : 0;
 
+  const noteField = Array.isArray(session.custom_fields)
+    ? session.custom_fields.find(f => f.key === "order_note")
+    : null;
+  const orderNote = noteField?.text?.value ? String(noteField.text.value).trim().slice(0, 300) : "";
+
   storeData.recentOrders.unshift({
     id: session.id,
     date: new Date().toISOString(),
@@ -89,6 +94,7 @@ async function deductStockOnce(env, session) {
     shippingAddress,
     items: itemSummaries,
     total: totalPaid,
+    orderNote,
     packed: false,
   });
   storeData.recentOrders = storeData.recentOrders.slice(0, 1000);
@@ -698,6 +704,11 @@ export default {
         params.append("success_url", url.origin + "/?success=true&session_id={CHECKOUT_SESSION_ID}");
         params.append("cancel_url", url.origin + "/");
         params.append("shipping_address_collection[allowed_countries][" + zeroIdx + "]", "US");
+        params.append("custom_fields[0][key]", "order_note");
+        params.append("custom_fields[0][label][type]", "custom");
+        params.append("custom_fields[0][label][custom]", "Order / Gift Note (Optional)");
+        params.append("custom_fields[0][type]", "text");
+        params.append("custom_fields[0][optional]", "true");
 
         let idx = 0;
         for (const { official, qty } of mergedMap.values()) {
