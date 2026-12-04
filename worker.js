@@ -1,10 +1,12 @@
 const delayFail = () => new Promise(r => setTimeout(r, 900));
 
-// Helper: Verify Stripe Webhook Signature (HMAC-SHA256)
+// Helper: Verify Stripe Webhook Signature (HMAC-SHA256 + 5-min Replay Protection)
 async function verifyStripeSignature(rawBody, sigHeader, secret) {
   if (!sigHeader || !secret) return false;
   const parts = Object.fromEntries(sigHeader.split(",").map(p => p.split("=")));
   if (!parts.t || !parts.v1) return false;
+
+  if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
 
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -17,6 +19,37 @@ async function verifyStripeSignature(rawBody, sigHeader, secret) {
   const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(`${parts.t}.${rawBody}`));
   const expected = Array.from(new Uint8Array(signed)).map(b => b.toString(16).padStart(2, "0")).join("");
   return expected === parts.v1;
+}
+
+// Helper: Create & Verify HttpOnly Admin Session Cookie (valid for 4 hours)
+async function signAdminSession(secret, expiresAt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(`nccq-admin:${expiresAt}`));
+  const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
+  return `${expiresAt}.${hex}`;
+}
+
+async function isAdminAuthorized(request, env, bodyPassword) {
+  if (!env.ADMIN_PASSWORD) return false;
+  if (bodyPassword && bodyPassword === env.ADMIN_PASSWORD) return true;
+
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)nccq_session=([^;]+)/);
+  if (!match) return false;
+
+  const [expStr, sig] = match[1].split(".");
+  const exp = Number(expStr);
+  if (!exp || Date.now() > exp || !sig) return false;
+
+  const expected = await signAdminSession(env.ADMIN_PASSWORD, exp);
+  return `${expStr}.${sig}` === expected;
 }
 
 // Helper: Deduct Stock & Record Order Summary Once Per Paid Session
@@ -418,12 +451,14 @@ export default {
         });
       }
     }
-    // 3. ADMIN LOAD (POST /api/admin/load)
+        // 3. ADMIN LOAD (POST /api/admin/load)
     if (url.pathname === "/api/admin/load" && request.method === "POST") {
       try {
-        const body = await request.json();
-          if (!env.ADMIN_PASSWORD || body.password !== env.ADMIN_PASSWORD) {
-          await delayFail();
+        const body = await request.json().catch(() => ({}));
+        const authorized = await isAdminAuthorized(request, env, body.password);
+
+        if (!authorized) {
+          if (body.password) await delayFail();
           return new Response(JSON.stringify({ error: "Incorrect password." }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
@@ -432,6 +467,9 @@ export default {
 
         const raw = await env.SHOP_DATA.get("store_data");
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
+
+        const expiresAt = Date.now() + 4 * 60 * 60 * 1000;
+        const token = await signAdminSession(env.ADMIN_PASSWORD, expiresAt);
 
         return new Response(JSON.stringify({
           products: data.products || [],
@@ -442,7 +480,10 @@ export default {
           recentOrders: Array.isArray(data.recentOrders) ? data.recentOrders : [],
           brenNote: data.brenNote || "",
         }), {
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Set-Cookie": `nccq_session=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`,
+          },
         });
       } catch (err) {
         return new Response(JSON.stringify({ error: err.message }), {
@@ -451,6 +492,30 @@ export default {
         });
       }
     }
+
+    // 3B. ADMIN LOGOUT (POST /api/admin/logout)
+    if (url.pathname === "/api/admin/logout" && request.method === "POST") {
+      return new Response(JSON.stringify({ success: true }), {
+        headers: {
+          "Content-Type": "application/json",
+          "Set-Cookie": "nccq_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
+        },
+      });
+    }
+
+    // 4. ADMIN SAVE & PUBLISH LIVE (POST /api/admin/save)
+    if (url.pathname === "/api/admin/save" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const authorized = await isAdminAuthorized(request, env, body.password);
+
+        if (!authorized) {
+          if (body.password) await delayFail();
+          return new Response(JSON.stringify({ error: "Session expired or incorrect password." }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
 
     // 4. ADMIN SAVE & PUBLISH LIVE (POST /api/admin/save)
     if (url.pathname === "/api/admin/save" && request.method === "POST") {
