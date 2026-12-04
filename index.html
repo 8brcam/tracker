@@ -45,11 +45,14 @@
             --text-muted: #7a666d;
         }
 
-        /* Global Theme Overrides for Pop-ups, Drawers, Inputs & Modals */
-        .top-nav, .fun-strip, .review-card, .contact-card, .modal-box, .basket-drawer, .ed-item-box, .ed-stat-card, .ed-drawer, .ed-input, .ed-textarea {
+         /* Global Theme Overrides for Pop-ups, Drawers, Inputs & Modals */
+        .top-nav, .fun-strip, .review-card, .contact-card, .modal-box, .basket-drawer, .ed-item-box, .ed-stat-card, .ed-drawer, .ed-input, .ed-textarea, .category-pill:not(.active), .social-pill-btn {
             background-color: var(--card-bg) !important;
             color: var(--text-dark) !important;
             border-color: var(--soft-pink) !important;
+        }
+        .category-pill:not(.active):hover, .social-pill-btn:hover {
+            border-color: var(--primary-pink) !important;
         }
         .ed-drawer-summary, .fun-card, .modal-img, #secretEditorOverlay > div {
             background-color: var(--bg-color) !important;
