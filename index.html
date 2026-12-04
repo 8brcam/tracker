@@ -90,6 +90,30 @@
             background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold)) !important;
         }
 
+        /* Catch-All Overrides for Hardcoded Inline Hex Colors Across Site & Editor */
+        [style*="color:#d85a82"], [style*="color: #d85a82"] { color: var(--primary-pink) !important; }
+        [style*="color:#b76e79"], [style*="color: #b76e79"] { color: var(--rose-gold) !important; }
+        [style*="color:#3a2e32"], [style*="color: #3a2e32"] { color: var(--text-dark) !important; }
+        [style*="color:#7a666d"], [style*="color: #7a666d"] { color: var(--text-muted) !important; }
+
+        [style*="background:#d85a82"], [style*="background: #d85a82"] { background-color: var(--primary-pink) !important; }
+        [style*="background:#fdf6f8"], [style*="background: #fdf6f8"],
+        [style*="background:#fff9fb"], [style*="background: #fff9fb"],
+        [style*="background:#fff0f5"], [style*="background: #fff0f5"],
+        [style*="background:#fff5f7"], [style*="background: #fff5f7"] { background-color: var(--bg-color) !important; }
+        [style*="background:#f8dce4"], [style*="background: #f8dce4"] { background-color: var(--soft-pink) !important; }
+        [style*="background:#fff;"], [style*="background: #fff;"],
+        [style*="background:#ffffff"], [style*="background: #ffffff"] { background-color: var(--card-bg) !important; }
+
+        [style*="border:1px solid #f8dce4"], [style*="border: 1px solid #f8dce4"],
+        [style*="border:1px solid #e5c5ce"], [style*="border: 1px solid #e5c5ce"],
+        [style*="border-color:#f8dce4"], [style*="border-color: #f8dce4"],
+        [style*="border-color:#e5c5ce"], [style*="border-color: #e5c5ce"],
+        [style*="border-top:1.5px solid #f8dce4"], [style*="border-top:1px dashed #e5c5ce"] { border-color: var(--soft-pink) !important; }
+        [style*="border:2px solid #d85a82"], [style*="border: 2px solid #d85a82"],
+        [style*="border:1.5px solid #d85a82"], [style*="border:1px solid #d85a82"],
+        [style*="border-color:#d85a82"] { border-color: var(--primary-pink) !important; }
+
         * {
             box-sizing: border-box;
             margin: 0;
