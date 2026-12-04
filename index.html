@@ -995,14 +995,8 @@
                             <span style="color: #f06292; font-size: 1.1rem;">✦</span>
                         </h3>
                         
-                        <!-- 3D Binder-Tab Game Selector -->
-                        <div id="gameTabs" style="display: flex; gap: 7px; justify-content: center; flex-wrap: wrap;">
-                            <button type="button" class="game-tab active" onclick="loadGame('scratch.html', 315, 435, this)">🎟️ Scratch</button>
-                            <button type="button" class="game-tab" onclick="loadGame('cashcatch.html', 315, 435, this)">💰 Cash Catch</button>
-                            <button type="button" class="game-tab" onclick="loadGame('queenmatch.html', 315, 435, this)">👑 Queen Match</button>
-                            <button type="button" class="game-tab" onclick="loadGame('Snoopy.html', 315, 435, this)">🐕 Snoopy</button>
-                            <button type="button" class="game-tab" onclick="loadGame('BinderStacker.html', 315, 435, this)">📒 Binder Stacker</button>
-                        </div>
+                                                <!-- 3D Binder-Tab Game Selector -->
+                        <div id="gameTabs" style="display: flex; gap: 7px; justify-content: center; flex-wrap: wrap;"></div>
                     </div>
 
                     <!-- Fixed-Size Framed Game Screen -->
@@ -1016,10 +1010,50 @@
             </div>
         </div>
         <script>
+            const defaultMiniGames = [
+                { id: "game-scratch", label: "Scratch", file: "scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
+                { id: "game-cashcatch", label: "Cash Catch", file: "cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-queenmatch", label: "Queen Match", file: "queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-snoopy", label: "Snoopy", file: "Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-binder", label: "Binder Stacker", file: "BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true }
+            ];
+
+            function getActiveMiniGames() {
+                const list = Array.isArray(shopSettings.miniGames) && shopSettings.miniGames.length > 0
+                    ? shopSettings.miniGames
+                    : defaultMiniGames;
+                return list.filter(g => g.enabled !== false);
+            }
+
+            function renderStorefrontGames() {
+                const funSection = document.getElementById('fun');
+                const navFunLink = document.querySelector('.top-nav a[href="#fun"]');
+                const tabsContainer = document.getElementById('gameTabs');
+                const activeGames = getActiveMiniGames();
+                const showSection = (shopSettings.gamesSectionEnabled !== false) && activeGames.length > 0;
+
+                if (funSection) funSection.style.display = showSection ? 'block' : 'none';
+                if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
+
+                if (tabsContainer) {
+                    tabsContainer.innerHTML = activeGames.map((g, idx) => `
+                        <button type="button" class="game-tab ${idx === 0 ? 'active' : ''}"
+                            onclick="loadGame('${g.file.replace(/'/g, "\\'")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this)">
+                            ${escapeHtml(g.label)}
+                            ${g.badge ? `<span style="background:#ffe4ec; color:#ad1457; font-size:0.66rem; padding:1px 6px; border-radius:99px; margin-left:4px; border:1px solid #f48fb1;">${escapeHtml(g.badge)}</span>` : ''}
+                        </button>
+                    `).join('');
+                }
+            }
+
             function openGamesModal() {
+                renderStorefrontGames();
+                const activeGames = getActiveMiniGames();
+                if (activeGames.length === 0) return;
                 document.getElementById('gamesModal').style.display = 'flex';
-                const firstTab = document.querySelector('.game-tab');
-                loadGame('scratch.html', 280, 220, firstTab);
+                const firstGame = activeGames[0];
+                const firstTab = document.querySelector('#gameTabs .game-tab');
+                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab);
             }
 
             function closeGamesModal() {
@@ -1300,6 +1334,25 @@
                             </label>
                         </div>
                         <input class="ed-input" type="text" id="edVacationMsgInput" placeholder="Vacation message shown to shoppers..." oninput="updateEditorVacationMsg(this.value)">
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;">
+                            <div>
+                                <strong style="font-size:0.9rem; color:#3a2e32;">🎮 Mini-Games Arcade Manager</strong>
+                                <div style="font-size:0.78rem; color:#7a666d;">Toggle individual seasonal games On/Off or hide the Fun section.</div>
+                            </div>
+                            <label class="ed-toggle-switch" title="Show/Hide Entire Mini-Games Section">
+                                <input type="checkbox" id="edGamesSectionToggle" onchange="toggleEditorGamesSection(this.checked)">
+                                <span class="ed-toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div id="editorMiniGamesList" style="margin-bottom:10px;"></div>
+
+                        <div style="text-align:right;">
+                            <button type="button" onclick="openAddGameDevModal()" style="background:#232730; color:#f59e0b; border:1px solid #475569; padding:6px 14px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">🔒 + Add New Game (Dev)</button>
+                        </div>
                     </div>
 
                     </div>
@@ -2961,10 +3014,11 @@
         const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
             checkoutBtn.disabled = Boolean(shopSettings.vacationMode);
-            checkoutBtn.innerText = shopSettings.vacationMode ? "🌴 Shop on Break (Checkout Paused)" : "Proceed to Checkout";
+            checkoutBtn.innerText = shopSettings.vacationMode ? " Shop on Break (Checkout Paused)" : "Proceed to Checkout";
             checkoutBtn.style.background = shopSettings.vacationMode ? "#ccc" : "";
             checkoutBtn.style.cursor = shopSettings.vacationMode ? "not-allowed" : "pointer";
         }
+        if (typeof renderStorefrontGames === 'function') renderStorefrontGames();
     }
     function renderEditorSnapshot() {
         const totalEl = document.getElementById('statTotalProducts');
@@ -3162,16 +3216,73 @@
         );
     }
 
-     function renderShopSettingsEditor() {
+         function renderShopSettingsEditor() {
         const freeIn = document.getElementById('edFreeShipInput');
         const flatIn = document.getElementById('edFlatShipInput');
         const vacTog = document.getElementById('edVacationToggle');
         const vacMsg = document.getElementById('edVacationMsgInput');
+        const gamesTog = document.getElementById('edGamesSectionToggle');
         if (freeIn) freeIn.value = editorSettings.freeShippingThreshold ?? 50;
         if (flatIn) flatIn.value = editorSettings.flatShippingRate ?? 6;
         if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
         if (vacMsg) vacMsg.value = editorSettings.vacationMessage || '';
+        if (gamesTog) gamesTog.checked = editorSettings.gamesSectionEnabled !== false;
         renderAnnouncementsEditor();
+        renderMiniGamesEditor();
+    }
+
+    function toggleEditorGamesSection(isOn) {
+        editorSettings.gamesSectionEnabled = Boolean(isOn);
+        markEditorDirty();
+    }
+
+    function renderMiniGamesEditor() {
+        const list = document.getElementById('editorMiniGamesList');
+        if (!list) return;
+        if (!Array.isArray(editorSettings.miniGames) || editorSettings.miniGames.length === 0) {
+            editorSettings.miniGames = JSON.parse(JSON.stringify(defaultMiniGames));
+        }
+
+        list.innerHTML = editorSettings.miniGames.map((game, idx) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:150px;">
+                    <label class="ed-toggle-switch" style="width:40px; height:22px;">
+                        <input type="checkbox" ${game.enabled !== false ? 'checked' : ''} onchange="toggleSingleMiniGame(${idx}, this.checked)">
+                        <span class="ed-toggle-slider"></span>
+                    </label>
+                    <div style="min-width:0;">
+                        <div style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(game.label)}</div>
+                        <div style="font-size:0.72rem; color:#7a666d;">${escapeHtml(game.file)}</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <input class="ed-input" type="text" value="${escapeHtml(game.badge || '')}" placeholder="Badge (e.g. 🎄 Xmas)" oninput="updateMiniGameBadge(${idx}, this.value)" style="width:125px; padding:4px 8px; font-size:0.78rem; margin:0;">
+                    ${!game.builtIn ? `<button type="button" onclick="deleteMiniGame(${idx})" style="background:none; border:none; color:#c04055; font-weight:bold; font-size:1rem; cursor:pointer;" title="Remove Game">&times;</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function toggleSingleMiniGame(idx, isOn) {
+        if (!editorSettings.miniGames[idx]) return;
+        editorSettings.miniGames[idx].enabled = Boolean(isOn);
+        markEditorDirty();
+    }
+
+    function updateMiniGameBadge(idx, val) {
+        if (!editorSettings.miniGames[idx]) return;
+        editorSettings.miniGames[idx].badge = val;
+        markEditorDirty();
+    }
+
+    function deleteMiniGame(idx) {
+        const g = editorSettings.miniGames[idx];
+        if (!g) return;
+        showBoutiqueConfirm("Remove Game?", `Remove "${g.label}" from the arcade list?`, () => {
+            editorSettings.miniGames.splice(idx, 1);
+            markEditorDirty();
+            renderMiniGamesEditor();
+        });
     }
 
     function updateEditorShipping(field, val) {
@@ -3842,8 +3953,128 @@ function printPickList() {
             </div>
         </div>
     `;
-     window.print();
+          window.print();
+}
+
+function openAddGameDevModal() {
+    document.getElementById('devGamePwdInput').value = '';
+    document.getElementById('devGameLabelInput').value = '';
+    document.getElementById('devGameFileInput').value = '';
+    document.getElementById('devGameBadgeInput').value = '';
+    document.getElementById('devGameWidthInput').value = '315';
+    document.getElementById('devGameHeightInput').value = '435';
+    document.getElementById('devGameStatus').style.display = 'none';
+    document.getElementById('addGameDevModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('devGamePwdInput').focus(), 80);
+}
+
+function closeAddGameDevModal() {
+    document.getElementById('addGameDevModal').style.display = 'none';
+}
+
+async function submitAddNewGameDev(e) {
+    e.preventDefault();
+    const devPassword = document.getElementById('devGamePwdInput').value;
+    const label = document.getElementById('devGameLabelInput').value;
+    const file = document.getElementById('devGameFileInput').value;
+    const badge = document.getElementById('devGameBadgeInput').value;
+    const width = document.getElementById('devGameWidthInput').value;
+    const height = document.getElementById('devGameHeightInput').value;
+    const statusEl = document.getElementById('devGameStatus');
+    const btn = document.getElementById('saveDevGameBtn');
+
+    btn.innerText = "Adding...";
+    btn.disabled = true;
+    statusEl.style.display = 'none';
+
+    try {
+        const res = await fetch("/api/admin/add-game", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ devPassword, label, file, badge, width, height })
+        });
+        const result = await res.json();
+
+        if (!res.ok) {
+            statusEl.style.display = "block";
+            statusEl.style.background = "rgba(239, 68, 68, 0.15)";
+            statusEl.style.border = "1px solid #ef4444";
+            statusEl.style.color = "#fca5a5";
+            statusEl.textContent = result.error || "Wrong dev password!";
+            return;
+        }
+
+        editorSettings.miniGames = result.miniGames;
+        shopSettings.miniGames = result.miniGames;
+        renderMiniGamesEditor();
+        renderStorefrontGames();
+
+        statusEl.style.display = "block";
+        statusEl.style.background = "rgba(34, 197, 94, 0.15)";
+        statusEl.style.border = "1px solid #22c55e";
+        statusEl.style.color = "#86efac";
+        statusEl.textContent = "New game added & live!";
+
+        setTimeout(() => closeAddGameDevModal(), 850);
+    } catch (err) {
+        statusEl.style.display = "block";
+        statusEl.style.background = "rgba(239, 68, 68, 0.15)";
+        statusEl.style.border = "1px solid #ef4444";
+        statusEl.style.color = "#fca5a5";
+        statusEl.textContent = "Error: " + err.message;
+    } finally {
+        btn.innerText = "Add Game";
+        btn.disabled = false;
+    }
 }
 </script>
+
+<div class="modal-overlay" id="addGameDevModal" style="z-index: 2710;" onclick="if(event.target.id==='addGameDevModal') closeAddGameDevModal()">
+    <div style="background: #181a1f; color: #f1f5f9; border: 1.5px solid #334155; border-radius: 16px; max-width: 440px; width: 100%; padding: 24px 22px; position: relative; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); text-align: left;">
+        <button type="button" onclick="closeAddGameDevModal()" style="position: absolute; top: 14px; right: 16px; background: #262932; color: #94a3b8; border: 1px solid #334155; width: 32px; height: 32px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; font-weight: bold;">&times;</button>
+        <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #f59e0b; margin-bottom: 4px;">Dev Override</div>
+        <h3 style="font-family: 'Poppins', sans-serif; font-size: 1.3rem; font-weight: 700; color: #ffffff; margin-bottom: 6px;">Add New Mini-Game</h3>
+        <p style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 14px;">Enter your Bren Secret Note password to register a new seasonal game.</p>
+
+        <form onsubmit="submitAddNewGameDev(event)">
+            <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Dev Password</label>
+            <input type="password" id="devGamePwdInput" required placeholder="Enter dev password..." style="width: 100%; padding: 9px 12px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; margin-bottom: 12px;">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <div>
+                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Button Name</label>
+                    <input type="text" id="devGameLabelInput" required placeholder="e.g. 🎄 Xmas Catch" style="width: 100%; padding: 9px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">HTML Filename</label>
+                    <input type="text" id="devGameFileInput" required placeholder="e.g. xmas.html" style="width: 100%; padding: 9px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem;">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                <div>
+                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Badge (Optional)</label>
+                    <input type="text" id="devGameBadgeInput" placeholder="🎄 Holiday" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Width (px)</label>
+                    <input type="number" id="devGameWidthInput" value="315" min="200" max="800" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Height (px)</label>
+                    <input type="number" id="devGameHeightInput" value="435" min="200" max="800" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
+                </div>
+            </div>
+
+            <div id="devGameStatus" style="display: none; font-size: 0.84rem; font-weight: 500; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px;"></div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="closeAddGameDevModal()" style="background: #262932; color: #cbd5e1; border: 1px solid #334155; padding: 9px 16px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 600; cursor: pointer;">Cancel</button>
+                <button type="submit" id="saveDevGameBtn" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f1115; border: none; padding: 9px 18px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 700; cursor: pointer;">Add Game</button>
+            </div>
+        </form>
+    </div>
+</div>
 </body>
 </html>
+
