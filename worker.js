@@ -485,11 +485,6 @@ export default {
           incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, "logo");
         }
 
-                const incomingSettings = normalizeShopSettings(body.shopSettings);
-        if (incomingSettings.printLogoUrl.startsWith("data:image/")) {
-          incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, "logo");
-        }
-
         const toSave = {
           products: cleanProducts,
           approvedReviews: cleanApproved,
