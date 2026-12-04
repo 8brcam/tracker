@@ -170,6 +170,27 @@ function normalizeShopSettings(rawSettings) {
     printFooterNote: typeof s.printFooterNote === "string" ? s.printFooterNote.trim().slice(0, 220) : "Thank you so much for supporting my small business!",
     printHidePrices: Boolean(s.printHidePrices),
     printAutoPack: Boolean(s.printAutoPack),
+    gamesSectionEnabled: s.gamesSectionEnabled !== false,
+    miniGames: Array.isArray(s.miniGames) && s.miniGames.length > 0
+      ? s.miniGames
+          .filter(g => g && typeof g.label === "string" && typeof g.file === "string" && g.file.trim())
+          .map(g => ({
+            id: g.id || "game-" + Math.random().toString(36).slice(2, 8),
+            label: g.label.trim().slice(0, 40),
+            file: g.file.trim().slice(0, 120),
+            width: Number.isFinite(Number(g.width)) ? Number(g.width) : 315,
+            height: Number.isFinite(Number(g.height)) ? Number(g.height) : 435,
+            enabled: g.enabled !== false,
+            badge: typeof g.badge === "string" ? g.badge.trim().slice(0, 24) : "",
+            builtIn: Boolean(g.builtIn),
+          }))
+      : [
+          { id: "game-scratch", label: "Scratch", file: "scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
+          { id: "game-cashcatch", label: "Cash Catch", file: "cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+          { id: "game-queenmatch", label: "Queen Match", file: "queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+          { id: "game-snoopy", label: "Snoopy", file: "Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+          { id: "game-binder", label: "Binder Stacker", file: "BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+        ],
   };
 }
 
@@ -547,7 +568,7 @@ export default {
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
         data.brenNote = String(body.note || "").trim().slice(0, 2000);
 
-        await env.SHOP_DATA.put("store_data", JSON.stringify(data));
+                await env.SHOP_DATA.put("store_data", JSON.stringify(data));
         return new Response(JSON.stringify({ success: true, brenNote: data.brenNote }), {
           headers: { "Content-Type": "application/json" },
         });
@@ -558,6 +579,62 @@ export default {
         });
       }
     }
+
+    // 4C. DEV ADD NEW MINI-GAME (POST /api/admin/add-game)
+    if (url.pathname === "/api/admin/add-game" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        if (!env.BREN_NOTE_PASSWORD || body.devPassword !== env.BREN_NOTE_PASSWORD) {
+          await delayFail();
+          return new Response(JSON.stringify({ error: "Wrong dev password!" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const label = String(body.label || "").trim().slice(0, 40);
+        const file = String(body.file || "").trim().slice(0, 120);
+        const badge = String(body.badge || "").trim().slice(0, 24);
+        const width = Math.min(800, Math.max(200, Number(body.width) || 315));
+        const height = Math.min(800, Math.max(200, Number(body.height) || 435));
+
+        if (!label || !file || !/^[a-zA-Z0-9._/-]+\.html$/i.test(file)) {
+          return new Response(JSON.stringify({ error: "Enter a game name and valid .html filename (e.g. xmas.html)." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const raw = await env.SHOP_DATA.get("store_data");
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
+        const settings = normalizeShopSettings(data.shopSettings);
+
+        const newGame = {
+          id: "game-" + Date.now(),
+          label,
+          file,
+          width,
+          height,
+          enabled: true,
+          badge,
+          builtIn: false,
+        };
+
+        settings.miniGames.push(newGame);
+        data.shopSettings = settings;
+        await env.SHOP_DATA.put("store_data", JSON.stringify(data));
+
+        return new Response(JSON.stringify({ success: true, miniGames: settings.miniGames }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // 5. STRIPE CHECKOUT (POST /api/checkout)
     if (url.pathname === "/api/checkout" && request.method === "POST") {
       try {
