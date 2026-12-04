@@ -133,6 +133,9 @@ function normalizeShopSettings(rawSettings) {
   const s = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
   const threshold = Number(s.freeShippingThreshold);
   const flatRate = Number(s.flatShippingRate);
+  const pWidth = Number(s.printWidth);
+  const pHeight = Number(s.printHeight);
+
   return {
     freeShippingThreshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 50,
     flatShippingRate: Number.isFinite(flatRate) && flatRate >= 0 ? flatRate : 6,
@@ -154,6 +157,19 @@ function normalizeShopSettings(rawSettings) {
       typeof s.packingSlipNote === "string" && s.packingSlipNote.trim()
         ? s.packingSlipNote.trim().slice(0, 500)
         : "Thank you so much for supporting North Country Cash Queen! Happy budgeting & cash stuffing! Follow along on YouTube & Instagram @Northcountrycashqueen",
+    printPreset: ["letter", "half", "4x6", "custom"].includes(s.printPreset) ? s.printPreset : "letter",
+    printWidth: Number.isFinite(pWidth) && pWidth >= 2 && pWidth <= 20 ? pWidth : 4,
+    printHeight: Number.isFinite(pHeight) && pHeight >= 2 && pHeight <= 20 ? pHeight : 6,
+    printShowLogo: s.printShowLogo !== false,
+    printLogoUrl: typeof s.printLogoUrl === "string" && s.printLogoUrl.trim() ? s.printLogoUrl.trim() : "/queenclown-Photoroom.png",
+    printShopTitle: typeof s.printShopTitle === "string" && s.printShopTitle.trim() ? s.printShopTitle.trim().slice(0, 80) : "North Country Cash Queen",
+    printTagline: typeof s.printTagline === "string" ? s.printTagline.trim().slice(0, 120) : "Handmade Savings Challenges & Budgeting Goodies",
+    printShowReturn: Boolean(s.printShowReturn),
+    printReturnAddress: typeof s.printReturnAddress === "string" ? s.printReturnAddress.trim().slice(0, 240) : "",
+    printSocialLine: typeof s.printSocialLine === "string" ? s.printSocialLine.trim().slice(0, 140) : "YouTube & IG: @Northcountrycashqueen",
+    printFooterNote: typeof s.printFooterNote === "string" ? s.printFooterNote.trim().slice(0, 220) : "Thank you so much for supporting my small business!",
+    printHidePrices: Boolean(s.printHidePrices),
+    printAutoPack: Boolean(s.printAutoPack),
   };
 }
 
@@ -464,12 +480,22 @@ export default {
         const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 1000);
 
 
+                const incomingSettings = normalizeShopSettings(body.shopSettings);
+        if (incomingSettings.printLogoUrl.startsWith("data:image/")) {
+          incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, "logo");
+        }
+
+                const incomingSettings = normalizeShopSettings(body.shopSettings);
+        if (incomingSettings.printLogoUrl.startsWith("data:image/")) {
+          incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, "logo");
+        }
+
         const toSave = {
           products: cleanProducts,
           approvedReviews: cleanApproved,
           pendingReviews: [...brandNewReviews, ...cleanPending],
           categories: Array.isArray(body.categories) ? body.categories : [],
-          shopSettings: normalizeShopSettings(body.shopSettings),
+          shopSettings: incomingSettings,
           recentOrders: mergedRecentOrders,
           processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
           brenNote: existingData.brenNote || "",
