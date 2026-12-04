@@ -210,6 +210,7 @@ function normalizeShopSettings(rawSettings) {
     printHidePrices: Boolean(s.printHidePrices),
     printAutoPack: Boolean(s.printAutoPack),
     siteTheme: typeof s.siteTheme === "string" ? s.siteTheme.trim().slice(0, 30) : "pink",
+    bannerUrl: typeof s.bannerUrl === "string" && s.bannerUrl.trim() ? s.bannerUrl.trim() : "northcountrycashqueenbanner.jpg",
     customColors: s.customColors && typeof s.customColors === "object"
       ? {
           bg: String(s.customColors.bg || "#fdf6f8").slice(0, 20),
@@ -573,9 +574,12 @@ export default {
         const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 1000);
 
 
-                const incomingSettings = normalizeShopSettings(body.shopSettings);
+       const incomingSettings = normalizeShopSettings(body.shopSettings);
         if (incomingSettings.printLogoUrl.startsWith("data:image/")) {
           incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, "logo");
+        }
+        if (incomingSettings.bannerUrl.startsWith("data:image/")) {
+          incomingSettings.bannerUrl = await uploadDataUrlToKV(env, incomingSettings.bannerUrl, "banner");
         }
 
         const toSave = {
