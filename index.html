@@ -860,7 +860,7 @@
 </head>
 <body>
     <div id="topAnnouncementBar" class="top-announcement-bar">
-        <svg xmlns="xmlns="http://www.w3.org/2000/svg"" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
             <rect width="7410" height="3900" fill="#b22234"/>
             <path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/>
             <rect width="2964" height="2100" fill="#3c3b6e"/>
@@ -2429,7 +2429,6 @@
 
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    sessionStorage.setItem("nccq_admin_pwd", pwd);
                     closePublishConfirm();
                     alert("✨ Saved! Your live shop is updated immediately.");
                     document.getElementById('secretEditorOverlay').style.display = 'none';
@@ -2819,9 +2818,10 @@
             const banner = document.getElementById('adminWelcomeBanner');
             if (banner) banner.style.display = 'flex';
             document.getElementById('secretEditorOverlay').style.display = 'block';
+            return true;
         } catch (err) {
             if (errBox && isFreshLogin) { errBox.innerText = "Connection error: " + err.message; errBox.style.display = 'block'; }
-            else { _origAlert("Error loading editor: " + err.message); }
+            return false;
         } finally {
             if (btn) { btn.innerText = "Unlock Boutique ✨"; btn.disabled = false; }
         }
@@ -2981,7 +2981,8 @@
         const freeThresh = Number(shopSettings.freeShippingThreshold ?? 50);
         const flatRate = Number(shopSettings.flatShippingRate ?? 6);
 
-        const flagSvg = `<svg xmlns="xmlns="http://www.w3.org/2000/svg"" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true"><rect width="7410" height="3900" fill="#b22234"/><path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3c3b6e"/><g fill="#fff"><g id="s18"><g id="s9"><g id="s5"><g id="s4"><path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/><use href="#s" y="420"/><use href="#s" y="840"/><use href="#s" y="1260"/></g><use href="#s" y="1680"/></g><use href="#s4" x="247" y="210"/></g><use href="#s9" x="494"/></g><use href="#s18" x="988"/><use href="#s9" x="1976"/><use href="#s5" x="2470"/></g></svg>`;
+        const flagSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
+
 
         const shippingHtml = freeThresh === 0
             ? `${flagSvg} USA shipping only • ✨ <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!`
