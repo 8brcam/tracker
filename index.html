@@ -826,6 +826,36 @@
             .basket-drawer { max-width: 100%; }
             .ed-row-2, .ed-row-3 { grid-template-columns: 1fr; }
         }
+
+        /* --- Clean Boutique Print Styles --- */
+        #boutiquePrintArea { display: none; }
+
+        @media print {
+            body > *:not(#boutiquePrintArea) { display: none !important; }
+            #boutiquePrintArea {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                background: #fff !important;
+                color: #111 !important;
+                font-family: 'Poppins', Arial, sans-serif !important;
+            }
+            .print-slip {
+                page-break-after: always;
+                break-after: page;
+                padding: 14px;
+                border: 1.5px solid #222;
+                border-radius: 8px;
+                margin-bottom: 12px;
+                box-sizing: border-box;
+            }
+            .print-slip:last-child { page-break-after: auto; break-after: auto; }
+            .print-slip.compact { padding: 7px; font-size: 11px; line-height: 1.35; }
+            .print-slip.compact h2 { font-size: 14px !important; }
+            .print-slip.compact .print-logo { width: 34px !important; height: 34px !important; }
+            .print-slip.compact .print-addr { font-size: 11px !important; padding: 6px !important; }
+            .print-slip.compact .print-item-row { padding: 4px 0 !important; font-size: 11px !important; }
+        }
     </style>
 </head>
 <body>
@@ -1160,20 +1190,27 @@
 
             <details class="ed-drawer" open>
                 <summary class="ed-drawer-summary">
-                    <span>📦 Recent Orders (<span id="recentOrdersCount">0</span>)</span>
-                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to toggle ▼</span>
+                    <span> Recent Orders (<span id="recentOrdersCount">0</span>)</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to toggle </span>
                 </summary>
                 <div class="ed-drawer-body">
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; background:#fff0f5; border:1px solid #f8dce4; border-radius:12px; padding:7px 10px; margin-bottom:10px;">
+                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                            <button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.78rem;" onclick="printAllUnpacked()">🖨️ Print All Unpacked</button>
+                            <button type="button" onclick="printPickList()" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">📋 Pick List</button>
+                        </div>
+                        <button type="button" onclick="openPrintCustomizeModal()" style="background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">⚙️ Customize Slip</button>
+                    </div>
+
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                         <span style="font-size:0.82rem; color:#7a666d;">Check off orders as you pack them, then click <strong>Save &amp; Publish</strong>.</span>
                         <label style="font-size:0.8rem; color:#b76e79; cursor:pointer; display:flex; align-items:center; gap:5px;">
                             <input type="checkbox" id="showPackedOrdersChk" onchange="renderRecentOrdersEditor()"> Show packed orders
                         </label>
                     </div>
-                                        <div id="recentOrdersList"></div>
+                    <div id="recentOrdersList"></div>
                 </div>
             </details>
-
              <details class="ed-drawer" id="salesAnalyticsDrawer">
                 <summary class="ed-drawer-summary">
                     <span>📊 Sales &amp; Revenue Breakdown</span>
@@ -1265,12 +1302,7 @@
                         <input class="ed-input" type="text" id="edVacationMsgInput" placeholder="Vacation message shown to shoppers..." oninput="updateEditorVacationMsg(this.value)">
                     </div>
 
-                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
-                        <label class="ed-label" style="margin-top:0;"> Packing Slip Thank-You Note</label>
-                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:6px;">Appears at the bottom of printed packing slips when you click "Print Slip" on an order.</p>
-                        <textarea class="ed-textarea" id="edPackingNoteInput" placeholder="Thank you for your order! Follow @Northcountrycashqueen..." oninput="updateEditorPackingNote(this.value)"></textarea>
                     </div>
-                </div>
             </details>
 
             <h3 style="font-family:'Playfair Display', serif; color:#d85a82; margin-bottom:10px;">⏳ Pending Customer Reviews (<span id="pendingCount">0</span>)</h3>
@@ -3069,7 +3101,7 @@
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
                             ${order.packed ? '↩ Undo Packed' : '✓ Packed'}
                         </button>
-                        <button type="button" onclick="printPackingSlip(${idx})" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;">Print Slip</button>
+                        <button type="button" onclick="printSingleOrder(${idx})" style="background:#fff0f5; border:1px solid #d85a82; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;">🖨️ Print Slip</button>
                         ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
                         <button type="button" onclick="deleteOrder(${idx})" style="background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
                     </div>
@@ -3130,163 +3162,15 @@
         );
     }
 
-        function printPackingSlip(idx) {
-        const order = editorRecentOrders[idx];
-        if (!order) return;
-
-        const dateStr = order.date
-            ? new Date(order.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-            : '';
-        const orderRef = order.id ? '#' + String(order.id).slice(-8).toUpperCase() : '';
-        const itemsList = Array.isArray(order.items) ? order.items : [];
-        const customNote = (editorSettings.packingSlipNote || shopSettings.packingSlipNote || 'Thank you for supporting North Country Cash Queen!').trim();
-
-        const slipWin = window.open('', '_blank', 'width=440,height=640');
-        if (!slipWin) {
-            showBoutiqueNotice("Pop-Up Blocked", "Please allow pop-ups in your browser to print packing slips.");
-            return;
-        }
-
-        const itemsHtml = itemsList.map(line => `
-            <div class="item-row">
-                <span class="checkbox"></span>
-                <span>${escapeHtml(line)}</span>
-            </div>
-        `).join('');
-
-        slipWin.document.write(`
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Packing Slip ${orderRef}</title>
-                <style>
-                    * { box-sizing: border-box; margin: 0; padding: 0; }
-                    body {
-                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                        color: #111;
-                        padding: 18px;
-                        max-width: 400px;
-                        margin: 0 auto;
-                        font-size: 13px;
-                        line-height: 1.45;
-                    }
-                    .header {
-                        text-align: center;
-                        border-bottom: 2px solid #111;
-                        padding-bottom: 10px;
-                        margin-bottom: 12px;
-                    }
-                    .brand { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
-                    .sub { font-size: 11px; color: #444; margin-top: 2px; }
-                    .meta {
-                        display: flex;
-                        justify-content: space-between;
-                        font-size: 11.5px;
-                        margin-bottom: 12px;
-                        padding-bottom: 8px;
-                        border-bottom: 1px dashed #999;
-                    }
-                    .section-label {
-                        font-size: 10.5px;
-                        font-weight: 700;
-                        text-transform: uppercase;
-                        letter-spacing: 0.6px;
-                        color: #444;
-                        margin-bottom: 4px;
-                    }
-                    .ship-box {
-                        border: 1px solid #111;
-                        border-radius: 6px;
-                        padding: 8px 10px;
-                        margin-bottom: 14px;
-                        white-space: pre-line;
-                        font-size: 13px;
-                    }
-                    .items-box { margin-bottom: 14px; }
-                    .item-row {
-                        display: flex;
-                        align-items: center;
-                        gap: 8px;
-                        padding: 6px 0;
-                        border-bottom: 1px solid #e5e5e5;
-                        font-weight: 600;
-                    }
-                    .checkbox {
-                        display: inline-block;
-                        width: 14px;
-                        height: 14px;
-                        border: 1.5px solid #111;
-                        border-radius: 3px;
-                        flex-shrink: 0;
-                    }
-                    .total-row {
-                        display: flex;
-                        justify-content: space-between;
-                        font-size: 14px;
-                        font-weight: 800;
-                        padding: 8px 0;
-                        border-top: 2px solid #111;
-                        margin-bottom: 14px;
-                    }
-                    .note-box {
-                        background: #f7f7f7;
-                        border: 1px dashed #888;
-                        border-radius: 6px;
-                        padding: 10px;
-                        text-align: center;
-                        font-size: 12px;
-                        white-space: pre-line;
-                    }
-                    @media print {
-                        body { padding: 6px; }
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="header">
-                    <div class="brand">North Country Cash Queen</div>
-                    <div class="sub">Handmade Savings Challenges &amp; Budgeting Goodies</div>
-                </div>
-                <div class="meta">
-                    <span><strong>Order:</strong> ${escapeHtml(orderRef)}</span>
-                    <span><strong>Date:</strong> ${escapeHtml(dateStr)}</span>
-                </div>
-                <div class="section-label">Ship To</div>
-                <div class="ship-box"><strong>${escapeHtml(order.customerName || 'Customer')}</strong>${order.shippingAddress ? '\n' + escapeHtml(order.shippingAddress) : ''}</div>
-                <div class="section-label">Items to Pack</div>
-                <div class="items-box">${itemsHtml}</div>
-                <div class="total-row">
-                    <span>Total Paid</span>
-                    <span>$${Number(order.total || 0).toFixed(2)}</span>
-                </div>
-                ${customNote ? `<div class="note-box">${escapeHtml(customNote)}</div>` : ''}
-                <script>
-                    window.onload = function() {
-                        setTimeout(function() { window.print(); }, 250);
-                    };
-                <\/script>
-            </body>
-            </html>
-        `);
-        slipWin.document.close();
-    }
-
-    function updateEditorPackingNote(val) {
-        editorSettings.packingSlipNote = val;
-        markEditorDirty();
-    }
-
-    function renderShopSettingsEditor() {
+     function renderShopSettingsEditor() {
         const freeIn = document.getElementById('edFreeShipInput');
         const flatIn = document.getElementById('edFlatShipInput');
         const vacTog = document.getElementById('edVacationToggle');
         const vacMsg = document.getElementById('edVacationMsgInput');
-        const packNote = document.getElementById('edPackingNoteInput');
         if (freeIn) freeIn.value = editorSettings.freeShippingThreshold ?? 50;
         if (flatIn) flatIn.value = editorSettings.flatShippingRate ?? 6;
         if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
         if (vacMsg) vacMsg.value = editorSettings.vacationMessage || '';
-        if (packNote) packNote.value = editorSettings.packingSlipNote || '';
         renderAnnouncementsEditor();
     }
 
@@ -3632,7 +3516,336 @@
         </div>
     `);
 
-            renderTopBannerAndVacation();
+                        renderTopBannerAndVacation();
+</script>
+
+<div id="boutiquePrintArea"></div>
+<style id="dynamicPagePrintStyle"></style>
+
+<div class="modal-overlay" id="printCustomizeModal" style="z-index: 2690;" onclick="if(event.target.id==='printCustomizeModal') closePrintCustomizeModal()">
+    <div style="background:#fdf6f8; border:2px solid #d85a82; border-radius:20px; max-width:500px; width:100%; max-height:90vh; overflow-y:auto; padding:22px; position:relative; box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+        <button type="button" class="modal-close" onclick="closePrintCustomizeModal()">&times;</button>
+        <h3 style="font-family:'Playfair Display', serif; color:#d85a82; font-size:1.45rem; margin-bottom:4px;">Customize Packing Slip</h3>
+        <p style="font-size:0.82rem; color:#7a666d; margin-bottom:14px;">Set your paper size, logo, and slip text. Changes apply immediately!</p>
+
+        <div class="ed-item-box" style="padding:12px; margin-bottom:12px;">
+            <div class="ed-row-2">
+                <div>
+                    <label class="ed-label" style="margin-top:0;">Paper / Label Size</label>
+                    <select class="ed-input" id="edPrintPreset" onchange="savePrintPrefsFromModal()">
+                        <option value="letter">Standard Letter (8.5" &times; 11")</option>
+                        <option value="half">Half Sheet (8.5" &times; 5.5")</option>
+                        <option value="4x6">4" &times; 6" Thermal Label</option>
+                        <option value="custom">Custom Size (Inches)</option>
+                    </select>
+                </div>
+                <div id="customPrintSizeWrap" style="display:none;">
+                    <label class="ed-label" style="margin-top:0;">Width &times; Height (in)</label>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        <input class="ed-input" type="number" step="0.1" min="2" max="20" id="edPrintWidth" placeholder="W" oninput="savePrintPrefsFromModal()">
+                        <span>&times;</span>
+                        <input class="ed-input" type="number" step="0.1" min="2" max="20" id="edPrintHeight" placeholder="H" oninput="savePrintPrefsFromModal()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ed-item-box" style="padding:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img id="edPrintLogoPreview" src="/queenclown-Photoroom.png" style="width:42px; height:42px; object-fit:contain; border-radius:8px; border:1px solid #f8dce4; background:#fff;">
+                    <div>
+                        <label style="font-size:0.82rem; font-weight:600; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                            <input type="checkbox" id="edPrintShowLogo" onchange="savePrintPrefsFromModal()"> Show Logo on Slip
+                        </label>
+                        <div style="display:flex; gap:8px; margin-top:3px;">
+                            <label style="font-size:0.75rem; color:#d85a82; font-weight:600; text-decoration:underline; cursor:pointer;">
+                                Upload Custom Logo
+                                <input type="file" accept="image/*" style="display:none;" onchange="handlePrintLogoUpload(event)">
+                            </label>
+                            <button type="button" onclick="resetPrintLogo()" style="background:none; border:none; font-size:0.75rem; color:#7a666d; text-decoration:underline; cursor:pointer;">Reset Default</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ed-row-2">
+                <div>
+                    <label class="ed-label">Shop Header Title</label>
+                    <input class="ed-input" type="text" id="edPrintShopTitle" oninput="savePrintPrefsFromModal()">
+                </div>
+                <div>
+                    <label class="ed-label">Tagline / Sub-header</label>
+                    <input class="ed-input" type="text" id="edPrintTagline" oninput="savePrintPrefsFromModal()">
+                </div>
+            </div>
+        </div>
+
+        <div class="ed-item-box" style="padding:12px; margin-bottom:12px;">
+            <label style="font-size:0.82rem; font-weight:600; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px; margin-bottom:4px;">
+                <input type="checkbox" id="edPrintShowReturn" onchange="savePrintPrefsFromModal()"> Include Return Address
+            </label>
+            <textarea class="ed-textarea" id="edPrintReturnAddress" style="height:54px;" placeholder="North Country Cash Queen&#10;123 Main St, City, ST 12345" oninput="savePrintPrefsFromModal()"></textarea>
+
+            <label class="ed-label">Socials / Discount Code Line</label>
+            <input class="ed-input" type="text" id="edPrintSocialLine" placeholder="YouTube & IG: @Northcountrycashqueen • Code QUEEN10" oninput="savePrintPrefsFromModal()">
+
+            <label class="ed-label">Personal Thank-You Note</label>
+            <input class="ed-input" type="text" id="edPrintFooterNote" placeholder="Thank you so much for supporting my small business!" oninput="savePrintPrefsFromModal()">
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:16px; padding:0 4px;">
+            <label style="font-size:0.82rem; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                <input type="checkbox" id="edPrintHidePrices" onchange="savePrintPrefsFromModal()"> Hide prices (Gift mode)
+            </label>
+            <label style="font-size:0.82rem; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                <input type="checkbox" id="edPrintAutoPack" onchange="savePrintPrefsFromModal()"> Auto-mark Packed after printing
+            </label>
+        </div>
+
+        <button type="button" class="btn-pink" style="width:100%; padding:11px; font-size:0.95rem;" onclick="closePrintCustomizeModal()">Done</button>
+    </div>
+</div>
+<script>
+function getActivePrintPrefs() {
+    const local = JSON.parse(localStorage.getItem('nccq_print_prefs') || '{}');
+    return {
+        printPreset: editorSettings.printPreset || local.printPreset || 'letter',
+        printWidth: editorSettings.printWidth || local.printWidth || 4,
+        printHeight: editorSettings.printHeight || local.printHeight || 6,
+        printShowLogo: editorSettings.printShowLogo !== undefined ? editorSettings.printShowLogo : (local.printShowLogo !== false),
+        printLogoUrl: editorSettings.printLogoUrl || local.printLogoUrl || '/queenclown-Photoroom.png',
+        printShopTitle: editorSettings.printShopTitle || local.printShopTitle || 'North Country Cash Queen',
+        printTagline: editorSettings.printTagline ?? local.printTagline ?? 'Handmade Savings Challenges & Budgeting Goodies',
+        printShowReturn: Boolean(editorSettings.printShowReturn ?? local.printShowReturn),
+        printReturnAddress: editorSettings.printReturnAddress ?? local.printReturnAddress ?? '',
+        printSocialLine: editorSettings.printSocialLine ?? local.printSocialLine ?? 'YouTube & IG: @Northcountrycashqueen',
+        printFooterNote: editorSettings.printFooterNote ?? local.printFooterNote ?? editorSettings.packingSlipNote ?? 'Thank you so much for supporting my small business!',
+        printHidePrices: Boolean(editorSettings.printHidePrices ?? local.printHidePrices),
+        printAutoPack: Boolean(editorSettings.printAutoPack ?? local.printAutoPack)
+    };
+}
+
+function openPrintCustomizeModal() {
+    const p = getActivePrintPrefs();
+    document.getElementById('edPrintPreset').value = p.printPreset;
+    document.getElementById('edPrintWidth').value = p.printWidth;
+    document.getElementById('edPrintHeight').value = p.printHeight;
+    document.getElementById('edPrintShowLogo').checked = p.printShowLogo;
+    document.getElementById('edPrintLogoPreview').src = p.printLogoUrl;
+    document.getElementById('edPrintShopTitle').value = p.printShopTitle;
+    document.getElementById('edPrintTagline').value = p.printTagline;
+    document.getElementById('edPrintShowReturn').checked = p.printShowReturn;
+    document.getElementById('edPrintReturnAddress').value = p.printReturnAddress;
+    document.getElementById('edPrintSocialLine').value = p.printSocialLine;
+    document.getElementById('edPrintFooterNote').value = p.printFooterNote;
+    document.getElementById('edPrintHidePrices').checked = p.printHidePrices;
+    document.getElementById('edPrintAutoPack').checked = p.printAutoPack;
+    document.getElementById('customPrintSizeWrap').style.display = p.printPreset === 'custom' ? 'block' : 'none';
+    document.getElementById('printCustomizeModal').style.display = 'flex';
+}
+
+function closePrintCustomizeModal() {
+    document.getElementById('printCustomizeModal').style.display = 'none';
+}
+
+function savePrintPrefsFromModal() {
+    const preset = document.getElementById('edPrintPreset').value;
+    document.getElementById('customPrintSizeWrap').style.display = preset === 'custom' ? 'block' : 'none';
+
+    const updated = {
+        printPreset: preset,
+        printWidth: parseFloat(document.getElementById('edPrintWidth').value) || 4,
+        printHeight: parseFloat(document.getElementById('edPrintHeight').value) || 6,
+        printShowLogo: document.getElementById('edPrintShowLogo').checked,
+        printLogoUrl: editorSettings.printLogoUrl || '/queenclown-Photoroom.png',
+        printShopTitle: document.getElementById('edPrintShopTitle').value,
+        printTagline: document.getElementById('edPrintTagline').value,
+        printShowReturn: document.getElementById('edPrintShowReturn').checked,
+        printReturnAddress: document.getElementById('edPrintReturnAddress').value,
+        printSocialLine: document.getElementById('edPrintSocialLine').value,
+        printFooterNote: document.getElementById('edPrintFooterNote').value,
+        printHidePrices: document.getElementById('edPrintHidePrices').checked,
+        printAutoPack: document.getElementById('edPrintAutoPack').checked
+    };
+
+    Object.assign(editorSettings, updated);
+    localStorage.setItem('nccq_print_prefs', JSON.stringify(updated));
+    markEditorDirty();
+}
+
+function handlePrintLogoUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 300;
+            let w = img.width, h = img.height;
+            if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
+            else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/png');
+            editorSettings.printLogoUrl = dataUrl;
+            document.getElementById('edPrintLogoPreview').src = dataUrl;
+            savePrintPrefsFromModal();
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function resetPrintLogo() {
+    editorSettings.printLogoUrl = '/queenclown-Photoroom.png';
+    document.getElementById('edPrintLogoPreview').src = '/queenclown-Photoroom.png';
+    savePrintPrefsFromModal();
+}
+function applyDynamicPageSize() {
+    const p = getActivePrintPrefs();
+    let w = '8.5in', h = '11in', margin = '0.4in', isCompact = false;
+
+    if (p.printPreset === 'half') {
+        w = '8.5in'; h = '5.5in'; margin = '0.28in'; isCompact = true;
+    } else if (p.printPreset === '4x6') {
+        w = '4in'; h = '6in'; margin = '0.18in'; isCompact = true;
+    } else if (p.printPreset === 'custom') {
+        w = p.printWidth + 'in'; h = p.printHeight + 'in';
+        margin = p.printWidth <= 5 ? '0.18in' : '0.35in';
+        isCompact = p.printWidth <= 5.5 || p.printHeight <= 6;
+    }
+
+    document.getElementById('dynamicPagePrintStyle').textContent = `@page { size: ${w} ${h}; margin: ${margin}; }`;
+    return { isCompact, prefs: p };
+}
+
+function buildOrderSlipHtml(order, isCompact, p) {
+    const dateStr = order.date ? new Date(order.date).toLocaleDateString() : '';
+    const shortId = (order.id || '').slice(-8).toUpperCase();
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    return `
+        <div class="print-slip ${isCompact ? 'compact' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1.5px solid #222; padding-bottom:8px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    ${p.printShowLogo && p.printLogoUrl ? `<img class="print-logo" src="${p.printLogoUrl}" style="width:48px; height:48px; object-fit:contain; flex-shrink:0;">` : ''}
+                    <div>
+                        <h2 style="margin:0; font-size:17px; font-weight:700;">${escapeHtml(p.printShopTitle)}</h2>
+                        ${p.printTagline ? `<div style="font-size:11px; color:#555;">${escapeHtml(p.printTagline)}</div>` : ''}
+                    </div>
+                </div>
+                <div style="text-align:right; font-size:11px; flex-shrink:0;">
+                    <div><strong>Order:</strong> #${escapeHtml(shortId)}</div>
+                    <div><strong>Date:</strong> ${escapeHtml(dateStr)}</div>
+                </div>
+            </div>
+
+            ${p.printShowReturn && p.printReturnAddress ? `
+                <div style="font-size:10px; color:#444; margin-bottom:8px; white-space:pre-line;"><strong>From:</strong> ${escapeHtml(p.printReturnAddress)}</div>
+            ` : ''}
+
+            <div class="print-addr" style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:9px; margin-bottom:10px;">
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#555; margin-bottom:2px;">Ship To:</div>
+                <div style="font-weight:700; font-size:13px;">${escapeHtml(order.customerName || 'Customer')}</div>
+                <div style="white-space:pre-line; font-size:12px; margin-top:2px;">${escapeHtml(order.shippingAddress || 'No shipping address provided')}</div>
+            </div>
+
+            <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#555; margin-bottom:4px;">Packing Checklist:</div>
+            <div style="border-top:1px solid #222; margin-bottom:10px;">
+                ${items.map(line => `
+                    <div class="print-item-row" style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #ccc; font-size:13px;">
+                        <span style="display:inline-block; width:13px; height:13px; border:1.5px solid #222; border-radius:3px; flex-shrink:0;"></span>
+                        <span style="font-weight:500;">${escapeHtml(line)}</span>
+                    </div>
+                `).join('')}
+            </div>
+
+            ${!p.printHidePrices ? `
+                <div style="text-align:right; font-size:13px; font-weight:700; margin-bottom:8px;">
+                    Total Paid: $${Number(order.total || 0).toFixed(2)}
+                </div>
+            ` : ''}
+
+            ${(p.printFooterNote || p.printSocialLine) ? `
+                <div style="text-align:center; border-top:1px solid #ddd; padding-top:7px;">
+                    ${p.printFooterNote ? `<div style="font-size:11px; font-style:italic; color:#333;">${escapeHtml(p.printFooterNote)}</div>` : ''}
+                    ${p.printSocialLine ? `<div style="font-size:10px; font-weight:600; color:#555; margin-top:2px;">${escapeHtml(p.printSocialLine)}</div>` : ''}
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
+function triggerPrintBatch(orderIndices) {
+    if (!orderIndices.length) {
+        showBoutiqueNotice("Nothing to Print", "There are no unpacked orders right now!");
+        return;
+    }
+    const { isCompact, prefs } = applyDynamicPageSize();
+    document.getElementById('boutiquePrintArea').innerHTML = orderIndices
+        .map(i => buildOrderSlipHtml(editorRecentOrders[i], isCompact, prefs))
+        .join('');
+
+    window.print();
+
+    if (prefs.printAutoPack) {
+        orderIndices.forEach(i => { if (editorRecentOrders[i]) editorRecentOrders[i].packed = true; });
+        markEditorDirty();
+        renderRecentOrdersEditor();
+    }
+}
+
+function printSingleOrder(idx) {
+    if (editorRecentOrders[idx]) triggerPrintBatch([idx]);
+}
+
+function printAllUnpacked() {
+    const indices = editorRecentOrders.map((o, idx) => (!o.packed ? idx : -1)).filter(idx => idx !== -1);
+    triggerPrintBatch(indices);
+}
+
+function printPickList() {
+    const unpacked = editorRecentOrders.filter(o => !o.packed);
+    if (!unpacked.length) {
+        showBoutiqueNotice("All Caught Up!", "No unpacked orders left to pull items for.");
+        return;
+    }
+    const totals = {};
+    unpacked.forEach(order => {
+        (order.items || []).forEach(line => {
+            const match = String(line).match(/^(\d+)x\s+(.+)$/);
+            const qty = match ? Number(match[1]) : 1;
+            const name = match ? match[2].trim() : String(line).trim();
+            totals[name] = (totals[name] || 0) + qty;
+        });
+    });
+
+    const { isCompact } = applyDynamicPageSize();
+    const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+    document.getElementById('boutiquePrintArea').innerHTML = `
+        <div class="print-slip ${isCompact ? 'compact' : ''}">
+            <h2 style="margin:0 0 4px; font-size:18px;">Master Pick List (${unpacked.length} Orders)</h2>
+            <div style="font-size:11px; color:#555; margin-bottom:12px;">Printed ${new Date().toLocaleString()}</div>
+            <div style="border-top:1.5px solid #222;">
+                ${sorted.map(([name, qty]) => `
+                    <div class="print-item-row" style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px dashed #ccc; font-size:13px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="display:inline-block; width:13px; height:13px; border:1.5px solid #222; border-radius:3px;"></span>
+                            <strong>${escapeHtml(name)}</strong>
+                        </div>
+                        <span style="font-weight:700; font-size:14px;">&times; ${qty}</span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+     window.print();
+}
 </script>
 </body>
 </html>
+
+
