@@ -517,17 +517,6 @@ export default {
           });
         }
 
-    // 4. ADMIN SAVE & PUBLISH LIVE (POST /api/admin/save)
-    if (url.pathname === "/api/admin/save" && request.method === "POST") {
-      try {
-        const body = await request.json();
-        if (!env.ADMIN_PASSWORD || body.password !== env.ADMIN_PASSWORD) {
-          return new Response(JSON.stringify({ error: "Incorrect password." }), {
-            status: 401,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-
         const cleanProducts = Array.isArray(body.products) ? await Promise.all(body.products.map(async (p) => {
           const updated = { ...p };
           if (typeof updated.image === "string" && updated.image.startsWith("data:image/")) {
