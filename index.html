@@ -994,14 +994,16 @@
             </div>
         </div>
         <div class="channel-intro">
-            <p>Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.</p>
-            <div class="social-links-row">
-                <a href="https://www.youtube.com/@Northcountrycashqueen" target="_blank" rel="noopener" class="yt-btn">▶ YouTube</a>
-                <a href="https://www.instagram.com/northcountrycashqueen/" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
-                <a href="https://ko-fi.com/northcountrycashqueen" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
+            <p id="channelWelcomeText">Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.</p>
+            <div class="social-links-row" id="socialLinksRow">
+                <span id="dynamicSocialLinks" style="display:contents;">
+                    <a href="https://youtube.com" target="_blank" rel="noopener" class="yt-btn">YouTube</a>
+                    <a href="https://instagram.com" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
+                    <a href="https://ko-fi.com" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
+                </span>
                 <button id="open-comments-btn" style="padding: 10px 20px; font-size: 15px; font-weight: 600; background: #d63384; color: #fff; border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(214, 51, 132, 0.25); transition: transform 0.15s ease;">
-  💬 Latest Video Comments
-</button>
+                    Latest Video Comments
+                </button>
             </div>
         </div>
     </header>
@@ -1433,6 +1435,16 @@
                                 <button type="button" onclick="resetHeaderBanner()" style="background:none; border:none; font-size:0.76rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Reset</button>
                             </div>
                         </div>
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
+                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Welcome Message &amp; Social Links</strong>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Customize the intro text under your banner and toggle or paste URLs for your top social channels.</p>
+                        
+                        <label class="ed-label">Header Welcome Text</label>
+                        <textarea class="ed-textarea" id="edWelcomeTextInput" style="height:62px; margin-bottom:10px;" oninput="editorSettings.welcomeText = this.value; markEditorDirty();"></textarea>
+
+                        <div id="editorSocialLinksList"></div>
                     </div>
 
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
@@ -3235,7 +3247,7 @@
             }
         }
 
-        const checkoutBtn = document.getElementById('checkoutBtn');
+                const checkoutBtn = document.getElementById('checkoutBtn');
         if (checkoutBtn) {
             checkoutBtn.disabled = Boolean(shopSettings.vacationMode);
             checkoutBtn.innerText = shopSettings.vacationMode ? " Shop on Break (Checkout Paused)" : "Proceed to Checkout";
@@ -3243,6 +3255,37 @@
             checkoutBtn.style.cursor = shopSettings.vacationMode ? "not-allowed" : "pointer";
         }
         if (typeof renderStorefrontGames === 'function') renderStorefrontGames();
+        renderStorefrontIntroAndSocials();
+    }
+
+    const DEFAULT_SOCIAL_LINKS = [
+        { id: "soc-yt", label: "YouTube", url: "https://youtube.com", enabled: true, style: "yt" },
+        { id: "soc-ig", label: "Instagram", url: "https://instagram.com", enabled: true, style: "pill" },
+        { id: "soc-tt", label: "TikTok", url: "", enabled: false, style: "pill" },
+        { id: "soc-etsy", label: "Etsy", url: "", enabled: false, style: "pill" },
+        { id: "soc-kofi", label: "Ko-fi", url: "https://ko-fi.com", enabled: true, style: "pill" },
+        { id: "soc-fb", label: "Facebook", url: "", enabled: false, style: "pill" }
+    ];
+
+    function renderStorefrontIntroAndSocials() {
+        const welcomeEl = document.getElementById("channelWelcomeText");
+        if (welcomeEl && shopSettings.welcomeText) {
+            welcomeEl.textContent = shopSettings.welcomeText;
+        }
+        const wrap = document.getElementById("dynamicSocialLinks");
+        if (!wrap) return;
+
+        const links = Array.isArray(shopSettings.socialLinks) && shopSettings.socialLinks.length > 0
+            ? shopSettings.socialLinks
+            : DEFAULT_SOCIAL_LINKS;
+
+        wrap.innerHTML = links
+            .filter(l => l.enabled !== false && l.url && l.url.trim())
+            .map(l => {
+                const cls = l.style === "yt" ? "yt-btn" : "social-pill-btn";
+                return `<a href="${escapeHtml(l.url.trim())}" target="_blank" rel="noopener" class="${cls}">${escapeHtml(l.label)}</a>`;
+            })
+            .join("");
     }
     function renderEditorSnapshot() {
         const totalEl = document.getElementById('statTotalProducts');
@@ -3455,6 +3498,32 @@
         renderThemeEditorControls();
         renderAnnouncementsEditor();
         renderMiniGamesEditor();
+        renderSocialLinksEditor();
+    }
+
+    function renderSocialLinksEditor() {
+        const welcomeIn = document.getElementById("edWelcomeTextInput");
+        if (welcomeIn) {
+            welcomeIn.value = editorSettings.welcomeText || "Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.";
+        }
+
+        const list = document.getElementById("editorSocialLinksList");
+        if (!list) return;
+
+        if (!Array.isArray(editorSettings.socialLinks) || editorSettings.socialLinks.length === 0) {
+            editorSettings.socialLinks = JSON.parse(JSON.stringify(DEFAULT_SOCIAL_LINKS));
+        }
+
+        list.innerHTML = editorSettings.socialLinks.map((link, idx) => `
+            <div style="display:flex; align-items:center; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:6px 10px; margin-bottom:6px;">
+                <label class="ed-toggle-switch" style="width:40px; height:22px;">
+                    <input type="checkbox" ${link.enabled !== false ? "checked" : ""} onchange="editorSettings.socialLinks[${idx}].enabled = this.checked; markEditorDirty();">
+                    <span class="ed-toggle-slider"></span>
+                </label>
+                <span style="font-size:0.82rem; font-weight:600; color:#3a2e32; min-width:76px;">${escapeHtml(link.label)}</span>
+                <input class="ed-input" type="url" value="${escapeHtml(link.url || "")}" placeholder="https://..." oninput="editorSettings.socialLinks[${idx}].url = this.value; markEditorDirty();" style="padding:5px 8px; font-size:0.82rem; margin:0;">
+            </div>
+        `).join("");
     }
 
     function toggleEditorGamesSection(isOn) {
