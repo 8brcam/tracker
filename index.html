@@ -2597,14 +2597,34 @@
             }
         }
 
-            async function logoutAdmin() {
+                    let pendingLogoutAfterDiscard = false;
+
+        async function performAdminLogout() {
+            pendingLogoutAfterDiscard = false;
+            clearCashqueenHash();
             await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
             document.getElementById('secretEditorOverlay').style.display = 'none';
+        }
+
+        async function logoutAdmin() {
+            if (editorHasUnsavedChanges) {
+                pendingLogoutAfterDiscard = true;
+                document.getElementById('unsavedChangesModal').style.display = 'flex';
+                return;
+            }
+            await performAdminLogout();
+        }
+
+                function clearCashqueenHash() {
+            if (window.location.hash === '#cashqueen') {
+                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+            }
         }
 
         function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
             if (hashId === 'cashqueen') {
+                clearCashqueenHash();
                 openSecretEditor();
             } else if (hashId && productDetails[hashId]) {
                 openModal(hashId);
@@ -3111,20 +3131,27 @@
         }
     });
 
-        function attemptCloseEditor() {
+     function attemptCloseEditor() {
+        pendingLogoutAfterDiscard = false;
         if (editorHasUnsavedChanges) {
             document.getElementById('unsavedChangesModal').style.display = 'flex';
             return;
         }
+        clearCashqueenHash();
         clearEditorDirty();
         document.getElementById('secretEditorOverlay').style.display = 'none';
     }
 
-        function confirmDiscardEditorChanges() {
+        async function confirmDiscardEditorChanges() {
         document.getElementById('unsavedChangesModal').style.display = 'none';
         applySiteTheme(shopSettings);
         clearEditorDirty();
-        document.getElementById('secretEditorOverlay').style.display = 'none';
+        if (pendingLogoutAfterDiscard) {
+            await performAdminLogout();
+        } else {
+            clearCashqueenHash();
+            document.getElementById('secretEditorOverlay').style.display = 'none';
+        }
     }
 
             const SITE_THEMES = {
