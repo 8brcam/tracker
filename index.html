@@ -1008,9 +1008,9 @@
         </div>
     </header>
     <main class="container">
-        <section id="fun" class="fun-strip" style="text-align: center;">
-            <h2>A Little Extra Fun</h2>
-            <p>Want a quick break while you browse? Play a mini-game!</p>
+            <section id="fun" class="fun-strip" style="text-align: center;">
+            <h2 id="funSectionTitle">A Little Extra Fun</h2>
+            <p id="funSectionSubtitle">Want a quick break while you browse? Play a mini-game!</p>
             <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: #f8a5c2; color: #fff; cursor: pointer; box-shadow: 0 4px 10px rgba(248, 165, 194, 0.35);">
                 🎮 Play Mini-Games
             </button>
@@ -1058,8 +1058,8 @@
                         
                         <!-- Crown & Arcade Badge -->
                         <div style="display: inline-flex; align-items: center; gap: 5px; background: #ffffff; color: #ad1457; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #f8bbd0; box-shadow: 0 2px 6px rgba(248, 165, 194, 0.2); margin-bottom: 8px;">
-                            <span>👑</span>
-                            <span>Cash Queen Arcade</span>
+                            <span></span>
+                            <span id="arcadeBadgeTitle">Cash Queen Arcade</span>
                         </div>
 
                         <!-- Styled Title with Sparkles -->
@@ -1103,8 +1103,15 @@
                 const funSection = document.getElementById('fun');
                 const navFunLink = document.querySelector('.top-nav a[href="#fun"]');
                 const tabsContainer = document.getElementById('gameTabs');
+                const funTitleEl = document.getElementById('funSectionTitle');
+                const funSubEl = document.getElementById('funSectionSubtitle');
+                const arcadeTitleEl = document.getElementById('arcadeBadgeTitle');
                 const activeGames = getActiveMiniGames();
                 const showSection = (shopSettings.gamesSectionEnabled !== false) && activeGames.length > 0;
+
+                if (funTitleEl) funTitleEl.textContent = shopSettings.funSectionTitle || 'A Little Extra Fun';
+                if (funSubEl) funSubEl.textContent = shopSettings.funSectionSubtitle || 'Want a quick break while you browse? Play a mini-game!';
+                if (arcadeTitleEl) arcadeTitleEl.textContent = shopSettings.arcadeTitle || 'Cash Queen Arcade';
 
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
@@ -3570,16 +3577,35 @@
             editorSettings.miniGames = JSON.parse(JSON.stringify(defaultMiniGames));
         }
 
-        list.innerHTML = editorSettings.miniGames.map((game, idx) => `
+        const headerControlsHtml = `
+            <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-bottom:10px;">
+                <div class="ed-row-2" style="margin-bottom:8px;">
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Fun Section Heading</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(editorSettings.funSectionTitle || 'A Little Extra Fun')}" placeholder="A Little Extra Fun" oninput="editorSettings.funSectionTitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
+                    </div>
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Arcade Badge Title</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(editorSettings.arcadeTitle || 'Cash Queen Arcade')}" placeholder="Cash Queen Arcade" oninput="editorSettings.arcadeTitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
+                    </div>
+                </div>
+                <div>
+                    <label class="ed-label" style="margin-top:0;">Fun Section Subtext</label>
+                    <input class="ed-input" type="text" value="${escapeHtml(editorSettings.funSectionSubtitle || 'Want a quick break while you browse? Play a mini-game!')}" placeholder="Want a quick break while you browse? Play a mini-game!" oninput="editorSettings.funSectionSubtitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
+                </div>
+            </div>
+        `;
+
+        list.innerHTML = headerControlsHtml + editorSettings.miniGames.map((game, idx) => `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:150px;">
+                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:160px;">
                     <label class="ed-toggle-switch" style="width:40px; height:22px;">
                         <input type="checkbox" ${game.enabled !== false ? 'checked' : ''} onchange="toggleSingleMiniGame(${idx}, this.checked)">
                         <span class="ed-toggle-slider"></span>
                     </label>
-                    <div style="min-width:0;">
-                        <div style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(game.label)}</div>
-                        <div style="font-size:0.72rem; color:#7a666d;">${escapeHtml(game.file)}</div>
+                    <div style="flex:1; min-width:0;">
+                        <input class="ed-input" type="text" value="${escapeHtml(game.label)}" maxlength="40" oninput="editorSettings.miniGames[${idx}].label = this.value; markEditorDirty();" style="padding:4px 8px; font-size:0.84rem; font-weight:600; margin-bottom:2px;">
+                        <div style="font-size:0.7rem; color:#7a666d; padding-left:2px;">${escapeHtml(game.file)}</div>
                     </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
