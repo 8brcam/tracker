@@ -498,7 +498,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-top: 1px solid #f5e6ea;
+            border-top: 1px solid var(--soft-pink);
             padding: 12px 18px 16px;
             height: 62px;
         }
@@ -768,13 +768,13 @@
         }
         .vacation-banner {
             display: none;
-            background: linear-gradient(135deg, #fff0f5, #ffe4ec);
-            border-bottom: 1.5px solid #f2b8ca;
-            color: #880e4f;
+            background: var(--bg-color);
+            border-bottom: 1.5px solid var(--primary-pink);
+            color: var(--primary-pink);
             text-align: center;
             padding: 11px 16px;
             font-size: 0.9rem;
-            font-weight: 500;
+            font-weight: 600;
         }
 
 
@@ -1237,10 +1237,10 @@
             </div>
         </section>
     </main>
-    <div class="modal-overlay" id="productModal" onclick="if(event.target.id==='productModal') closeModal()">
+        <div class="modal-overlay" id="productModal" onclick="if(event.target.id==='productModal') closeModal()">
         <div class="modal-box">
             <button class="modal-close" onclick="closeModal()">&times;</button>
-            <div style="background: #fdf6f8; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 15px;">
+            <div style="background: var(--bg-color); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 15px;">
                 <img src="" alt="" id="modalImg" class="modal-img">
                 <div id="modalThumbs" style="display: flex; gap: 10px; margin-top: 12px; justify-content: center;"></div>
             </div>
@@ -1263,13 +1263,13 @@
         <div class="basket-items" id="basketItems">
             <p style="color: var(--text-muted); text-align: center; margin-top: 40px;">Your basket is currently empty.</p>
         </div>
-        <div class="basket-footer">
-            <div id="shipping-card" style="background: #fff5f7; border: 1px solid #fbcfe8; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: center; transition: all 0.3s ease;">
-                <p id="shipping-text" style="margin: 0 0 8px 0; font-size: 0.88rem; color: #831843; letter-spacing: 0.2px;">
+            <div class="basket-footer">
+            <div id="shipping-card" style="background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; text-align: center; transition: all 0.3s ease;">
+                <p id="shipping-text" style="margin: 0 0 8px 0; font-size: 0.88rem; color: var(--text-dark); letter-spacing: 0.2px;">
                     Free shipping on orders <strong>$50.00+</strong> (otherwise $6.00)
                 </p>
-                <div style="width: 100%; height: 6px; background: #fce7f3; border-radius: 99px; overflow: hidden;">
-                    <div id="shipping-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #f472b6, #db2777); border-radius: 99px; transition: width 0.4s ease;"></div>
+                <div style="width: 100%; height: 6px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
+                    <div id="shipping-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--rose-gold), var(--primary-pink)); border-radius: 99px; transition: width 0.4s ease;"></div>
                 </div>
             </div>
 
@@ -1742,7 +1742,7 @@
             const thumbsContainer = document.getElementById('modalThumbs');
             if (photos.length > 1) {
                 thumbsContainer.innerHTML = photos.map((src, i) => `
-                    <img src="${src}" onclick="switchModalPhoto('${src}', this)" style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; border:${i === 0 ? '2.5px solid #d85a82' : '1.5px solid #f8dce4'};">
+                    <img src="${src}" onclick="switchModalPhoto('${src}', this)" style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; border:${i === 0 ? '2.5px solid var(--primary-pink)' : '1.5px solid var(--soft-pink)'};">
                 `).join('');
             } else {
                 thumbsContainer.innerHTML = '';
@@ -1784,11 +1784,11 @@
             document.getElementById('productModal').style.display = 'flex';
         }
 
-        function switchModalPhoto(src, clickedThumb) {
+         function switchModalPhoto(src, clickedThumb) {
             document.getElementById('modalImg').src = src;
             const allThumbs = document.querySelectorAll('#modalThumbs img');
-            allThumbs.forEach(img => img.style.border = '1.5px solid #f8dce4');
-            clickedThumb.style.border = '2.5px solid #d85a82';
+            allThumbs.forEach(img => img.style.border = '1.5px solid var(--soft-pink)');
+            clickedThumb.style.border = '2.5px solid var(--primary-pink)';
         }
 
         function closeModal() {
@@ -1858,9 +1858,9 @@
                             <div style="font-weight: 500; font-size: 0.95rem;">${item.name}</div>
                             <div style="color: var(--primary-pink); font-size: 0.88rem;">$${item.price.toFixed(2)} each</div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 6px; background: #fdf6f8; padding: 4px 8px; border-radius: 20px; border: 1px solid #f8dce4;">
+                        <div style="display: flex; align-items: center; gap: 6px; background: var(--bg-color); padding: 4px 8px; border-radius: 20px; border: 1px solid var(--soft-pink);">
                             <button onclick="changeQty(${idx}, -1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">&minus;</button>
-                            <span style="font-weight: 600; min-width: 18px; text-align: center; font-size: 0.9rem;">${item.qty}</span>
+                            <span style="font-weight: 600; min-width: 18px; text-align: center; font-size: 0.9rem; color: var(--text-dark);">${item.qty}</span>
                             <button onclick="changeQty(${idx}, 1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">+</button>
                         </div>
                         <button class="remove-btn" onclick="removeFromBasket(${idx})">Remove</button>
@@ -2975,10 +2975,10 @@
     };
     </script>
     <div id="comments-modal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 9999; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(3px);">
-    <div style="background: #fff; color: #222; width: 100%; max-width: 500px; max-height: 80vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.25); font-family: inherit;">
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #f3e5ec; background: #fff8fb;">
-        <h3 style="margin: 0; font-size: 18px;">✨ Latest YouTube Video Comments</h3>
-        <button id="close-comments-btn" style="background: none; border: none; font-size: 24px; line-height: 1; cursor: pointer; color: #666;">&times;</button>
+    <div style="background: var(--card-bg); color: var(--text-dark); border: 1.5px solid var(--soft-pink); width: 100%; max-width: 500px; max-height: 80vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.25); font-family: inherit;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--soft-pink); background: var(--bg-color);">
+        <h3 style="margin: 0; font-size: 18px; color: var(--primary-pink);"> Latest YouTube Video Comments</h3>
+        <button id="close-comments-btn" style="background: none; border: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--text-muted);">&times;</button>
       </div>
       <div id="yt-comments" style="padding: 20px; overflow-y: auto;">
         Loading community love...
@@ -3007,10 +3007,10 @@
         }
 
         container.innerHTML = data.comments.map(c => `
-          <div style="display:flex; gap:12px; margin-bottom:16px; border-bottom:1px solid #f5ebf0; padding-bottom:12px;">
-            <img src="${c.avatar}" alt="" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border: 2px solid #fce4ec;">
+          <div style="display:flex; gap:12px; margin-bottom:16px; border-bottom:1px solid var(--soft-pink); padding-bottom:12px;">
+            <img src="${c.avatar}" alt="" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border: 2px solid var(--soft-pink);">
              <div>
-              <strong>${escapeHtml(c.author)}</strong> <small style="color:#888;">${escapeHtml(c.published)}</small>
+              <strong>${escapeHtml(c.author)}</strong> <small style="color:var(--text-muted);">${escapeHtml(c.published)}</small>
               <p style="margin:4px 0 0; line-height:1.45;">${escapeHtml(c.text)}</p>
             </div>
           </div>
@@ -3786,7 +3786,7 @@
         }
         await _baseCheckout();
     };
-    updateShippingBanner = function(cartSubtotal) {
+        updateShippingBanner = function(cartSubtotal) {
         const FREE_SHIPPING_THRESHOLD = Number(shopSettings.freeShippingThreshold ?? 50);
         const STANDARD_SHIPPING_COST = Number(shopSettings.flatShippingRate ?? 6);
         const card = document.getElementById("shipping-card");
@@ -3794,37 +3794,35 @@
         const bar = document.getElementById("shipping-progress-bar");
         if (!card || !text || !bar) return;
 
+        card.style.background = "var(--bg-color)";
+
         if (FREE_SHIPPING_THRESHOLD <= 0) {
             bar.style.width = "100%";
-            card.style.background = "#fdf2f8";
-            card.style.borderColor = "#db2777";
-            text.style.color = "#9d174d";
-            bar.style.background = "#db2777";
-            text.innerHTML = `✨ <strong>Free shipping</strong> on all orders!`;
+            card.style.borderColor = "var(--primary-pink)";
+            text.style.color = "var(--primary-pink)";
+            bar.style.background = "var(--primary-pink)";
+            text.innerHTML = ` <strong>Free shipping</strong> on all orders!`;
             return;
         }
         const percent = Math.min(100, (cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100);
         bar.style.width = `${percent}%`;
 
         if (cartSubtotal <= 0) {
-            card.style.background = "#fff5f7";
-            card.style.borderColor = "#fbcfe8";
-            text.style.color = "#831843";
-            bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
+            card.style.borderColor = "var(--soft-pink)";
+            text.style.color = "var(--text-dark)";
+            bar.style.background = "linear-gradient(90deg, var(--rose-gold), var(--primary-pink))";
             text.innerHTML = `Free shipping on orders <strong>$${FREE_SHIPPING_THRESHOLD.toFixed(2)}+</strong> (otherwise $${STANDARD_SHIPPING_COST.toFixed(2)})`;
         } else if (cartSubtotal < FREE_SHIPPING_THRESHOLD) {
             const amountLeft = (FREE_SHIPPING_THRESHOLD - cartSubtotal).toFixed(2);
-            card.style.background = "#fff5f7";
-            card.style.borderColor = "#f9a8d4";
-            text.style.color = "#831843";
-            bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
-            text.innerHTML = `You're only <strong>$${amountLeft}</strong> away from <strong>free shipping</strong> ✨`;
+            card.style.borderColor = "var(--rose-gold)";
+            text.style.color = "var(--text-dark)";
+            bar.style.background = "linear-gradient(90deg, var(--rose-gold), var(--primary-pink))";
+            text.innerHTML = `You're only <strong>$${amountLeft}</strong> away from <strong>free shipping</strong> `;
         } else {
-            card.style.background = "#fdf2f8";
-            card.style.borderColor = "#db2777";
-            text.style.color = "#9d174d";
-            bar.style.background = "#db2777";
-            text.innerHTML = `✨ You’ve unlocked <strong>free shipping!</strong>`;
+            card.style.borderColor = "var(--primary-pink)";
+            text.style.color = "var(--primary-pink)";
+            bar.style.background = "var(--primary-pink)";
+            text.innerHTML = ` You’ve unlocked <strong>free shipping!</strong>`;
         }
     };
 
