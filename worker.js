@@ -241,6 +241,7 @@ function normalizeShopSettings(rawSettings) {
           { id: "soc-etsy", label: "Etsy", url: "", enabled: false, style: "pill" },
           { id: "soc-kofi", label: "Ko-fi", url: "https://ko-fi.com", enabled: true, style: "pill" },
           { id: "soc-fb", label: "Facebook", url: "", enabled: false, style: "pill" },
+          { id: "soc-pin", label: "Pinterest", url: "", enabled: false, style: "pill" },
         ],
     customColors: s.customColors && typeof s.customColors === "object"
       ? {
