@@ -1154,14 +1154,16 @@
             });
         </script>
         <section id="shop">
-            <h2 class="section-title">Featured Goodies</h2>
+            <h2 class="section-title" id="shopSectionTitle">Featured Goodies</h2>
             <div class="category-filter-bar" id="categoryFilterBar"></div>
             <div class="product-grid" id="productGrid"></div>
         </section>
+
         <section id="reviews" style="margin-top: 65px;">
-            <h2 class="section-title">Customer Love &amp; Reviews</h2>
+            <h2 class="section-title" id="reviewsSectionTitle">Customer Love &amp; Reviews</h2>
             
             <div class="reviews-grid" id="reviewsGrid"></div>
+
 
             <div style="text-align: center; margin-bottom: 18px;">
             <button type="button" class="social-pill-btn" onclick="const w = document.getElementById('reviewFormWrapper'); const opening = (w.style.display === 'none' || !w.style.display); w.style.display = opening ? 'block' : 'none'; if (opening && window.turnstile && !document.querySelector('#reviewTurnstileBox iframe')) { turnstile.render('#reviewTurnstileBox', { sitekey: '0x4AAAAAAGa9UcBQLERoQY2P', theme: 'light' }); }" style="cursor: pointer; font-family: 'Poppins', sans-serif;">✍️ Leave a Review</button>  
@@ -1444,7 +1446,19 @@
                         <label class="ed-label">Header Welcome Text</label>
                         <textarea class="ed-textarea" id="edWelcomeTextInput" style="height:62px; margin-bottom:10px;" oninput="editorSettings.welcomeText = this.value; markEditorDirty();"></textarea>
 
+                        <div class="ed-row-2" style="margin-bottom:10px;">
+                            <div>
+                                <label class="ed-label">Shop Section Heading</label>
+                                <input class="ed-input" type="text" id="edShopTitleInput" placeholder="Featured Goodies" oninput="editorSettings.shopSectionTitle = this.value; markEditorDirty();">
+                            </div>
+                            <div>
+                                <label class="ed-label">Reviews Section Heading</label>
+                                <input class="ed-input" type="text" id="edReviewsTitleInput" placeholder="Customer Love & Reviews" oninput="editorSettings.reviewsSectionTitle = this.value; markEditorDirty();">
+                            </div>
+                        </div>
+
                         <div id="editorSocialLinksList"></div>
+
                     </div>
 
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
@@ -3267,12 +3281,21 @@
         { id: "soc-fb", label: "Facebook", url: "", enabled: false, style: "pill" }
     ];
 
-    function renderStorefrontIntroAndSocials() {
+        function renderStorefrontIntroAndSocials() {
         const welcomeEl = document.getElementById("channelWelcomeText");
         if (welcomeEl && shopSettings.welcomeText) {
             welcomeEl.textContent = shopSettings.welcomeText;
         }
+        const shopTitleEl = document.getElementById("shopSectionTitle");
+        if (shopTitleEl) {
+            shopTitleEl.textContent = shopSettings.shopSectionTitle || "Featured Goodies";
+        }
+        const reviewsTitleEl = document.getElementById("reviewsSectionTitle");
+        if (reviewsTitleEl) {
+            reviewsTitleEl.textContent = shopSettings.reviewsSectionTitle || "Customer Love & Reviews";
+        }
         const wrap = document.getElementById("dynamicSocialLinks");
+
         if (!wrap) return;
 
         const links = Array.isArray(shopSettings.socialLinks) && shopSettings.socialLinks.length > 0
@@ -3501,13 +3524,22 @@
         renderSocialLinksEditor();
     }
 
-    function renderSocialLinksEditor() {
+        function renderSocialLinksEditor() {
         const welcomeIn = document.getElementById("edWelcomeTextInput");
         if (welcomeIn) {
             welcomeIn.value = editorSettings.welcomeText || "Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.";
         }
+        const shopTitleIn = document.getElementById("edShopTitleInput");
+        if (shopTitleIn) {
+            shopTitleIn.value = editorSettings.shopSectionTitle || "Featured Goodies";
+        }
+        const reviewsTitleIn = document.getElementById("edReviewsTitleInput");
+        if (reviewsTitleIn) {
+            reviewsTitleIn.value = editorSettings.reviewsSectionTitle || "Customer Love & Reviews";
+        }
 
         const list = document.getElementById("editorSocialLinksList");
+
         if (!list) return;
 
         if (!Array.isArray(editorSettings.socialLinks) || editorSettings.socialLinks.length === 0) {
