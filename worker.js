@@ -251,6 +251,15 @@ function normalizeShopSettings(rawSettings) {
         }
       : null,
     gamesSectionEnabled: s.gamesSectionEnabled !== false,
+    funSectionTitle: typeof s.funSectionTitle === "string" && s.funSectionTitle.trim()
+      ? s.funSectionTitle.trim().slice(0, 80)
+      : "A Little Extra Fun",
+    funSectionSubtitle: typeof s.funSectionSubtitle === "string" && s.funSectionSubtitle.trim()
+      ? s.funSectionSubtitle.trim().slice(0, 160)
+      : "Want a quick break while you browse? Play a mini-game!",
+    arcadeTitle: typeof s.arcadeTitle === "string" && s.arcadeTitle.trim()
+      ? s.arcadeTitle.trim().slice(0, 60)
+      : "Cash Queen Arcade",
     miniGames: Array.isArray(s.miniGames) && s.miniGames.length > 0
       ? s.miniGames
           .filter(g => g && typeof g.label === "string" && typeof g.file === "string" && g.file.trim())
