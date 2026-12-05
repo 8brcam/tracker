@@ -220,6 +220,9 @@ function normalizeShopSettings(rawSettings) {
     reviewsSectionTitle: typeof s.reviewsSectionTitle === "string" && s.reviewsSectionTitle.trim()
       ? s.reviewsSectionTitle.trim().slice(0, 80)
       : "Customer Love & Reviews",
+    loginGreetingName: typeof s.loginGreetingName === "string" && s.loginGreetingName.trim()
+      ? s.loginGreetingName.trim().slice(0, 60)
+      : "Cash Queen!",
 
     socialLinks: Array.isArray(s.socialLinks) && s.socialLinks.length > 0
       ? s.socialLinks
