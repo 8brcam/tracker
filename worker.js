@@ -211,6 +211,27 @@ function normalizeShopSettings(rawSettings) {
     printAutoPack: Boolean(s.printAutoPack),
     siteTheme: typeof s.siteTheme === "string" ? s.siteTheme.trim().slice(0, 30) : "pink",
     bannerUrl: typeof s.bannerUrl === "string" && s.bannerUrl.trim() ? s.bannerUrl.trim() : "northcountrycashqueenbanner.jpg",
+    welcomeText: typeof s.welcomeText === "string" && s.welcomeText.trim()
+      ? s.welcomeText.trim().slice(0, 350)
+      : "Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.",
+    socialLinks: Array.isArray(s.socialLinks) && s.socialLinks.length > 0
+      ? s.socialLinks
+          .filter(l => l && typeof l.label === "string")
+          .map(l => ({
+            id: String(l.id || "").slice(0, 30),
+            label: l.label.trim().slice(0, 30),
+            url: typeof l.url === "string" ? l.url.trim().slice(0, 300) : "",
+            enabled: l.enabled !== false,
+            style: l.style === "yt" ? "yt" : "pill",
+          }))
+      : [
+          { id: "soc-yt", label: "YouTube", url: "https://youtube.com", enabled: true, style: "yt" },
+          { id: "soc-ig", label: "Instagram", url: "https://instagram.com", enabled: true, style: "pill" },
+          { id: "soc-tt", label: "TikTok", url: "", enabled: false, style: "pill" },
+          { id: "soc-etsy", label: "Etsy", url: "", enabled: false, style: "pill" },
+          { id: "soc-kofi", label: "Ko-fi", url: "https://ko-fi.com", enabled: true, style: "pill" },
+          { id: "soc-fb", label: "Facebook", url: "", enabled: false, style: "pill" },
+        ],
     customColors: s.customColors && typeof s.customColors === "object"
       ? {
           bg: String(s.customColors.bg || "#fdf6f8").slice(0, 20),
