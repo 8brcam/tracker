@@ -214,6 +214,13 @@ function normalizeShopSettings(rawSettings) {
     welcomeText: typeof s.welcomeText === "string" && s.welcomeText.trim()
       ? s.welcomeText.trim().slice(0, 350)
       : "Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.",
+    shopSectionTitle: typeof s.shopSectionTitle === "string" && s.shopSectionTitle.trim()
+      ? s.shopSectionTitle.trim().slice(0, 80)
+      : "Featured Goodies",
+    reviewsSectionTitle: typeof s.reviewsSectionTitle === "string" && s.reviewsSectionTitle.trim()
+      ? s.reviewsSectionTitle.trim().slice(0, 80)
+      : "Customer Love & Reviews",
+
     socialLinks: Array.isArray(s.socialLinks) && s.socialLinks.length > 0
       ? s.socialLinks
           .filter(l => l && typeof l.label === "string")
