@@ -1,384 +1,287 @@
-const delayFail = () => new Promise(r => setTimeout(r, 900));
-
-const RESERVED_SLUGS = new Set([
-  "api", "admin", "signup", "login", "landing", "assets", "static",
-  "s", "checkout", "webhook", "billing", "stripe", "support", "help"
-]);
-
-function isValidSlug(slug) {
-  return typeof slug === "string" && /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(slug) && !RESERVED_SLUGS.has(slug);
-}
-
-// Helper: Salt + SHA-256 Hash Password (Web Crypto)
-async function hashPassword(password, saltHex) {
-  const salt = saltHex || Array.from(crypto.getRandomValues(new Uint8Array(16)))
-    .map(b => b.toString(16).padStart(2, "0")).join("");
-  const encoder = new TextEncoder();
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(`${salt}:${password}`));
-  const hashHex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return `${salt}:${hashHex}`;
-}
-
-async function verifyPassword(password, storedHash) {
-  if (!password || !storedHash || !storedHash.includes(":")) return false;
-  const [salt] = storedHash.split(":");
-  const computed = await hashPassword(password, salt);
-  return computed === storedHash;
-}
-
-// Helper: Verify Stripe Webhook Signature (HMAC-SHA256 + 5-min Replay Protection)
-async function verifyStripeSignature(rawBody, sigHeader, secret) {
-  if (!sigHeader || !secret) return false;
-  const parts = Object.fromEntries(sigHeader.split(",").map(p => p.split("=")));
-  if (!parts.t || !parts.v1) return false;
-
-  if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
-
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(`${parts.t}.${rawBody}`));
-  const expected = Array.from(new Uint8Array(signed)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return expected === parts.v1;
-}
-
-// Helper: Create & Verify Store-Scoped HttpOnly Admin Session Cookie (valid for 4 hours)
-async function signAdminSession(signingKey, slug, expiresAt) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(signingKey),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(`store-admin:${slug}:${expiresAt}`));
-  const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return `${expiresAt}.${hex}`;
-}
-
-async function isStoreAdminAuthorized(request, env, slug, meta, bodyPassword) {
-  if (!meta || !meta.passwordHash) return false;
-  const signingSecret = env.SESSION_SECRET || env.ADMIN_PASSWORD || meta.passwordHash;
-
-  if (bodyPassword && await verifyPassword(bodyPassword, meta.passwordHash)) {
-    return true;
-  }
-
-  const cookieHeader = request.headers.get("Cookie") || "";
-  const cookieName = `bd_session_${slug}`;
-  const regex = new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`);
-  const match = cookieHeader.match(regex);
-  if (!match) return false;
-
-  const [expStr, sig] = match[1].split(".");
-  const exp = Number(expStr);
-  if (!exp || Date.now() > exp || !sig) return false;
-
-  const expected = await signAdminSession(signingSecret, slug, exp);
-  return `${expStr}.${sig}` === expected;
-}
-
-// Helper: Check if Store Trial or $30/mo Subscription is Active
-function isStorePlanActive(meta) {
-  if (!meta) return false;
-  if (meta.planStatus === "active") return true;
-  if (meta.planStatus === "trialing" && Number(meta.trialEndsAt) > Date.now()) return true;
-  return false;
-}
-
-// Helper: Deduct Stock & Record Order Summary Once Per Paid Session (Multi-Tenant)
-async function deductStockOnce(env, slug, session) {
-  if (!slug || session.payment_status !== "paid" || !session.metadata?.purchased_items) {
-    return { updated: false };
-  }
-
-  const dataKey = `store:${slug}:data`;
-  const raw = env.SHOP_DATA ? await env.SHOP_DATA.get(dataKey) : null;
-  if (!raw) return { ok: false };
-
-  const storeData = JSON.parse(raw);
-  if (!Array.isArray(storeData.processedOrders)) storeData.processedOrders = [];
-  if (!Array.isArray(storeData.recentOrders)) storeData.recentOrders = [];
-
-  if (storeData.processedOrders.includes(session.id)) {
-    return { alreadyProcessed: true };
-  }
-
-  const purchased = JSON.parse(session.metadata.purchased_items);
-  const itemSummaries = [];
-
-  if (Array.isArray(storeData.products)) {
-    purchased.forEach(bought => {
-      const qty = Number(bought.qty || 1);
-      const prod = storeData.products.find(p => p.id === bought.id || p.name === bought.name);
-      if (prod) {
-        if (prod.stock !== undefined) {
-          prod.stock = Math.max(0, Number(prod.stock) - qty);
-        }
-        itemSummaries.push(`${qty}x ${prod.name}`);
-      } else {
-        itemSummaries.push(`${qty}x ${bought.name || bought.id || "Item"}`);
-      }
-    });
-  }
-
-  const shippingInfo =
-    session.collected_information?.shipping_details ||
-    session.shipping_details ||
-    null;
-
-  const customerName =
-    shippingInfo?.name ||
-    session.customer_details?.name ||
-    "Customer";
-  const customerEmail = session.customer_details?.email || "";
-  const addr = shippingInfo?.address || session.customer_details?.address || null;
-  const shippingAddress = addr
-    ? [
-        addr.line1,
-        addr.line2,
-        [addr.city, addr.state, addr.postal_code].filter(Boolean).join(", "),
-        addr.country,
-      ]
-        .filter(Boolean)
-        .join("\n")
-    : "";
-
-  const totalPaid =
-    typeof session.amount_total === "number"
-      ? +(session.amount_total / 100).toFixed(2)
-      : 0;
-
-  const noteField = Array.isArray(session.custom_fields)
-    ? session.custom_fields.find(f => f.key === "order_note")
-    : null;
-  const orderNote = noteField?.text?.value ? String(noteField.text.value).trim().slice(0, 300) : "";
-
-  storeData.recentOrders.unshift({
-    id: session.id,
-    date: new Date().toISOString(),
-    customerName,
-    customerEmail,
-    shippingAddress,
-    items: itemSummaries,
-    total: totalPaid,
-    orderNote,
-    packed: false,
-  });
-  storeData.recentOrders = storeData.recentOrders.slice(0, 1000);
-
-  storeData.processedOrders.unshift(session.id);
-  storeData.processedOrders = storeData.processedOrders.slice(0, 200);
-
-  await env.SHOP_DATA.put(dataKey, JSON.stringify(storeData));
-  return { updated: true };
-}
-
-// Helper: Save Base64 data:image/... into its own KV key and return /api/img/<key>
-async function uploadDataUrlToKV(env, dataUrl, prefix = "img") {
-  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return dataUrl;
-  if (!env.SHOP_DATA) return dataUrl;
-
-  const commaIdx = dataUrl.indexOf(",");
-  if (commaIdx === -1) return "";
-
-  const header = dataUrl.slice(5, commaIdx);
-  const base64Data = dataUrl.slice(commaIdx + 1);
-  const contentType = header.split(";").at(0) || "image/png";
-  const rawExt = contentType.split("/").at(1) || "png";
-  const ext = rawExt.replace("jpeg", "jpg").replace("+xml", "");
-
-  const binaryStr = atob(base64Data);
-  const bytes = new Uint8Array(binaryStr.length);
-  for (let i = 0; i < binaryStr.length; i++) {
-    bytes[i] = binaryStr.charCodeAt(i);
-  }
-
-  const key = `img:${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  await env.SHOP_DATA.put(key, bytes.buffer, {
-    metadata: { contentType },
-  });
-
-  return `/api/img/${key}`;
-}
-
-// Helper: Normalize Shop Settings with Clean Neutral Defaults for Any Store
-function normalizeShopSettings(rawSettings, fallbackStoreName = "My Boutique") {
-  const s = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
-  const threshold = Number(s.freeShippingThreshold);
-  const flatRate = Number(s.flatShippingRate);
-  const pWidth = Number(s.printWidth);
-  const pHeight = Number(s.printHeight);
-
-  const storeTitle = typeof s.storeName === "string" && s.storeName.trim()
-    ? s.storeName.trim().slice(0, 80)
-    : fallbackStoreName;
-
-  return {
-    storeName: storeTitle,
-    contactEmail: typeof s.contactEmail === "string" ? s.contactEmail.trim().slice(0, 140) : "",
-    youtubeChannelId: typeof s.youtubeChannelId === "string" ? s.youtubeChannelId.trim().slice(0, 60) : "",
-    shippingCountry: typeof s.shippingCountry === "string" && s.shippingCountry.trim() ? s.shippingCountry.trim().toUpperCase().slice(0, 2) : "US",
-    freeShippingThreshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 50,
-    flatShippingRate: Number.isFinite(flatRate) && flatRate >= 0 ? flatRate : 6,
-    announcements: Array.isArray(s.announcements)
-      ? s.announcements
-          .filter(a => a && typeof a.text === "string" && a.text.trim())
-          .map(a => ({
-            id: a.id || "ann-" + Math.random().toString(36).slice(2, 8),
-            text: a.text.trim().slice(0, 160),
-            active: a.active !== false,
-          }))
-      : [],
-    vacationMode: Boolean(s.vacationMode),
-    vacationMessage:
-      typeof s.vacationMessage === "string" && s.vacationMessage.trim()
-        ? s.vacationMessage.trim().slice(0, 240)
-        : "We're taking a short boutique break! Checkout is temporarily paused—check back soon.",
-    packingSlipNote:
-      typeof s.packingSlipNote === "string" && s.packingSlipNote.trim()
-        ? s.packingSlipNote.trim().slice(0, 500)
-        : `Thank you so much for supporting ${storeTitle}!`,
-    printPreset: ["letter", "half", "4x6", "custom"].includes(s.printPreset) ? s.printPreset : "letter",
-    printWidth: Number.isFinite(pWidth) && pWidth >= 2 && pWidth <= 20 ? pWidth : 4,
-    printHeight: Number.isFinite(pHeight) && pHeight >= 2 && pHeight <= 20 ? pHeight : 6,
-    printShowLogo: s.printShowLogo !== false,
-    printLogoUrl: typeof s.printLogoUrl === "string" && s.printLogoUrl.trim() ? s.printLogoUrl.trim() : "",
-    printShopTitle: typeof s.printShopTitle === "string" && s.printShopTitle.trim() ? s.printShopTitle.trim().slice(0, 80) : storeTitle,
-    printTagline: typeof s.printTagline === "string" ? s.printTagline.trim().slice(0, 120) : "Handmade & Curated Goodies",
-    printShowReturn: Boolean(s.printShowReturn),
-    printReturnAddress: typeof s.printReturnAddress === "string" ? s.printReturnAddress.trim().slice(0, 240) : "",
-    printSocialLine: typeof s.printSocialLine === "string" ? s.printSocialLine.trim().slice(0, 140) : "",
-    printFooterNote: typeof s.printFooterNote === "string" ? s.printFooterNote.trim().slice(0, 220) : "Thank you so much for supporting my small business!",
-    printHidePrices: Boolean(s.printHidePrices),
-    printAutoPack: Boolean(s.printAutoPack),
-    siteTheme: typeof s.siteTheme === "string" ? s.siteTheme.trim().slice(0, 30) : "pink",
-    bannerUrl: typeof s.bannerUrl === "string" && s.bannerUrl.trim() ? s.bannerUrl.trim() : "",
-    welcomeText: typeof s.welcomeText === "string" && s.welcomeText.trim()
-      ? s.welcomeText.trim().slice(0, 350)
-      : `Welcome to ${storeTitle}! Browse our latest handmade goodies below. Click any product for a closer look and full details.`,
-    shopSectionTitle: typeof s.shopSectionTitle === "string" && s.shopSectionTitle.trim()
-      ? s.shopSectionTitle.trim().slice(0, 80)
-      : "Featured Goodies",
-    reviewsSectionTitle: typeof s.reviewsSectionTitle === "string" && s.reviewsSectionTitle.trim()
-      ? s.reviewsSectionTitle.trim().slice(0, 80)
-      : "Customer Love & Reviews",
-    loginGreetingName: typeof s.loginGreetingName === "string" && s.loginGreetingName.trim()
-      ? s.loginGreetingName.trim().slice(0, 60)
-      : "Boutique Owner!",
-    socialLinks: Array.isArray(s.socialLinks) && s.socialLinks.length > 0
-      ? s.socialLinks
-          .filter(l => l && typeof l.label === "string")
-          .map(l => ({
-            id: String(l.id || "").slice(0, 30),
-            label: l.label.trim().slice(0, 30),
-            url: typeof l.url === "string" ? l.url.trim().slice(0, 300) : "",
-            enabled: l.enabled !== false,
-            style: l.style === "yt" ? "yt" : "pill",
-          }))
-      : [
-          { id: "soc-yt", label: "YouTube", url: "", enabled: false, style: "yt" },
-          { id: "soc-ig", label: "Instagram", url: "", enabled: false, style: "pill" },
-          { id: "soc-tt", label: "TikTok", url: "", enabled: false, style: "pill" },
-          { id: "soc-etsy", label: "Etsy", url: "", enabled: false, style: "pill" },
-          { id: "soc-kofi", label: "Ko-fi", url: "", enabled: false, style: "pill" },
-          { id: "soc-fb", label: "Facebook", url: "", enabled: false, style: "pill" },
-          { id: "soc-pin", label: "Pinterest", url: "", enabled: false, style: "pill" },
-        ],
-    customColors: s.customColors && typeof s.customColors === "object"
-      ? {
-          bg: String(s.customColors.bg || "#fdf6f8").slice(0, 20),
-          card: String(s.customColors.card || "#ffffff").slice(0, 20),
-          primary: String(s.customColors.primary || "#d85a82").slice(0, 20),
-          soft: String(s.customColors.soft || "#f8dce4").slice(0, 20),
-          accent: String(s.customColors.accent || "#b76e79").slice(0, 20),
-          text: String(s.customColors.text || "#3a2e32").slice(0, 20),
-          muted: String(s.customColors.muted || "#7a666d").slice(0, 20),
-        }
-      : null,
-    gamesSectionEnabled: s.gamesSectionEnabled !== false,
-    funSectionTitle: typeof s.funSectionTitle === "string" && s.funSectionTitle.trim()
-      ? s.funSectionTitle.trim().slice(0, 80)
-      : "A Little Extra Fun",
-    funSectionSubtitle: typeof s.funSectionSubtitle === "string" && s.funSectionSubtitle.trim()
-      ? s.funSectionSubtitle.trim().slice(0, 160)
-      : "Want a quick break while you browse? Play a mini-game!",
-    arcadeTitle: typeof s.arcadeTitle === "string" && s.arcadeTitle.trim()
-      ? s.arcadeTitle.trim().slice(0, 60)
-      : "Boutique Arcade",
-    miniGames: Array.isArray(s.miniGames) && s.miniGames.length > 0
-      ? s.miniGames
-          .filter(g => g && typeof g.label === "string" && typeof g.file === "string" && g.file.trim())
-          .map(g => ({
-            id: g.id || "game-" + Math.random().toString(36).slice(2, 8),
-            label: g.label.trim().slice(0, 40),
-            file: g.file.trim().slice(0, 120),
-            width: Number.isFinite(Number(g.width)) ? Number(g.width) : 315,
-            height: Number.isFinite(Number(g.height)) ? Number(g.height) : 435,
-            enabled: g.enabled !== false,
-            badge: typeof g.badge === "string" ? g.badge.trim().slice(0, 24) : "",
-            builtIn: Boolean(g.builtIn),
-          }))
-      : [
-          { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
-          { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-          { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-          { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-          { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-        ],
-  };
-}
-
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const jsonHeaders = { "Content-Type": "application/json" };
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
 
-    // SERVE IMAGES FROM INDIVIDUAL KV KEYS (GET /api/img/<key>)
-    if (url.pathname.startsWith("/api/img/") && request.method === "GET") {
-      const key = decodeURIComponent(url.pathname.slice("/api/img/".length));
-      if (!key || !key.startsWith("img:") || !env.SHOP_DATA) {
-        return new Response("Not found", { status: 404 });
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: corsHeaders });
+    }
+
+    const jsonHeaders = { "Content-Type": "application/json", ...corsHeaders };
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    }
+
+    function sanitizeSlug(raw) {
+      return String(raw || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+    }
+
+    const RESERVED_SLUGS = new Set([
+      "api", "admin", "s", "static", "assets", "landing", "login", "signup",
+      "billing", "webhook", "stripe", "health", "favicon", "robots", "sitemap",
+    ]);
+
+    function isValidSlug(slug) {
+      return slug.length >= 3 && slug.length <= 40 && !RESERVED_SLUGS.has(slug);
+    }
+
+    function normalizeShopSettings(rawSettings, fallbackStoreName = "Boutique Shop") {
+      const s = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
+      return {
+        storeName: typeof s.storeName === "string" && s.storeName.trim() ? s.storeName.trim() : fallbackStoreName,
+        tagline: typeof s.tagline === "string" ? s.tagline : "Handcrafted treasures & unique finds",
+        logoUrl: typeof s.logoUrl === "string" ? s.logoUrl : "",
+        heroBannerUrl: typeof s.heroBannerUrl === "string" ? s.heroBannerUrl : "",
+        welcomeTitle: typeof s.welcomeTitle === "string" ? s.welcomeTitle : "Welcome to Our Boutique!",
+        welcomeSubtitle: typeof s.welcomeSubtitle === "string" ? s.welcomeSubtitle : "Explore our curated collection made with love.",
+        announcementText: typeof s.announcementText === "string" ? s.announcementText : "",
+        announcementEnabled: Boolean(s.announcementEnabled),
+        primaryColor: typeof s.primaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(s.primaryColor) ? s.primaryColor : "#d85a82",
+        secondaryColor: typeof s.secondaryColor === "string" && /^#[0-9a-fA-F]{6}$/.test(s.secondaryColor) ? s.secondaryColor : "#b76e79",
+        backgroundColor: typeof s.backgroundColor === "string" && /^#[0-9a-fA-F]{6}$/.test(s.backgroundColor) ? s.backgroundColor : "#fdf6f8",
+        shippingFlatRateCents: Number.isFinite(Number(s.shippingFlatRateCents)) && Number(s.shippingFlatRateCents) >= 0 ? Math.round(Number(s.shippingFlatRateCents)) : 500,
+        freeShippingThresholdCents: Number.isFinite(Number(s.freeShippingThresholdCents)) && Number(s.freeShippingThresholdCents) >= 0 ? Math.round(Number(s.freeShippingThresholdCents)) : 5000,
+        shippingCountry: typeof s.shippingCountry === "string" && /^[A-Z]{2}$/.test(s.shippingCountry.toUpperCase()) ? s.shippingCountry.toUpperCase() : "US",
+        contactEmail: typeof s.contactEmail === "string" ? s.contactEmail : "",
+        instagramHandle: typeof s.instagramHandle === "string" ? s.instagramHandle : "",
+        tiktokHandle: typeof s.tiktokHandle === "string" ? s.tiktokHandle : "",
+        footerNote: typeof s.footerNote === "string" ? s.footerNote : "Thank you for supporting our small business!",
+        arcadeEnabled: s.arcadeEnabled !== false,
+        printShopTitle: typeof s.printShopTitle === "string" && s.printShopTitle.trim() ? s.printShopTitle.trim() : fallbackStoreName,
+        loginGreetingName: typeof s.loginGreetingName === "string" ? s.loginGreetingName : fallbackStoreName + "!",
+      };
+    }
+
+    async function hashPassword(password, saltHex) {
+      const enc = new TextEncoder();
+      const salt = saltHex
+        ? new Uint8Array(saltHex.match(/.{1,2}/g).map((b) => parseInt(b, 16)))
+        : crypto.getRandomValues(new Uint8Array(16));
+      const actualSaltHex = Array.from(salt).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const data = new Uint8Array(salt.length + enc.encode(password).length);
+      data.set(salt);
+      data.set(enc.encode(password), salt.length);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      const hashHex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      return `${actualSaltHex}:${hashHex}`;
+    }
+
+    async function verifyPassword(password, storedHash) {
+      if (!storedHash || !storedHash.includes(":")) return false;
+      const [saltHex] = storedHash.split(":");
+      const computed = await hashPassword(password, saltHex);
+      if (computed.length !== storedHash.length) return false;
+      let diff = 0;
+      for (let i = 0; i < computed.length; i++) {
+        diff |= computed.charCodeAt(i) ^ storedHash.charCodeAt(i);
       }
-      const { value, metadata } = await env.SHOP_DATA.getWithMetadata(key, { type: "arrayBuffer" });
-      if (!value) {
-        return new Response("Image not found", { status: 404 });
+      return diff === 0;
+    }
+
+    function getSessionSecret(env) {
+      return env.SESSION_SECRET || env.STRIPE_SECRET_KEY || "fallback-session-secret-change-me";
+    }
+
+    async function signSessionToken(slug, env) {
+      const exp = Date.now() + 4 * 60 * 60 * 1000; // 4 hours
+      const payload = `${slug}.${exp}`;
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(getSessionSecret(env)),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+      const sigHex = Array.from(new Uint8Array(sigBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      return `${payload}.${sigHex}`;
+    }
+
+    async function verifySessionToken(token, expectedSlug, env) {
+      if (!token) return false;
+      const parts = token.split(".");
+      if (parts.length !== 3) return false;
+      const [slug, expStr, sigHex] = parts;
+      if (slug !== expectedSlug) return false;
+      const exp = Number(expStr);
+      if (!Number.isFinite(exp) || Date.now() > exp) return false;
+
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(getSessionSecret(env)),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`${slug}.${expStr}`));
+      const expectedHex = Array.from(new Uint8Array(sigBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (sigHex.length !== expectedHex.length) return false;
+      let diff = 0;
+      for (let i = 0; i < sigHex.length; i++) {
+        diff |= sigHex.charCodeAt(i) ^ expectedHex.charCodeAt(i);
       }
-      return new Response(value, {
-        headers: {
-          "Content-Type": metadata?.contentType || "image/png",
-          "Cache-Control": "public, max-age=31536000, immutable",
-        },
+      return diff === 0;
+    }
+
+    function getCookie(request, name) {
+      const cookieHeader = request.headers.get("Cookie") || "";
+      const cookies = cookieHeader.split(";").map((c) => c.trim());
+      for (const c of cookies) {
+        if (c.startsWith(name + "=")) {
+          return decodeURIComponent(c.substring(name.length + 1));
+        }
+      }
+      return null;
+    }
+
+    function buildSessionCookie(slug, token) {
+      return `bd_session_${slug}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=14400`;
+    }
+
+    async function isStoreAdminAuthorized(request, env, slug, meta, bodyPassword) {
+      const cookieToken = getCookie(request, `bd_session_${slug}`);
+      if (cookieToken && (await verifySessionToken(cookieToken, slug, env))) {
+        return true;
+      }
+      if (bodyPassword && meta && (await verifyPassword(bodyPassword, meta.passwordHash))) {
+        return true;
+      }
+      return false;
+    }
+
+    function isStorePlanActive(meta) {
+      if (!meta) return false;
+      if (meta.planStatus === "active") return true;
+      if (meta.planStatus === "trialing" && meta.trialEndsAt) {
+        return Date.now() < new Date(meta.trialEndsAt).getTime();
+      }
+      return false;
+    }
+
+    function getTrialDaysRemaining(meta) {
+      if (!meta || meta.planStatus !== "trialing" || !meta.trialEndsAt) return 0;
+      const msLeft = new Date(meta.trialEndsAt).getTime() - Date.now();
+      return Math.max(0, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
+    }
+
+    async function verifyStripeSignature(rawBody, sigHeader, secret) {
+      if (!sigHeader || !secret) return false;
+      const parts = {};
+      for (const item of sigHeader.split(",")) {
+        const [k, v] = item.split("=");
+        if (k && v) parts[k.trim()] = v.trim();
+      }
+      const timestamp = parts.t;
+      const v1 = parts.v1;
+      if (!timestamp || !v1) return false;
+      const ageSeconds = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
+      if (!Number.isFinite(ageSeconds) || ageSeconds > 300) return false;
+
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const signedPayload = `${timestamp}.${rawBody}`;
+      const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(signedPayload));
+      const expectedHex = Array.from(new Uint8Array(sigBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (v1.length !== expectedHex.length) return false;
+      let diff = 0;
+      for (let i = 0; i < v1.length; i++) {
+        diff |= v1.charCodeAt(i) ^ expectedHex.charCodeAt(i);
+      }
+      return diff === 0;
+    }
+
+    async function deductStockOnce(slug, eventId, itemsMeta, customerDetails, sessionAmountTotal, sessionId) {
+      if (!eventId) return;
+      const replayKey = `stripe_evt:${eventId}`;
+      const alreadyProcessed = await env.SHOP_DATA.get(replayKey);
+      if (alreadyProcessed) return;
+
+      const dataKey = `store:${slug}:data`;
+      const raw = await env.SHOP_DATA.get(dataKey);
+      if (!raw) return;
+
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data.products)) data.products = [];
+
+      let changed = false;
+      for (const item of itemsMeta) {
+        const prod = data.products.find((p) => p.id === item.id);
+        if (prod && typeof prod.stock === "number") {
+          prod.stock = Math.max(0, prod.stock - Number(item.qty || 1));
+          changed = true;
+        }
+      }
+
+      if (!Array.isArray(data.orders)) data.orders = [];
+      data.orders.unshift({
+        id: sessionId || eventId,
+        createdAt: new Date().toISOString(),
+        customerName: customerDetails?.name || "Customer",
+        customerEmail: customerDetails?.email || "",
+        shippingAddress: customerDetails?.address || null,
+        amountTotalCents: sessionAmountTotal || 0,
+        items: itemsMeta,
+        status: "paid",
       });
+      if (data.orders.length > 200) {
+        data.orders = data.orders.slice(0, 200);
+      }
+      changed = true;
+
+      if (changed) {
+        await env.SHOP_DATA.put(dataKey, JSON.stringify(data));
+      }
+      await env.SHOP_DATA.put(replayKey, "1", { expirationTtl: 60 * 60 * 24 * 7 });
     }
 
     // =========================================================================
-    // A. PLATFORM SIGNUP & 14-DAY FREE TRIAL CREATION (POST /api/signup)
+    // A. SAAS PLATFORM SIGNUP (POST /api/signup)
     // =========================================================================
     if (url.pathname === "/api/signup" && request.method === "POST") {
       try {
         const body = await request.json();
-        const storeName = String(body.storeName || "").trim().slice(0, 80);
-        const slug = String(body.slug || "").trim().toLowerCase();
-        const email = String(body.email || "").trim().toLowerCase().slice(0, 140);
+        const storeName = String(body.storeName || "").trim();
+        const slug = sanitizeSlug(body.slug || storeName);
+        const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
+        const rawCountry = String(body.country || "US").trim().toUpperCase();
+        const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "US";
 
-        if (!storeName || !email || !email.includes("@")) {
-          return new Response(JSON.stringify({ error: "Please enter a store name and valid email." }), {
+        if (!storeName || storeName.length > 80) {
+          return new Response(JSON.stringify({ error: "Please enter a valid store name (1-80 characters)." }), {
             status: 400,
             headers: jsonHeaders,
           });
         }
         if (!isValidSlug(slug)) {
-          return new Response(JSON.stringify({
-            error: "Store URL must be 3-40 lowercase letters, numbers, or hyphens (e.g. my-boutique)."
-          }), {
+          return new Response(JSON.stringify({ error: "Store URL slug must be 3-40 letters/numbers and not a reserved word." }), {
+            status: 400,
+            headers: jsonHeaders,
+          });
+        }
+        if (!email || !email.includes("@")) {
+          return new Response(JSON.stringify({ error: "Please enter a valid email address." }), {
             status: 400,
             headers: jsonHeaders,
           });
@@ -390,10 +293,9 @@ export default {
           });
         }
 
-        const metaKey = `store:${slug}:meta`;
-        const existingMeta = await env.SHOP_DATA.get(metaKey);
+        const existingMeta = await env.SHOP_DATA.get(`store:${slug}:meta`);
         if (existingMeta) {
-          return new Response(JSON.stringify({ error: "That store URL is already taken. Try another!" }), {
+          return new Response(JSON.stringify({ error: "That store link is already taken. Please choose another." }), {
             status: 409,
             headers: jsonHeaders,
           });
@@ -401,10 +303,7 @@ export default {
 
         const passwordHash = await hashPassword(password);
         const trialDays = 14;
-        const trialEndsAt = Date.now() + trialDays * 24 * 60 * 60 * 1000;
-
-                const rawCountry = String(body.country || "US").trim().toUpperCase();
-        const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "US";
+        const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
 
         const meta = {
           slug,
@@ -422,10 +321,21 @@ export default {
         };
 
         const initialData = {
-          products: [],
+          products: [
+            {
+              id: generateId(),
+              name: "Sample Boutique Item",
+              price: 25.00,
+              stock: 10,
+              category: "Featured",
+              description: "Edit or replace this sample item inside your #admin store editor!",
+              image: "",
+              images: [],
+            },
+          ],
           approvedReviews: [],
           pendingReviews: [],
-          categories: [],
+          categories: ["Featured"],
           shopSettings: normalizeShopSettings({
             storeName,
             contactEmail: email,
@@ -433,69 +343,80 @@ export default {
             printShopTitle: storeName,
             loginGreetingName: storeName + "!",
           }, storeName),
-          recentOrders: [],
-          processedOrders: [],
+          orders: [],
         };
 
-        await Promise.all([
-          env.SHOP_DATA.put(metaKey, JSON.stringify(meta)),
-          env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(initialData)),
-        ]);
+        await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(initialData));
 
-        const signingSecret = env.SESSION_SECRET || env.ADMIN_PASSWORD || passwordHash;
-        const expiresAt = Date.now() + 4 * 60 * 60 * 1000;
-        const token = await signAdminSession(signingSecret, slug, expiresAt);
-
-        return new Response(JSON.stringify({
-          success: true,
-          slug,
-          redirectUrl: `/s/${slug}#admin`,
-        }), {
-          headers: {
-            ...jsonHeaders,
-            "Set-Cookie": `bd_session_${slug}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`,
-          },
-        });
+        const sessionToken = await signSessionToken(slug, env);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            slug,
+            redirectUrl: `/s/${slug}#admin`,
+          }),
+          {
+            headers: {
+              ...jsonHeaders,
+              "Set-Cookie": buildSessionCookie(slug, sessionToken),
+            },
+          }
+        );
       } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), {
-          status: 500,
-          headers: jsonHeaders,
-        });
+        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
       }
     }
 
     // =========================================================================
-    // B. PLATFORM BILLING WEBHOOK ($30/mo SaaS Subscriptions) (POST /api/billing-webhook)
+    // B. SAAS BILLING WEBHOOK (POST /api/billing-webhook)
     // =========================================================================
     if (url.pathname === "/api/billing-webhook" && request.method === "POST") {
       try {
         const rawBody = await request.text();
-        const sig = request.headers.get("stripe-signature");
-        const isValid = await verifyStripeSignature(rawBody, sig, env.STRIPE_WEBHOOK_SECRET);
+        const sigHeader = request.headers.get("stripe-signature");
+        const isValid = await verifyStripeSignature(rawBody, sigHeader, env.STRIPE_WEBHOOK_SECRET);
         if (!isValid) {
-          return new Response("Invalid signature", { status: 400 });
+          return new Response(JSON.stringify({ error: "Invalid webhook signature" }), { status: 400, headers: jsonHeaders });
         }
 
         const event = JSON.parse(rawBody);
         const obj = event.data?.object || {};
-        const targetSlug = obj.metadata?.store_slug;
 
-        if (targetSlug) {
-          const metaKey = `store:${targetSlug}:meta`;
-          const rawMeta = await env.SHOP_DATA.get(metaKey);
-          if (rawMeta) {
-            const meta = JSON.parse(rawMeta);
-            if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
+        if (event.type === "checkout.session.completed") {
+          const slug = obj.metadata?.store_slug;
+          if (slug) {
+            const rawMeta = await env.SHOP_DATA.get(`store:${slug}:meta`);
+            if (rawMeta) {
+              const meta = JSON.parse(rawMeta);
               meta.planStatus = "active";
-              meta.stripeCustomerId = obj.customer || meta.stripeCustomerId;
-              meta.stripeSubscriptionId = obj.subscription || meta.stripeSubscriptionId;
-              await env.SHOP_DATA.put(metaKey, JSON.stringify(meta));
-            } else if (event.type === "customer.subscription.updated") {
-              meta.planStatus = obj.status === "active" || obj.status === "trialing" ? "active" : obj.status;
-              await env.SHOP_DATA.put(metaKey, JSON.stringify(meta));
-            } else if (event.type === "customer.subscription.deleted") {
-              meta.planStatus = "canceled";
-              await env.SHOP_DATA.put(metaKey, JSON.stringify(meta));
+              if (obj.customer) meta.stripeCustomerId = obj.customer;
+              if (obj.subscription) meta.stripeSubscriptionId = obj.subscription;
+              await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+              if (obj.customer) {
+                await env.SHOP_DATA.put(`stripe_cust:${obj.customer}`, slug);
+              }
+            }
+          }
+        } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+          const customerId = obj.customer;
+          let slug = obj.metadata?.store_slug;
+          if (!slug && customerId) {
+            slug = await env.SHOP_DATA.get(`stripe_cust:${customerId}`);
+          }
+          if (slug) {
+            const rawMeta = await env.SHOP_DATA.get(`store:${slug}:meta`);
+            if (rawMeta) {
+              const meta = JSON.parse(rawMeta);
+              const subStatus = obj.status;
+              if (event.type === "customer.subscription.deleted" || subStatus === "canceled" || subStatus === "unpaid") {
+                meta.planStatus = "canceled";
+              } else if (subStatus === "active" || subStatus === "trialing") {
+                meta.planStatus = "active";
+              } else if (subStatus === "past_due") {
+                meta.planStatus = "past_due";
+              }
+              await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
             }
           }
         }
@@ -507,396 +428,71 @@ export default {
     }
 
     // =========================================================================
-    // C. EXTRACT STORE SLUG FOR ALL TENANT ROUTES (/s/<slug>...)
+    // C. STOREFRONT STRIPE CONNECT WEBHOOK (POST /api/stripe-webhook)
     // =========================================================================
-    const storeMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)(\/.*)?$/);
-    const slug = storeMatch ? storeMatch[1] : null;
-    const subPath = storeMatch ? (storeMatch[2] || "/") : url.pathname;
-
-    const loadStoreMeta = async (targetSlug) => {
-      if (!targetSlug || !env.SHOP_DATA) return null;
-      const raw = await env.SHOP_DATA.get(`store:${targetSlug}:meta`);
-      return raw ? JSON.parse(raw) : null;
-    };
-
-    // 0. LATEST YOUTUBE COMMENTS (GET /s/<slug>/api/comments)
-    if (slug && subPath === "/api/comments" && request.method === "GET") {
-      const raw = env.SHOP_DATA ? await env.SHOP_DATA.get(`store:${slug}:data`) : null;
-      const parsed = raw ? JSON.parse(raw) : {};
-      const CHANNEL_ID = parsed.shopSettings?.youtubeChannelId || "";
-
-      if (!CHANNEL_ID || !env.YOUTUBE_API_KEY) {
-        return new Response(JSON.stringify({ videoId: "", comments: [] }), { headers: jsonHeaders });
-      }
-
-      const timeAgo = (isoString) => {
-        if (!isoString) return "";
-        const seconds = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
-        if (seconds < 60) return "Just now";
-        const intervals = [
-          { label: "year", secs: 31536000 },
-          { label: "month", secs: 2592000 },
-          { label: "week", secs: 604800 },
-          { label: "day", secs: 86400 },
-          { label: "hour", secs: 3600 },
-          { label: "minute", secs: 60 },
-        ];
-        for (const item of intervals) {
-          const count = Math.floor(seconds / item.secs);
-          if (count >= 1) return count + " " + item.label + (count > 1 ? "s" : "") + " ago";
-        }
-        return "";
-      };
-
+    if (url.pathname === "/api/stripe-webhook" && request.method === "POST") {
       try {
-        const uploadsPlaylistId = CHANNEL_ID.replace(/^UC/, "UU");
-        const playlistUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9wbGF5bGlzdEl0ZW1zP3BhcnQ9c25pcHBldCZwbGF5bGlzdElkPQ==") + uploadsPlaylistId + "&maxResults=1&key=" + env.YOUTUBE_API_KEY;
-        const plRes = await fetch(playlistUrl);
-        const plData = await plRes.json();
-
-        if (!plRes.ok) {
-          return new Response(JSON.stringify({ error: plData.error?.message || "Failed to fetch latest video" }), {
-            status: plRes.status,
-            headers: jsonHeaders,
-          });
+        const rawBody = await request.text();
+        const sigHeader = request.headers.get("stripe-signature");
+        const connectSecret = env.STRIPE_CONNECT_WEBHOOK_SECRET || env.STRIPE_WEBHOOK_SECRET;
+        const isValid = await verifyStripeSignature(rawBody, sigHeader, connectSecret);
+        if (!isValid) {
+          return new Response(JSON.stringify({ error: "Invalid webhook signature" }), { status: 400, headers: jsonHeaders });
         }
 
-        const firstItem = Array.isArray(plData.items) ? plData.items.at(0) : null;
-        const videoId = firstItem?.snippet?.resourceId?.videoId;
-        if (!videoId) {
-          return new Response(JSON.stringify({ videoId: "", comments: [] }), { headers: jsonHeaders });
-        }
+        const event = JSON.parse(rawBody);
+        const obj = event.data?.object || {};
 
-        const commentsUrl = atob("aHR0cHM6Ly93d3cuZ29vZ2xlYXBpcy5jb20veW91dHViZS92My9jb21tZW50VGhyZWFkcz9wYXJ0PXNuaXBwZXQmdmlkZW9JZD0=") + videoId + "&maxResults=20&order=time&textFormat=plainText&key=" + env.YOUTUBE_API_KEY;
-        const cRes = await fetch(commentsUrl);
-        const cData = await cRes.json();
-
-        if (!cRes.ok) {
-          return new Response(JSON.stringify({ videoId, comments: [], error: cData.error?.message }), { headers: jsonHeaders });
-        }
-
-        const comments = (cData.items || [])
-          .sort((a, b) => new Date(b.snippet.topLevelComment.snippet.publishedAt).getTime() - new Date(a.snippet.topLevelComment.snippet.publishedAt).getTime())
-          .map(item => {
-            const snippet = item.snippet.topLevelComment.snippet;
-            return {
-              author: snippet.authorDisplayName || "Viewer",
-              avatar: snippet.authorProfileImageUrl || "",
-              text: snippet.textDisplay || "",
-              published: timeAgo(snippet.publishedAt),
-            };
-          });
-
-        return new Response(JSON.stringify({ videoId, comments }), {
-          headers: { ...jsonHeaders, "Cache-Control": "public, max-age=300" },
-        });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
-      }
-    }
-
-    // 1. PUBLIC STORE DATA (GET /s/<slug>/api/store)
-    if (slug && subPath === "/api/store" && request.method === "GET") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta) {
-          return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
-        }
-
-        const raw = env.SHOP_DATA ? await env.SHOP_DATA.get(`store:${slug}:data`) : null;
-        const parsed = raw ? JSON.parse(raw) : {};
-        return new Response(JSON.stringify({
-          storeName: meta.storeName,
-          planActive: isStorePlanActive(meta),
-          stripeReady: Boolean(meta.stripeAccountId),
-          products: parsed.products || [],
-          approvedReviews: parsed.approvedReviews || [],
-          categories: parsed.categories || [],
-          shopSettings: normalizeShopSettings(parsed.shopSettings, meta.storeName),
-        }), {
-          headers: jsonHeaders,
-        });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
-      }
-    }
-
-    // 2. CUSTOMER SUBMITS A REVIEW FOR APPROVAL (POST /s/<slug>/api/review)
-    if (slug && subPath === "/api/review" && request.method === "POST") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta) {
-          return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-        }
-
-        const body = await request.json();
-
-        if (!body.turnstileToken) {
-          return new Response(JSON.stringify({ error: "Please complete the security check." }), {
-            status: 400,
-            headers: jsonHeaders,
-          });
-        }
-
-        const verifyForm = new FormData();
-        verifyForm.append("secret", env.TURNSTILE_SECRET_KEY);
-        verifyForm.append("response", body.turnstileToken);
-        verifyForm.append("remoteip", request.headers.get("CF-Connecting-IP") || "");
-
-        const tsUrl = atob("aHR0cHM6Ly9jaGFsbGVuZ2VzLmNsb3VkZmxhcmUuY29tL3R1cm5zdGlsZS92MC9zaXRldmVyaWZ5");
-        const tsRes = await fetch(tsUrl, { method: "POST", body: verifyForm });
-        const tsOutcome = await tsRes.json();
-
-        if (!tsOutcome.success) {
-          return new Response(JSON.stringify({ error: "Spam verification failed. Please refresh and try again." }), {
-            status: 403,
-            headers: jsonHeaders,
-          });
-        }
-
-        const name = String(body.name || "").trim().slice(0, 80);
-        const stars = Math.min(5, Math.max(1, Number(body.stars) || 5));
-        const comment = String(body.comment || "").trim().slice(0, 1000);
-        const rawPhoto = typeof body.photo === "string" && body.photo.startsWith("data:image/") ? body.photo : "";
-
-        if (!name || !comment) {
-          return new Response(JSON.stringify({ error: "Please enter your name and comment." }), {
-            status: 400,
-            headers: jsonHeaders,
-          });
-        }
-
-        const photo = rawPhoto ? await uploadDataUrlToKV(env, rawPhoto, `${slug}-rev`) : "";
-
-        const dataKey = `store:${slug}:data`;
-        const raw = await env.SHOP_DATA.get(dataKey);
-        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
-        if (!Array.isArray(data.pendingReviews)) data.pendingReviews = [];
-
-        data.pendingReviews.unshift({
-          id: "rev-" + Date.now(),
-          name,
-          stars,
-          comment,
-          photo,
-          submittedAt: new Date().toISOString(),
-        });
-
-        await env.SHOP_DATA.put(dataKey, JSON.stringify(data));
-        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
-      }
-    }
-
-    // 3. ADMIN LOAD (POST /s/<slug>/api/admin/load)
-    if (slug && subPath === "/api/admin/load" && request.method === "POST") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta) {
-          return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-        }
-
-        const body = await request.json().catch(() => ({}));
-        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
-
-        if (!authorized) {
-          if (body.password) await delayFail();
-          return new Response(JSON.stringify({ error: "Incorrect password." }), {
-            status: 401,
-            headers: jsonHeaders,
-          });
-        }
-
-                if (meta.stripeAccountId && !meta.stripeChargesEnabled && env.STRIPE_SECRET_KEY) {
-          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-          const acctCheck = await fetch(`https://${stripeHost}/v2/core/accounts/${encodeURIComponent(meta.stripeAccountId)}?include[]=configuration.merchant`, {
-            headers: {
-              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-              "Stripe-Version": "2026-11-18.endive",
-            },
-          });
-          if (acctCheck.ok) {
-            const acctData = await acctCheck.json();
-            const cardStatus = acctData.configuration?.merchant?.capabilities?.card_payments?.status;
-            if (cardStatus === "active") {
-              meta.stripeChargesEnabled = true;
+        if (event.type === "checkout.session.completed") {
+          const slug = obj.metadata?.store_slug;
+          if (slug && obj.metadata?.items) {
+            let itemsMeta = [];
+            try {
+              itemsMeta = JSON.parse(obj.metadata.items);
+            } catch {}
+            await deductStockOnce(
+              slug,
+              event.id,
+              itemsMeta,
+              obj.customer_details || {},
+              obj.amount_total || 0,
+              obj.id
+            );
+          }
+        } else if (event.type === "account.updated") {
+          const acctId = obj.id;
+          const slug = obj.metadata?.store_slug;
+          if (slug && acctId) {
+            const rawMeta = await env.SHOP_DATA.get(`store:${slug}:meta`);
+            if (rawMeta) {
+              const meta = JSON.parse(rawMeta);
+              meta.stripeAccountId = acctId;
+              meta.stripeChargesEnabled = Boolean(obj.charges_enabled);
               await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
             }
           }
         }
 
-        const signingSecret = env.SESSION_SECRET || env.ADMIN_PASSWORD || meta.passwordHash;
-        const expiresAt = Date.now() + 4 * 60 * 60 * 1000;
-        const token = await signAdminSession(signingSecret, slug, expiresAt);
-
-        const daysLeft = meta.planStatus === "trialing"
-          ? Math.max(0, Math.ceil((Number(meta.trialEndsAt) - Date.now()) / (24 * 60 * 60 * 1000)))
-          : 0;
-
-        return new Response(JSON.stringify({
-          products: data.products || [],
-          approvedReviews: data.approvedReviews || [],
-          pendingReviews: data.pendingReviews || [],
-          categories: data.categories || [],
-          shopSettings: normalizeShopSettings(data.shopSettings, meta.storeName),
-          recentOrders: Array.isArray(data.recentOrders) ? data.recentOrders : [],
-          billing: {
-            planStatus: meta.planStatus,
-            planActive: isStorePlanActive(meta),
-            trialEndsAt: meta.trialEndsAt,
-            trialDaysLeft: daysLeft,
-            stripeConnected: Boolean(meta.stripeAccountId),
-            stripeChargesEnabled: Boolean(meta.stripeChargesEnabled),
-          },
-        }), {
-          headers: {
-            ...jsonHeaders,
-            "Set-Cookie": `bd_session_${slug}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`,
-          },
-        });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
-      }
-    }
-
-    // 3B. ADMIN LOGOUT (POST /s/<slug>/api/admin/logout)
-    if (slug && subPath === "/api/admin/logout" && request.method === "POST") {
-      return new Response(JSON.stringify({ success: true }), {
-        headers: {
-          ...jsonHeaders,
-          "Set-Cookie": `bd_session_${slug}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`,
-        },
-      });
-    }
-
-    // 4. ADMIN SAVE & PUBLISH LIVE (POST /s/<slug>/api/admin/save)
-    if (slug && subPath === "/api/admin/save" && request.method === "POST") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta) {
-          return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-        }
-
-        const body = await request.json();
-        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
-
-        if (!authorized) {
-          if (body.password) await delayFail();
-          return new Response(JSON.stringify({ error: "Session expired or incorrect password." }), {
-            status: 401,
-            headers: jsonHeaders,
-          });
-        }
-
-        if (!isStorePlanActive(meta)) {
-          return new Response(JSON.stringify({
-            error: "Your 14-day free trial has ended. Subscribe for $30/month to publish live changes!",
-            requiresSubscription: true,
-          }), {
-            status: 402,
-            headers: jsonHeaders,
-          });
-        }
-
-        const cleanProducts = Array.isArray(body.products) ? await Promise.all(body.products.map(async (p) => {
-          const updated = { ...p };
-          if (typeof updated.image === "string" && updated.image.startsWith("data:image/")) {
-            updated.image = await uploadDataUrlToKV(env, updated.image, `${slug}-prod`);
-          }
-          if (typeof updated.img === "string" && updated.img.startsWith("data:image/")) {
-            updated.img = await uploadDataUrlToKV(env, updated.img, `${slug}-prod`);
-          }
-          if (Array.isArray(updated.images)) {
-            updated.images = await Promise.all(updated.images.map(src => uploadDataUrlToKV(env, src, `${slug}-prod`)));
-          }
-          return updated;
-        })) : [];
-
-        const cleanApproved = Array.isArray(body.approvedReviews) ? await Promise.all(body.approvedReviews.map(async (r) => ({
-          ...r,
-          photo: r.photo ? await uploadDataUrlToKV(env, r.photo, `${slug}-rev`) : "",
-        }))) : [];
-
-        const cleanPending = Array.isArray(body.pendingReviews) ? await Promise.all(body.pendingReviews.map(async (r) => ({
-          ...r,
-          photo: r.photo ? await uploadDataUrlToKV(env, r.photo, `${slug}-rev`) : "",
-        }))) : [];
-
-        const dataKey = `store:${slug}:data`;
-        const existingRaw = await env.SHOP_DATA.get(dataKey);
-        const existingData = existingRaw ? JSON.parse(existingRaw) : {};
-
-        const approvedIds = new Set(cleanApproved.map(r => r.id));
-        const adminPendingIds = new Set(cleanPending.map(r => r.id));
-        const fiveMinsAgo = Date.now() - 5 * 60 * 1000;
-        const brandNewReviews = (existingData.pendingReviews || []).filter(r => {
-          if (approvedIds.has(r.id) || adminPendingIds.has(r.id)) return false;
-          const submittedTime = r.submittedAt ? new Date(r.submittedAt).getTime() : 0;
-          return submittedTime > fiveMinsAgo;
-        });
-
-        const incomingOrders = Array.isArray(body.recentOrders) ? body.recentOrders : [];
-        const incomingOrderMap = new Map(incomingOrders.map(o => [o.id, o]));
-        const existingOrders = Array.isArray(existingData.recentOrders) ? existingData.recentOrders : [];
-        const brandNewOrders = existingOrders.filter(o => !incomingOrderMap.has(o.id));
-        const mergedRecentOrders = [...brandNewOrders, ...incomingOrders].slice(0, 1000);
-
-        const incomingSettings = normalizeShopSettings(body.shopSettings, meta.storeName);
-        if (incomingSettings.printLogoUrl.startsWith("data:image/")) {
-          incomingSettings.printLogoUrl = await uploadDataUrlToKV(env, incomingSettings.printLogoUrl, `${slug}-logo`);
-        }
-        if (incomingSettings.bannerUrl.startsWith("data:image/")) {
-          incomingSettings.bannerUrl = await uploadDataUrlToKV(env, incomingSettings.bannerUrl, `${slug}-banner`);
-        }
-
-        if (incomingSettings.storeName && incomingSettings.storeName !== meta.storeName) {
-          meta.storeName = incomingSettings.storeName;
-          await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
-        }
-
-        const toSave = {
-          products: cleanProducts,
-          approvedReviews: cleanApproved,
-          pendingReviews: [...brandNewReviews, ...cleanPending],
-          categories: Array.isArray(body.categories) ? body.categories : [],
-          shopSettings: incomingSettings,
-          recentOrders: mergedRecentOrders,
-          processedOrders: Array.isArray(existingData.processedOrders) ? existingData.processedOrders : [],
-        };
-
-        const collectImgKeys = (obj) => {
-          const keys = new Set();
-          const scan = (val) => {
-            if (typeof val === "string" && val.startsWith("/api/img/")) {
-              keys.add(decodeURIComponent(val.slice("/api/img/".length)));
-            } else if (Array.isArray(val)) {
-              val.forEach(scan);
-            } else if (val && typeof val === "object") {
-              Object.values(val).forEach(scan);
-            }
-          };
-          scan(obj);
-          return keys;
-        };
-
-        const oldKeys = collectImgKeys(existingData);
-        const newKeys = collectImgKeys(toSave);
-        const orphanedKeys = [...oldKeys].filter(k => k.startsWith("img:") && !newKeys.has(k));
-
-        await env.SHOP_DATA.put(dataKey, JSON.stringify(toSave));
-        if (orphanedKeys.length > 0) {
-          await Promise.all(orphanedKeys.map(k => env.SHOP_DATA.delete(k)));
-        }
-
-        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+        return new Response(JSON.stringify({ received: true }), { headers: jsonHeaders });
       } catch (err) {
         return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
       }
     }
 
     // =========================================================================
-    // D. STRIPE CONNECT EXPRESS ONBOARDING (ACCOUNTS V2) (POST /s/<slug>/api/stripe/connect)
+    // TENANT ROUTE RESOLUTION: /s/<slug> AND /s/<slug>/api/...
+    // =========================================================================
+    const storeMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)(\/.*)?$/);
+    const slug = storeMatch ? storeMatch[1] : null;
+    const subPath = storeMatch ? (storeMatch[2] || "/") : null;
+
+    async function loadStoreMeta(targetSlug) {
+      const raw = await env.SHOP_DATA.get(`store:${targetSlug}:meta`);
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    // =========================================================================
+    // D. STRIPE CONNECT EXPRESS ONBOARDING (POST /s/<slug>/api/stripe/connect)
     // =========================================================================
     if (slug && subPath === "/api/stripe/connect" && request.method === "POST") {
       try {
@@ -922,7 +518,7 @@ export default {
               "Content-Type": "application/json",
               "Stripe-Version": "2026-11-18.endive",
             },
-               body: JSON.stringify({
+            body: JSON.stringify({
               contact_email: meta.ownerEmail,
               display_name: meta.storeName,
               identity: {
@@ -986,7 +582,7 @@ export default {
     }
 
     // =========================================================================
-    // E. $30/MO SAAS SUBSCRIPTION CHECKOUT (POST /s/<slug>/api/subscribe)
+    // E. SAAS $30/MO SUBSCRIPTION CHECKOUT (POST /s/<slug>/api/subscribe)
     // =========================================================================
     if (slug && subPath === "/api/subscribe" && request.method === "POST") {
       try {
@@ -1002,7 +598,7 @@ export default {
         }
 
         if (!env.STRIPE_PRICE_ID_30MO) {
-          return new Response(JSON.stringify({ error: "Missing STRIPE_PRICE_ID_30MO environment variable." }), {
+          return new Response(JSON.stringify({ error: "Subscription price ID not configured on server." }), {
             status: 500,
             headers: jsonHeaders,
           });
@@ -1011,15 +607,19 @@ export default {
         const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
         const params = new URLSearchParams();
         params.append("mode", "subscription");
-        params.append("customer_email", meta.ownerEmail);
         params.append("line_items[0][price]", env.STRIPE_PRICE_ID_30MO);
         params.append("line_items[0][quantity]", "1");
         params.append("success_url", `${url.origin}/s/${slug}?subscribed=true#admin`);
         params.append("cancel_url", `${url.origin}/s/${slug}#admin`);
         params.append("metadata[store_slug]", slug);
         params.append("subscription_data[metadata][store_slug]", slug);
+        if (meta.stripeCustomerId) {
+          params.append("customer", meta.stripeCustomerId);
+        } else if (meta.ownerEmail) {
+          params.append("customer_email", meta.ownerEmail);
+        }
 
-        const subRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
+        const sessionRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
@@ -1027,9 +627,9 @@ export default {
           },
           body: params.toString(),
         });
-        const session = await subRes.json();
-        if (!subRes.ok) {
-          return new Response(JSON.stringify({ error: session.error?.message || "Subscription error." }), {
+        const session = await sessionRes.json();
+        if (!sessionRes.ok) {
+          return new Response(JSON.stringify({ error: session.error?.message || "Could not start subscription." }), {
             status: 400,
             headers: jsonHeaders,
           });
@@ -1042,227 +642,346 @@ export default {
     }
 
     // =========================================================================
-    // F. CUSTOMER STRIPE CONNECT CHECKOUT (POST /s/<slug>/api/checkout)
+    // F. TENANT STOREFRONT & ADMIN APIs (/s/<slug>/api/...)
     // =========================================================================
-    if (slug && subPath === "/api/checkout" && request.method === "POST") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta) {
-          return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+    if (slug && subPath && subPath.startsWith("/api/")) {
+      const meta = await loadStoreMeta(slug);
+      if (!meta) {
+        return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+      }
+
+      // 1. PUBLIC STORE DATA (GET /s/<slug>/api/data)
+      if (subPath === "/api/data" && request.method === "GET") {
+        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
+        const shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
+
+        return new Response(
+          JSON.stringify({
+            slug,
+            storeName: meta.storeName,
+            planActive: isStorePlanActive(meta),
+            stripeConnected: Boolean(meta.stripeAccountId),
+            products: data.products || [],
+            approvedReviews: data.approvedReviews || [],
+            categories: data.categories || [],
+            shopSettings,
+          }),
+          { headers: jsonHeaders }
+        );
+      }
+
+      // 2. ADMIN LOGIN (POST /s/<slug>/api/login)
+      if (subPath === "/api/login" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const valid = await verifyPassword(String(body.password || ""), meta.passwordHash);
+        if (!valid) {
+          return new Response(JSON.stringify({ error: "Invalid password" }), { status: 401, headers: jsonHeaders });
         }
+        const token = await signSessionToken(slug, env);
+        return new Response(JSON.stringify({ success: true }), {
+          headers: {
+            ...jsonHeaders,
+            "Set-Cookie": buildSessionCookie(slug, token),
+          },
+        });
+      }
+
+      // 3. ADMIN LOAD (POST /s/<slug>/api/admin/load)
+      if (subPath === "/api/admin/load" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+        if (!authorized) {
+          return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+        }
+
+        if (meta.stripeAccountId && !meta.stripeChargesEnabled && env.STRIPE_SECRET_KEY) {
+          try {
+            const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+            const acctCheck = await fetch(`https://${stripeHost}/v2/core/accounts/${encodeURIComponent(meta.stripeAccountId)}?include[]=configuration.merchant`, {
+              headers: {
+                "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+                "Stripe-Version": "2026-11-18.endive",
+              },
+            });
+            if (acctCheck.ok) {
+              const acctData = await acctCheck.json();
+              const cardStatus = acctData.configuration?.merchant?.capabilities?.card_payments?.status;
+              if (cardStatus === "active") {
+                meta.stripeChargesEnabled = true;
+                await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+              }
+            }
+          } catch {}
+        }
+
+        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
+        const shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
+
+        const token = await signSessionToken(slug, env);
+        return new Response(
+          JSON.stringify({
+            slug,
+            storeName: meta.storeName,
+            ownerEmail: meta.ownerEmail,
+            planStatus: meta.planStatus,
+            planActive: isStorePlanActive(meta),
+            trialDaysRemaining: getTrialDaysRemaining(meta),
+            trialEndsAt: meta.trialEndsAt || null,
+            stripeAccountId: meta.stripeAccountId || "",
+            stripeChargesEnabled: Boolean(meta.stripeChargesEnabled),
+            products: data.products || [],
+            approvedReviews: data.approvedReviews || [],
+            pendingReviews: data.pendingReviews || [],
+            categories: data.categories || [],
+            orders: data.orders || [],
+            shopSettings,
+          }),
+          {
+            headers: {
+              ...jsonHeaders,
+              "Set-Cookie": buildSessionCookie(slug, token),
+            },
+          }
+        );
+      }
+
+      // 4. ADMIN SAVE (POST /s/<slug>/api/save)
+      if (subPath === "/api/save" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+        if (!authorized) {
+          return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+        }
+
         if (!isStorePlanActive(meta)) {
-          return new Response(JSON.stringify({ error: "This store is currently inactive." }), {
-            status: 403,
+          return new Response(
+            JSON.stringify({ error: "Your 14-day trial has ended. Please subscribe ($30/mo) to continue publishing updates." }),
+            { status: 402, headers: jsonHeaders }
+          );
+        }
+
+        const existingRaw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const existingData = existingRaw ? JSON.parse(existingRaw) : {};
+
+        const cleanSettings = normalizeShopSettings(body.shopSettings, meta.storeName);
+        if (cleanSettings.storeName && cleanSettings.storeName !== meta.storeName) {
+          meta.storeName = cleanSettings.storeName;
+          await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+        }
+
+        const updatedData = {
+          products: Array.isArray(body.products) ? body.products : [],
+          approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : [],
+          pendingReviews: Array.isArray(body.pendingReviews) ? body.pendingReviews : [],
+          categories: Array.isArray(body.categories) ? body.categories : [],
+          shopSettings: cleanSettings,
+          orders: Array.isArray(existingData.orders) ? existingData.orders : [],
+        };
+
+        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(updatedData));
+        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      }
+
+      // 5. CUSTOMER REVIEW SUBMISSION (POST /s/<slug>/api/review)
+      if (subPath === "/api/review" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const token = body["cf-turnstile-response"];
+        if (!token) {
+          return new Response(JSON.stringify({ error: "Security verification required" }), { status: 400, headers: jsonHeaders });
+        }
+
+        const ip = request.headers.get("CF-Connecting-IP") || "";
+        const formData = new FormData();
+        formData.append("secret", env.TURNSTILE_SECRET_KEY || "");
+        formData.append("response", token);
+        formData.append("remoteip", ip);
+
+        const tsRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+          method: "POST",
+          body: formData,
+        });
+        const tsOutcome = await tsRes.json();
+        if (!tsOutcome.success) {
+          return new Response(JSON.stringify({ error: "Spam check failed. Please refresh and try again." }), {
+            status: 400,
             headers: jsonHeaders,
           });
         }
+
+        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [] };
+        if (!Array.isArray(data.pendingReviews)) data.pendingReviews = [];
+
+        data.pendingReviews.unshift({
+          id: generateId(),
+          name: String(body.name || "Customer").slice(0, 50),
+          rating: Math.min(5, Math.max(1, Number(body.rating) || 5)),
+          text: String(body.text || "").slice(0, 500),
+          photo: body.photo ? String(body.photo) : null,
+          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        });
+
+        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
+        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      }
+
+      // 6. CUSTOMER STRIPE CHECKOUT (POST /s/<slug>/api/checkout)
+      if (subPath === "/api/checkout" && request.method === "POST") {
+        if (!isStorePlanActive(meta)) {
+          return new Response(JSON.stringify({ error: "This boutique is currently paused." }), {
+            status: 402,
+            headers: jsonHeaders,
+          });
+        }
+
         if (!meta.stripeAccountId) {
-          return new Response(JSON.stringify({ error: "This store hasn't connected payouts yet. Check back soon!" }), {
-            status: 400,
-            headers: jsonHeaders,
-          });
+          return new Response(
+            JSON.stringify({ error: "This shop owner has not connected their Stripe payout account yet." }),
+            { status: 400, headers: jsonHeaders }
+          );
         }
 
-        const { items } = await request.json();
-        if (!items || !Array.isArray(items) || items.length === 0) {
-          return new Response(JSON.stringify({ error: "Basket is empty" }), { status: 400, headers: jsonHeaders });
+        const body = await request.json().catch(() => ({}));
+        const cartItems = Array.isArray(body.items) ? body.items : [];
+        if (cartItems.length === 0) {
+          return new Response(JSON.stringify({ error: "Your basket is empty." }), { status: 400, headers: jsonHeaders });
         }
 
-        const raw = env.SHOP_DATA ? await env.SHOP_DATA.get(`store:${slug}:data`) : null;
-        const storeData = raw ? JSON.parse(raw) : { products: [] };
-        const shopSettings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
-
-        if (shopSettings.vacationMode) {
-          return new Response(JSON.stringify({
-            error: shopSettings.vacationMessage || "The shop is currently on a short break. Checkout is paused!",
-          }), {
-            status: 400,
-            headers: jsonHeaders,
-          });
-        }
-
-        const catalog = storeData.products || [];
-        const mergedMap = new Map();
-        for (const item of items) {
-          const qty = Number(item.qty ?? item.quantity ?? 1);
-          if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
-            return new Response(JSON.stringify({ error: "Invalid item quantity." }), { status: 400, headers: jsonHeaders });
-          }
-
-          const official = catalog.find(p => p.id === item.id || p.name === item.name);
-          if (!official) {
-            return new Response(JSON.stringify({ error: "Product \"" + (item.name || "Unknown") + "\" not found." }), {
-              status: 400,
-              headers: jsonHeaders,
-            });
-          }
-
-          if ((official.category || "").trim().toUpperCase() === "HIDE") {
-            return new Response(JSON.stringify({ error: "Product \"" + official.name + "\" is currently unavailable." }), {
-              status: 400,
-              headers: jsonHeaders,
-            });
-          }
-
-          const existing = mergedMap.get(official.id);
-          mergedMap.set(official.id, { official, qty: (existing ? existing.qty : 0) + qty });
-        }
-
-        let subtotal = 0;
-        const purchasedSummary = [];
-        const zeroIdx = 0;
-        const params = new URLSearchParams();
-        params.append("mode", "payment");
-        params.append("success_url", `${url.origin}/s/${slug}?success=true&session_id={CHECKOUT_SESSION_ID}`);
-        params.append("cancel_url", `${url.origin}/s/${slug}`);
-        params.append("shipping_address_collection[allowed_countries][" + zeroIdx + "]", shopSettings.shippingCountry || "US");
-        params.append("custom_fields[0][key]", "order_note");
-        params.append("custom_fields[0][label][type]", "custom");
-        params.append("custom_fields[0][label][custom]", "Order / Gift Note (Optional)");
-        params.append("custom_fields[0][type]", "text");
-        params.append("custom_fields[0][optional]", "true");
-
-        let idx = 0;
-        for (const { official, qty } of mergedMap.values()) {
-          if (official.stock !== undefined) {
-            const available = Number(official.stock);
-            if (available <= 0) {
-              return new Response(JSON.stringify({ error: "Sorry, \"" + official.name + "\" is sold out!" }), {
-                status: 400,
-                headers: jsonHeaders,
-              });
-            }
-            if (qty > available) {
-              return new Response(JSON.stringify({ error: "Only " + available + " of \"" + official.name + "\" left in stock." }), {
-                status: 400,
-                headers: jsonHeaders,
-              });
-            }
-          }
-
-          const price = Number(official.price);
-          subtotal += price * qty;
-          purchasedSummary.push({ id: official.id, name: official.name, qty });
-
-          params.append("line_items[" + idx + "][price_data][currency]", "usd");
-          params.append("line_items[" + idx + "][price_data][product_data][name]", official.name);
-          params.append("line_items[" + idx + "][price_data][unit_amount]", String(Math.round(price * 100)));
-          params.append("line_items[" + idx + "][quantity]", String(qty));
-          idx++;
-        }
-
-        params.append("metadata[purchased_items]", JSON.stringify(purchasedSummary));
-        params.append("metadata[store_slug]", slug);
-
-        const freeThreshold = shopSettings.freeShippingThreshold;
-        const flatRateCents = Math.round(shopSettings.flatShippingRate * 100);
-        const qualifiesFree = subtotal >= freeThreshold;
-        const shippingAmount = qualifiesFree ? 0 : flatRateCents;
-        const shippingLabel = qualifiesFree
-          ? (freeThreshold === 0 ? "Free Standard Shipping" : `Free Standard Shipping ($${freeThreshold.toFixed(2)}+ Order)`)
-          : "Standard Shipping";
-
-        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][type]", "fixed_amount");
-        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][amount]", String(shippingAmount));
-        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][fixed_amount][currency]", "usd");
-        params.append("shipping_options[" + zeroIdx + "][shipping_rate_data][display_name]", shippingLabel);
+        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const data = raw ? JSON.parse(raw) : { products: [] };
+        const products = data.products || [];
+        const shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
 
         const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-        const stripeRes = await fetch("https://" + stripeHost + "/v1/checkout/sessions", {
+        const params = new URLSearchParams();
+        params.append("mode", "payment");
+        params.append("shipping_address_collection[allowed_countries][0]", shopSettings.shippingCountry || "US");
+        params.append("success_url", `${url.origin}/s/${slug}?checkout=success&session_id={CHECKOUT_SESSION_ID}`);
+        params.append("cancel_url", `${url.origin}/s/${slug}?checkout=cancel`);
+
+        let subtotalCents = 0;
+        const itemsMeta = [];
+
+        for (let i = 0; i < cartItems.length; i++) {
+          const item = cartItems[i];
+          const qty = Math.max(1, Math.min(99, parseInt(item.qty, 10) || 1));
+          const liveProduct = products.find((p) => p.id === item.id);
+          if (!liveProduct) {
+            return new Response(JSON.stringify({ error: `Item "${item.name}" is no longer available.` }), {
+              status: 400,
+              headers: jsonHeaders,
+            });
+          }
+          if (typeof liveProduct.stock === "number" && liveProduct.stock < qty) {
+            return new Response(JSON.stringify({ error: `Only ${liveProduct.stock} of "${liveProduct.name}" left in stock.` }), {
+              status: 400,
+              headers: jsonHeaders,
+            });
+          }
+
+          const unitAmount = Math.round(Number(liveProduct.price) * 100);
+          if (!Number.isFinite(unitAmount) || unitAmount < 50) {
+            return new Response(JSON.stringify({ error: `Invalid price for "${liveProduct.name}".` }), {
+              status: 400,
+              headers: jsonHeaders,
+            });
+          }
+
+          subtotalCents += unitAmount * qty;
+          itemsMeta.push({ id: liveProduct.id, name: liveProduct.name, qty, unitAmount });
+
+          params.append(`line_items[${i}][price_data][currency]`, "usd");
+          params.append(`line_items[${i}][price_data][product_data][name]`, liveProduct.name);
+          if (liveProduct.image && liveProduct.image.startsWith("https://")) {
+            params.append(`line_items[${i}][price_data][product_data][images][0]`, liveProduct.image);
+          }
+          params.append(`line_items[${i}][price_data][unit_amount]`, String(unitAmount));
+          params.append(`line_items[${i}][quantity]`, String(qty));
+        }
+
+        const shippingCents =
+          subtotalCents >= shopSettings.freeShippingThresholdCents ? 0 : shopSettings.shippingFlatRateCents;
+
+        params.append("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
+        params.append("shipping_options[0][shipping_rate_data][fixed_amount][amount]", String(shippingCents));
+        params.append("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
+        params.append(
+          "shipping_options[0][shipping_rate_data][display_name]",
+          shippingCents === 0 ? "Free Shipping" : "Standard Shipping"
+        );
+
+        params.append("metadata[store_slug]", slug);
+        params.append("metadata[items]", JSON.stringify(itemsMeta));
+
+        const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-            "Stripe-Account": meta.stripeAccountId,
             "Content-Type": "application/x-www-form-urlencoded",
+            "Stripe-Account": meta.stripeAccountId,
           },
           body: params.toString(),
         });
 
         const session = await stripeRes.json();
         if (!stripeRes.ok) {
-          return new Response(JSON.stringify({ error: session.error?.message || "Stripe error" }), {
+          return new Response(JSON.stringify({ error: session.error?.message || "Stripe checkout failed." }), {
             status: 400,
             headers: jsonHeaders,
           });
         }
 
         return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
       }
-    }
 
-    // 6A. CONFIRM ORDER & SUBTRACT STOCK ON RETURN (POST /s/<slug>/api/confirm-order)
-    if (slug && subPath === "/api/confirm-order" && request.method === "POST") {
-      try {
-        const meta = await loadStoreMeta(slug);
-        if (!meta || !meta.stripeAccountId) {
-          return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-        }
-
-        const { sessionId } = await request.json();
-        if (!sessionId || typeof sessionId !== "string" || !sessionId.startsWith("cs_")) {
-          return new Response(JSON.stringify({ error: "Invalid session ID" }), { status: 400, headers: jsonHeaders });
+      // 7. VERIFY CHECKOUT SESSION (GET /s/<slug>/api/checkout-status?session_id=...)
+      if (subPath === "/api/checkout-status" && request.method === "GET") {
+        const sessionId = url.searchParams.get("session_id");
+        if (!sessionId || !meta.stripeAccountId) {
+          return new Response(JSON.stringify({ paid: false }), { headers: jsonHeaders });
         }
 
         const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-        const verifyRes = await fetch("https://" + stripeHost + "/v1/checkout/sessions/" + encodeURIComponent(sessionId), {
-          method: "GET",
+        const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
           headers: {
             "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
             "Stripe-Account": meta.stripeAccountId,
           },
         });
-
-        if (!verifyRes.ok) {
-          return new Response(JSON.stringify({ error: "Could not verify session" }), { status: 400, headers: jsonHeaders });
+        if (!stripeRes.ok) {
+          return new Response(JSON.stringify({ paid: false }), { headers: jsonHeaders });
         }
 
-        const session = await verifyRes.json();
-        const result = await deductStockOnce(env, slug, session);
-        return new Response(JSON.stringify(result), { headers: jsonHeaders });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        const session = await stripeRes.json();
+        const paid = session.payment_status === "paid";
+        if (paid && session.metadata?.items) {
+          let itemsMeta = [];
+          try {
+            itemsMeta = JSON.parse(session.metadata.items);
+          } catch {}
+          await deductStockOnce(
+            slug,
+            `session_${session.id}`,
+            itemsMeta,
+            session.customer_details || {},
+            session.amount_total || 0,
+            session.id
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            paid,
+            customerEmail: session.customer_details?.email || "",
+            amountTotal: session.amount_total || 0,
+          }),
+          { headers: jsonHeaders }
+        );
       }
-    }
 
-    // 6B. STRIPE CONNECT ORDER WEBHOOK (POST /api/stripe-webhook)
-    if (url.pathname === "/api/stripe-webhook" && request.method === "POST") {
-      try {
-        const rawBody = await request.text();
-        const sig = request.headers.get("stripe-signature");
-        const webhookSecret = env.STRIPE_CONNECT_WEBHOOK_SECRET || env.STRIPE_WEBHOOK_SECRET;
-        const isValid = await verifyStripeSignature(rawBody, sig, webhookSecret);
-
-        if (!isValid) {
-          return new Response("Invalid signature", { status: 400 });
-        }
-
-        const event = JSON.parse(rawBody);
-        if (event.type === "checkout.session.completed") {
-          const session = event.data.object;
-          const targetSlug = session.metadata?.store_slug;
-          if (targetSlug) {
-            await deductStockOnce(env, targetSlug, session);
-          }
-        } else if (event.type === "account.updated") {
-          const account = event.data.object;
-          const targetSlug = account.metadata?.store_slug;
-          if (targetSlug) {
-            const metaKey = `store:${targetSlug}:meta`;
-            const rawMeta = await env.SHOP_DATA.get(metaKey);
-            if (rawMeta) {
-              const meta = JSON.parse(rawMeta);
-              meta.stripeChargesEnabled = Boolean(account.charges_enabled);
-              await env.SHOP_DATA.put(metaKey, JSON.stringify(meta));
-            }
-          }
-        }
-
-        return new Response(JSON.stringify({ received: true }), { headers: jsonHeaders });
-      } catch (err) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
-      }
+      return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: jsonHeaders });
     }
 
     // =========================================================================
