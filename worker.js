@@ -259,7 +259,7 @@ function normalizeShopSettings(rawSettings, fallbackStoreName = "My Boutique") {
     printHidePrices: Boolean(s.printHidePrices),
     printAutoPack: Boolean(s.printAutoPack),
     siteTheme: typeof s.siteTheme === "string" ? s.siteTheme.trim().slice(0, 30) : "pink",
-    bannerUrl: typeof s.bannerUrl === "string" && s.bannerUrl.trim() ? s.bannerUrl.trim() : "https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Store+Banner",
+    bannerUrl: typeof s.bannerUrl === "string" && s.bannerUrl.trim() ? s.bannerUrl.trim() : "",
     welcomeText: typeof s.welcomeText === "string" && s.welcomeText.trim()
       ? s.welcomeText.trim().slice(0, 350)
       : `Welcome to ${storeTitle}! Browse our latest handmade goodies below. Click any product for a closer look and full details.`,
@@ -876,7 +876,7 @@ export default {
     }
 
     // =========================================================================
-    // D. STRIPE CONNECT EXPRESS ONBOARDING (POST /s/<slug>/api/stripe/connect)
+    // D. STRIPE CONNECT EXPRESS ONBOARDING (ACCOUNTS V2) (POST /s/<slug>/api/stripe/connect)
     // =========================================================================
     if (slug && subPath === "/api/stripe/connect" && request.method === "POST") {
       try {
@@ -895,22 +895,32 @@ export default {
         let accountId = meta.stripeAccountId;
 
         if (!accountId) {
-       const acctParams = new URLSearchParams();
-       acctParams.append("email", meta.ownerEmail);
-       acctParams.append("controller[fees][payer]", "account");
-       acctParams.append("controller[losses][payments]", "stripe");
-       acctParams.append("controller[stripe_dashboard][type]", "express");
-       acctParams.append("capabilities[card_payments][requested]", "true");
-       acctParams.append("capabilities[transfers][requested]", "true");
-       acctParams.append("metadata[store_slug]", slug);
-
-          const acctRes = await fetch(`https://${stripeHost}/v1/accounts`, {
+          const acctRes = await fetch(`https://${stripeHost}/v2/core/accounts`, {
             method: "POST",
             headers: {
               "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-              "Content-Type": "application/x-www-form-urlencoded",
+              "Content-Type": "application/json",
+              "Stripe-Version": "2026-11-18.endive",
             },
-            body: acctParams.toString(),
+            body: JSON.stringify({
+              contact_email: meta.ownerEmail,
+              display_name: meta.storeName,
+              dashboard: "express",
+              defaults: {
+                responsibilities: {
+                  fees_collector: "stripe",
+                  losses_collector: "stripe",
+                },
+              },
+              configuration: {
+                merchant: {
+                  capabilities: {
+                    card_payments: { requested: true },
+                  },
+                },
+              },
+              metadata: { store_slug: slug },
+            }),
           });
           const acct = await acctRes.json();
           if (!acctRes.ok) {
@@ -1232,7 +1242,7 @@ export default {
       }
     }
 
-        // =========================================================================
+    // =========================================================================
     // G. STATIC ASSET & SPA PAGE ROUTING
     // =========================================================================
     // Serve index.html for any valid storefront path (/s/<slug>)
