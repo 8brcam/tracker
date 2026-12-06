@@ -491,23 +491,21 @@ export default {
           return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
         }
 
-        // Auto-sync Stripe Connect status via Accounts v2
+        // Auto-sync Stripe Connect status
         if (meta.stripeAccountId && !meta.stripeChargesEnabled && env.STRIPE_SECRET_KEY) {
           try {
             const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
             const acctCheck = await fetch(
-              `https://${stripeHost}/v2/core/accounts/${encodeURIComponent(meta.stripeAccountId)}?include[]=configuration.merchant`,
+              `https://${stripeHost}/v1/accounts/${encodeURIComponent(meta.stripeAccountId)}`,
               {
                 headers: {
                   "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-                  "Stripe-Version": "2026-11-18.endive",
                 },
               }
             );
             if (acctCheck.ok) {
               const acctData = await acctCheck.json();
-              const cardStatus = acctData.configuration?.merchant?.capabilities?.card_payments?.status;
-              if (cardStatus === "active") {
+              if (acctData.charges_enabled || acctData.details_submitted) {
                 meta.stripeChargesEnabled = true;
                 await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
               }
