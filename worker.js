@@ -607,6 +607,10 @@ export default {
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [] };
         data.shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
 
+                const daysLeft = meta.trialEndsAt
+          ? Math.max(0, Math.ceil((new Date(meta.trialEndsAt).getTime() - Date.now()) / 86400000))
+          : 0;
+
         return new Response(
           JSON.stringify({
             ...data,
@@ -614,6 +618,7 @@ export default {
               planStatus: meta.planStatus,
               planActive: isStorePlanActive(meta),
               trialEndsAt: meta.trialEndsAt,
+              daysLeft,
               stripeAccountId: meta.stripeAccountId,
               stripeChargesEnabled: meta.stripeChargesEnabled,
             },
