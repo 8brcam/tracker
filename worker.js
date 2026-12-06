@@ -895,12 +895,14 @@ export default {
         let accountId = meta.stripeAccountId;
 
         if (!accountId) {
-          const acctParams = new URLSearchParams();
-          acctParams.append("type", "express");
-          acctParams.append("email", meta.ownerEmail);
-          acctParams.append("capabilities[card_payments][requested]", "true");
-          acctParams.append("capabilities[transfers][requested]", "true");
-          acctParams.append("metadata[store_slug]", slug);
+       const acctParams = new URLSearchParams();
+       acctParams.append("email", meta.ownerEmail);
+       acctParams.append("controller[fees][payer]", "account");
+       acctParams.append("controller[losses][payments]", "stripe");
+       acctParams.append("controller[stripe_dashboard][type]", "express");
+       acctParams.append("capabilities[card_payments][requested]", "true");
+       acctParams.append("capabilities[transfers][requested]", "true");
+       acctParams.append("metadata[store_slug]", slug);
 
           const acctRes = await fetch(`https://${stripeHost}/v1/accounts`, {
             method: "POST",
