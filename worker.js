@@ -1230,7 +1230,7 @@ export default {
       }
     }
 
-    // =========================================================================
+        // =========================================================================
     // G. STATIC ASSET & SPA PAGE ROUTING
     // =========================================================================
     // Serve index.html for any valid storefront path (/s/<slug>)
@@ -1239,12 +1239,17 @@ export default {
       if (!meta) {
         return Response.redirect(`${url.origin}/?notfound=${encodeURIComponent(slug)}`, 302);
       }
-      return env.ASSETS.fetch(new Request(`${url.origin}/index.html`, request));
+      const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`, request));
+      return new Response(assetRes.body, assetRes);
     }
 
-    // Serve landing.html at the root path (/)
-    if (url.pathname === "/" || url.pathname === "") {
-      return env.ASSETS.fetch(new Request(`${url.origin}/landing.html`, request));
+    // Serve landing.html at the root path (/) without redirect loops
+    if (url.pathname === "/" || url.pathname === "" || url.pathname === "/landing" || url.pathname === "/landing.html") {
+      const landingRes = await env.ASSETS.fetch(new Request(`${url.origin}/landing`, request));
+      return new Response(landingRes.body, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
     }
 
     // Serve all other static assets (CSS, JS, mini-games, icons)
