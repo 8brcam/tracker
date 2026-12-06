@@ -403,10 +403,14 @@ export default {
         const trialDays = 14;
         const trialEndsAt = Date.now() + trialDays * 24 * 60 * 60 * 1000;
 
+                const rawCountry = String(body.country || "US").trim().toUpperCase();
+        const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "US";
+
         const meta = {
           slug,
           storeName,
           ownerEmail: email,
+          country,
           passwordHash,
           planStatus: "trialing",
           trialEndsAt,
@@ -425,6 +429,7 @@ export default {
           shopSettings: normalizeShopSettings({
             storeName,
             contactEmail: email,
+            shippingCountry: country,
             printShopTitle: storeName,
             loginGreetingName: storeName + "!",
           }, storeName),
@@ -902,9 +907,12 @@ export default {
               "Content-Type": "application/json",
               "Stripe-Version": "2026-11-18.endive",
             },
-            body: JSON.stringify({
+               body: JSON.stringify({
               contact_email: meta.ownerEmail,
               display_name: meta.storeName,
+              identity: {
+                country: (meta.country || "US").toLowerCase(),
+              },
               dashboard: "express",
               defaults: {
                 responsibilities: {
