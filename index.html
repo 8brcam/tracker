@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>North Country Cash Queen | Official Store</title>
+    <title>Boutique Store</title>
 
     <!-- Favicon & App Icon -->
     <link rel="icon" type="image/png" href="/queenclown-Photoroom.png">
@@ -990,7 +990,7 @@
                 <rect class="neon-runner" x="3.5" y="3.5" width="calc(100% - 7px)" height="calc(100% - 7px)" rx="16.5" ry="16.5" pathLength="100" />
             </svg>
             <div class="banner-inner">
-                <img id="mainHeaderBannerImg" src="northcountrycashqueenbanner.jpg" alt="North Country Cash Queen Banner">
+             <img id="mainHeaderBannerImg" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" alt="Store Banner">
             </div>
         </div>
         <div class="channel-intro">
@@ -1214,8 +1214,8 @@
                 <h2 style="font-family: 'Playfair Display', serif; color: var(--rose-gold); font-size: 1.75rem; margin-bottom: 6px;">Get in Touch</h2>
                 <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 18px;">Have a question about a product or an order? Send me a quick message below!</p>
 
-                <form action="https://formsubmit.co/michalcaron1@gmail.com" method="POST" style="text-align: left;">
-                    <input type="hidden" name="_subject" value="New Message from North Country Cash Queen Store">
+                     <form id="storeContactForm" action="" method="POST" style="text-align: left;">
+                    <input type="hidden" id="contactFormSubject" name="_subject" value="New Store Message">
                     <input type="hidden" name="_captcha" value="false">
 
                     <div class="ed-row-2">
@@ -1286,7 +1286,16 @@
             <button onclick="attemptCloseEditor()" style="position:absolute; top:15px; right:18px; background:#f8dce4; color:#d85a82; border:none; width:34px; height:34px; border-radius:50%; font-size:1.2rem; cursor:pointer; font-weight:bold;">&times;</button>
             <h2 style="font-family:'Playfair Display', serif; color:#d85a82; text-align:center; margin-bottom:6px; padding-right:28px;">Boutique Store &amp; Reviews Editor</h2>
                         <p style="font-size:0.86rem; color:#7a666d; text-align:center; margin-bottom:16px;">Click any product or review to expand &amp; edit, or use <strong>− / +</strong> for quick stock updates!</p>
-
+                        <div id="billingConnectBar" style="background:#fff; border:1.5px solid #e5c5ce; border-radius:14px; padding:12px 16px; margin-bottom:14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+                <div>
+                    <div id="billingPlanText" style="font-size:0.88rem; font-weight:700; color:#3a2e32;">Loading plan status...</div>
+                    <div id="stripeConnectText" style="font-size:0.78rem; color:#7a666d;">Checking Stripe payouts...</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="connectStripeBtn" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;" onclick="startStripeConnect()">Connect Stripe Payouts</button>
+                    <button type="button" id="subscribePlanBtn" style="background:#16a34a; color:#fff; border:none; border-radius:25px; padding:7px 14px; font-size:0.8rem; font-weight:600; cursor:pointer;" onclick="startPlanSubscription()">Upgrade ($30/mo)</button>
+                </div>
+            </div>
             <div class="ed-snapshot-grid">
                 <div class="ed-stat-card">
                     <div class="ed-stat-num" id="statTotalProducts">0</div>
@@ -1431,7 +1440,7 @@
 
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
                             <div style="display:flex; align-items:center; gap:10px;">
-                                <img id="edBannerPreview" src="northcountrycashqueenbanner.jpg" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
+                                <img id="edBannerPreview" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
                                 <div>
                                     <div style="font-size:0.8rem; font-weight:600;">Header Banner Image</div>
                                     <div style="font-size:0.72rem; color:var(--text-muted);">Upload a seasonal or custom banner</div>
@@ -1451,6 +1460,21 @@
                         <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Welcome Message &amp; Social Links</strong>
                         <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Customize the intro text under your banner and toggle or paste URLs for your top social channels.</p>
                         
+                                                <div class="ed-row-3" style="margin-bottom:10px;">
+                            <div>
+                                <label class="ed-label">Store Name</label>
+                                <input class="ed-input" type="text" id="edStoreNameInput" placeholder="My Boutique" oninput="editorSettings.storeName = this.value; markEditorDirty();">
+                            </div>
+                            <div>
+                                <label class="ed-label">Contact Form Email</label>
+                                <input class="ed-input" type="email" id="edContactEmailInput" placeholder="you@example.com" oninput="editorSettings.contactEmail = this.value; markEditorDirty();">
+                            </div>
+                            <div>
+                                <label class="ed-label">YouTube Channel ID (Optional)</label>
+                                <input class="ed-input" type="text" id="edYoutubeChannelInput" placeholder="UC..." oninput="editorSettings.youtubeChannelId = this.value; markEditorDirty();">
+                            </div>
+                        </div>
+
                         <label class="ed-label">Header Welcome Text</label>
                         <textarea class="ed-textarea" id="edWelcomeTextInput" style="height:62px; margin-bottom:10px;" oninput="editorSettings.welcomeText = this.value; markEditorDirty();"></textarea>
 
@@ -1572,10 +1596,7 @@
             </details>
         </div>
 
-        <p>&copy; 2026 North Country Cash Queen. All rights reserved.</p>
-        <p style="font-size: 0.82rem; margin-top: 6px; color: var(--rose-gold);">
-            Website designed &amp; built with  by her boyfriend, <strong id="brenTrigger">Bren</strong>
-        </p>
+     <p>&copy; 2026 <span id="footerStoreName">Boutique Store</span>. All rights reserved.</p>
     </footer>
     <script>
         /* === STORE DATA START === */
@@ -1598,10 +1619,16 @@
         const storeCategories = [];
         /* === STORE DATA END === */
 
+        const slugMatch = window.location.pathname.match(/^\/s\/([a-z0-9-]+)/);
+        const STORE_SLUG = slugMatch ? slugMatch[1] : null;
+        if (!STORE_SLUG) {
+            window.location.replace("/");
+        }
+        const apiUrl = (path) => `/s/${STORE_SLUG}${path}`;
         let activeCategory = "All";
         const productDetails = {};
         storeProducts.forEach(p => { productDetails[p.id] = p; });
-        let basket = JSON.parse(localStorage.getItem('nccq_basket') || '[]');
+        let basket = JSON.parse(localStorage.getItem('basket_' + STORE_SLUG) || '[]');
 
             function renderCategoryBar() {
             const bar = document.getElementById('categoryFilterBar');
@@ -1839,8 +1866,8 @@
             basket.splice(index, 1);
             updateBasketUI();
         }
-        function updateBasketUI() {
-            localStorage.setItem('nccq_basket', JSON.stringify(basket));
+         function updateBasketUI() {
+            localStorage.setItem('basket_' + STORE_SLUG, JSON.stringify(basket));
             const totalItems = basket.reduce((sum, item) => sum + item.qty, 0);
             document.getElementById('basketCount').innerText = totalItems;
 
@@ -1923,7 +1950,7 @@
             btn.disabled = true;
 
             try {
-                const response = await fetch("/api/checkout", {
+                const response = await fetch(apiUrl("/api/checkout"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ items: basket })
@@ -1946,13 +1973,13 @@
 
             if (window.location.search.includes("success=true")) {
             basket = [];
-            localStorage.removeItem('nccq_basket');
+            localStorage.removeItem('basket_' + STORE_SLUG);
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
 
             if (sessionId) {
-                fetch("/api/confirm-order", {
+                fetch(apiUrl("/api/confirm-order"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ sessionId })
@@ -1971,7 +1998,7 @@
 
         async function loadLiveStore() {
             try {
-                const res = await fetch("/api/store");
+                const res = await fetch(apiUrl("/api/store"));
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data.products)) {
@@ -2055,7 +2082,7 @@
 
             try {
                 const photo = await compressReviewPhoto(photoFile);
-                const res = await fetch("/api/review", {
+                const res = await fetch(apiUrl("/api/review"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ name, stars, comment, photo, turnstileToken })
@@ -2553,7 +2580,7 @@
             document.getElementById('publishPwdError').style.display = 'none';
         }
 
-        async function confirmAndPublish(e) {
+            async function confirmAndPublish(e) {
             e.preventDefault();
             const pwd = document.getElementById('publishPwdInput').value;
             if (!pwd) return;
@@ -2566,7 +2593,7 @@
             errBox.style.display = 'none';
 
             try {
-                const res = await fetch("/api/admin/save", {
+                const res = await fetch(apiUrl("/api/admin/save"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -2602,7 +2629,7 @@
         async function performAdminLogout() {
             pendingLogoutAfterDiscard = false;
             clearCashqueenHash();
-            await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
+            await fetch(apiUrl("/api/admin/logout"), { method: "POST" }).catch(() => {});
             document.getElementById('secretEditorOverlay').style.display = 'none';
         }
 
@@ -2623,7 +2650,7 @@
 
         function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
-            if (hashId === 'cashqueen') {
+            if (hashId === 'admin' || hashId === 'cashqueen') {
                 clearCashqueenHash();
                 openSecretEditor();
             } else if (hashId && productDetails[hashId]) {
@@ -2956,7 +2983,7 @@
         const errBox = document.getElementById('adminLoginError');
         if (btn && isFreshLogin) { btn.innerText = "Unlocking..."; btn.disabled = true; }
         try {
-            const res = await fetch("/api/admin/load", {
+            const res = await fetch(apiUrl("/api/admin/load"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(pwd ? { password: pwd } : {})
@@ -2976,6 +3003,7 @@
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
             editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
             editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
+            renderBillingAndConnectBar(data.billing);
             if (data.brenNote) {
                 const noteSpan = document.getElementById("brenNoteText");
                 if (noteSpan) noteSpan.textContent = data.brenNote;
@@ -3022,7 +3050,7 @@
       if (hasLoaded) return;
 
       try {
-        const res = await fetch("/api/comments");
+        const res = await fetch(apiUrl("/api/comments"));
         const data = await res.json();
 
         if (!data.comments || data.comments.length === 0) {
@@ -3178,9 +3206,9 @@
         root.setProperty("--text-dark", palette.text);
         root.setProperty("--text-muted", palette.muted || palette.text);
 
-        const bannerImg = document.getElementById("mainHeaderBannerImg");
+                const bannerImg = document.getElementById("mainHeaderBannerImg");
         if (bannerImg) {
-            bannerImg.src = s.bannerUrl || "northcountrycashqueenbanner.jpg";
+            bannerImg.src = s.bannerUrl || "https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner";
         }
     }
 
@@ -3209,10 +3237,11 @@
         reader.readAsDataURL(file);
     }
 
-    function resetHeaderBanner() {
-        editorSettings.bannerUrl = "northcountrycashqueenbanner.jpg";
+        function resetHeaderBanner() {
+        const defaultBanner = "https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner";
+        editorSettings.bannerUrl = defaultBanner;
         const prev = document.getElementById("edBannerPreview");
-        if (prev) prev.src = "northcountrycashqueenbanner.jpg";
+        if (prev) prev.src = defaultBanner;
         applySiteTheme(editorSettings);
         markEditorDirty();
     }
@@ -3334,9 +3363,32 @@
         if (reviewsTitleEl) {
             reviewsTitleEl.textContent = shopSettings.reviewsSectionTitle || "Customer Love & Reviews";
         }
-        const loginGreetingEl = document.getElementById("loginGreetingNameText");
+                const loginGreetingEl = document.getElementById("loginGreetingNameText");
         if (loginGreetingEl) {
-            loginGreetingEl.textContent = shopSettings.loginGreetingName || "Cash Queen!";
+            loginGreetingEl.textContent = shopSettings.loginGreetingName || "Boutique Owner!";
+        }
+        const storeName = shopSettings.storeName || "My Boutique";
+        document.title = storeName + " | Official Store";
+        const footerNameEl = document.getElementById("footerStoreName");
+        if (footerNameEl) footerNameEl.textContent = storeName;
+
+        const contactSection = document.getElementById("contact");
+        const contactForm = document.getElementById("storeContactForm");
+        const contactSub = document.getElementById("contactFormSubject");
+        if (contactSection && contactForm) {
+            if (shopSettings.contactEmail) {
+                contactSection.style.display = "block";
+                contactForm.action = "https://formsubmit.co/" + encodeURIComponent(shopSettings.contactEmail);
+
+                if (contactSub) contactSub.value = "New Message from " + storeName;
+            } else {
+                contactSection.style.display = "none";
+            }
+        }
+
+        const commentsBtn = document.getElementById("open-comments-btn");
+        if (commentsBtn) {
+            commentsBtn.style.display = shopSettings.youtubeChannelId ? "inline-block" : "none";
         }
         const wrap = document.getElementById("dynamicSocialLinks");
 
@@ -3569,6 +3621,12 @@
     }
 
         function renderSocialLinksEditor() {
+        const storeNameIn = document.getElementById("edStoreNameInput");
+        if (storeNameIn) storeNameIn.value = editorSettings.storeName || "";
+        const contactEmailIn = document.getElementById("edContactEmailInput");
+        if (contactEmailIn) contactEmailIn.value = editorSettings.contactEmail || "";
+        const ytChannelIn = document.getElementById("edYoutubeChannelInput");
+        if (ytChannelIn) ytChannelIn.value = editorSettings.youtubeChannelId || "";
         const welcomeIn = document.getElementById("edWelcomeTextInput");
         if (welcomeIn) {
             welcomeIn.value = editorSettings.welcomeText || "Welcome to North Country Cash Queen! Browse handmade savings challenges and budgeting goodies below. Click any product for a closer look and full details.";
@@ -3950,7 +4008,71 @@
     });
 
        const _baseFetchAndOpenEditor = window.fetchAndOpenEditor;
-    window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
+        async function startStripeConnect() {
+        const btn = document.getElementById("connectStripeBtn");
+        btn.disabled = true;
+        btn.innerText = "Connecting...";
+        try {
+            const res = await fetch(apiUrl("/api/stripe/connect"), { method: "POST" });
+            const data = await res.json();
+            if (data.url) window.location.href = data.url;
+            else alert(data.error || "Could not start Stripe onboarding.");
+        } catch (e) {
+            alert("Connection error: " + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Connect Stripe Payouts";
+        }
+    }
+
+    async function startPlanSubscription() {
+        const btn = document.getElementById("subscribePlanBtn");
+        btn.disabled = true;
+        btn.innerText = "Opening Checkout...";
+        try {
+            const res = await fetch(apiUrl("/api/subscribe"), { method: "POST" });
+            const data = await res.json();
+            if (data.url) window.location.href = data.url;
+            else alert(data.error || "Could not start subscription.");
+        } catch (e) {
+            alert("Connection error: " + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Upgrade ($30/mo)";
+        }
+    }
+
+    function renderBillingAndConnectBar(billing) {
+        if (!billing) return;
+        const planEl = document.getElementById("billingPlanText");
+        const stripeEl = document.getElementById("stripeConnectText");
+        const subBtn = document.getElementById("subscribePlanBtn");
+        const connBtn = document.getElementById("connectStripeBtn");
+
+        if (planEl) {
+            if (billing.planStatus === "active") {
+                planEl.innerHTML = `<span style="color:#16a34a;">● Pro Plan Active ($30/mo)</span>`;
+                if (subBtn) subBtn.style.display = "none";
+            } else if (billing.planActive) {
+                planEl.innerHTML = `<span style="color:#d97706;">● Free Trial (${billing.trialDaysLeft} days left)</span>`;
+            } else {
+                planEl.innerHTML = `<span style="color:#c04055;">● Trial Expired — Subscribe to Publish Live</span>`;
+            }
+        }
+        if (stripeEl) {
+            if (billing.stripeChargesEnabled) {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#16a34a;">Connected &amp; Ready</strong>`;
+                if (connBtn) connBtn.innerText = "Manage Stripe";
+            } else if (billing.stripeConnected) {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#d97706;">Setup Incomplete</strong>`;
+                if (connBtn) connBtn.innerText = "Finish Stripe Setup";
+            } else {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#c04055;">Not Connected (Required for customer checkouts)</strong>`;
+            }
+        }
+    }
+
+     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
         await _baseFetchAndOpenEditor(pwd, isFreshLogin);
         expandedReviewIndices.clear();
         filterLowStockOnly = false;
@@ -3983,7 +4105,7 @@
         errBox.style.display = 'none';
 
         try {
-            const res = await fetch("/api/admin/save", {
+            const res = await fetch(apiUrl("/api/admin/save"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -4530,4 +4652,3 @@ async function submitAddNewGameDev(e) {
 </div>
 </body>
 </html>
-
