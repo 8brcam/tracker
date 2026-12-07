@@ -2793,7 +2793,6 @@
 
         renderStore();
         renderReviews();
-        loadLiveStore();
         window.addEventListener('hashchange', checkUrlHash);
     </script>
     <script>
@@ -4335,8 +4334,9 @@
         </div>
     `);
 
-                        renderTopBannerAndVacation();
-</script>
+                                               renderTopBannerAndVacation();
+                        loadLiveStore();
+</script> 
 
 <div id="boutiquePrintArea"></div>
 <style id="dynamicPagePrintStyle"></style>
