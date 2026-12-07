@@ -2722,53 +2722,8 @@
             document.getElementById('publishPwdError').style.display = 'none';
         }
 
-            async function confirmAndPublish(e) {
-            e.preventDefault();
-            const pwd = document.getElementById('publishPwdInput').value;
-            if (!pwd) return;
 
-            const modalBtn = document.getElementById('confirmPublishBtn');
-            const errBox = document.getElementById('publishPwdError');
-            const origText = modalBtn.innerText;
-            modalBtn.innerText = "Publishing...";
-            modalBtn.disabled = true;
-            errBox.style.display = 'none';
-
-            try {
-                const res = await fetch(apiUrl("/api/admin/save"), {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        password: pwd,
-                        products: editorItems,
-                        approvedReviews: editorReviews,
-                        pendingReviews: pendingReviews,
-                        categories: editorCategories,
-                        shopSettings: editorSettings,
-                        recentOrders: editorRecentOrders
-                    })
-                });
-
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    closePublishConfirm();
-                    alert("✨ Saved! Your live shop is updated immediately.");
-                    document.getElementById('secretEditorOverlay').style.display = 'none';
-                    await loadLiveStore();
-                } else {
-                    errBox.innerText = "❌ " + (data.error || "Wrong password! Try again 💕");
-                    errBox.style.display = 'block';
-                }
-            } catch (err) {
-                errBox.innerText = "Connection error: " + err.message;
-                errBox.style.display = 'block';
-            } finally {
-                modalBtn.innerText = origText;
-                modalBtn.disabled = false;
-            }
-        }
-
-                    let pendingLogoutAfterDiscard = false;
+            let pendingLogoutAfterDiscard = false;
 
             async function performAdminLogout() {
             pendingLogoutAfterDiscard = false;
