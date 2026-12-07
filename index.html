@@ -4260,6 +4260,7 @@
         window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
         const ok = await _baseFetchAndOpenEditor(pwd, isFreshLogin);
         if (!ok) return false;
+        applySiteTheme(editorSettings);
         expandedReviewIndices.clear();
         filterLowStockOnly = false;
         clearEditorDirty();
