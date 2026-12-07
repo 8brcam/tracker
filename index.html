@@ -1501,13 +1501,39 @@
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
                 </summary>
                 <div class="ed-drawer-body">
-                    <div class="ed-row-2" style="margin-bottom:14px;">
+                    <div class="ed-row-3" style="margin-bottom:14px;">
                         <div>
-                            <label class="ed-label">Free Shipping Threshold ($)</label>
+                            <label class="ed-label">Shipping Country &amp; Currency</label>
+                            <select class="ed-input" id="edShippingCountrySelect" onchange="editorSettings.shippingCountry = this.value; markEditorDirty();">
+                                <option value="US">USA ($ USD)</option>
+                                <option value="GB">UK (£ GBP)</option>
+                                <option value="CA">Canada ($ CAD)</option>
+                                <option value="AU">Australia ($ AUD)</option>
+                                <option value="NZ">New Zealand ($ NZD)</option>
+                                <option value="IE">Ireland (€ EUR)</option>
+                                <option value="FR">France (€ EUR)</option>
+                                <option value="DE">Germany (€ EUR)</option>
+                                <option value="ES">Spain (€ EUR)</option>
+                                <option value="IT">Italy (€ EUR)</option>
+                                <option value="NL">Netherlands (€ EUR)</option>
+                                <option value="BE">Belgium (€ EUR)</option>
+                                <option value="AT">Austria (€ EUR)</option>
+                                <option value="PT">Portugal (€ EUR)</option>
+                                <option value="SE">Sweden (kr SEK)</option>
+                                <option value="NO">Norway (kr NOK)</option>
+                                <option value="DK">Denmark (kr DKK)</option>
+                                <option value="CH">Switzerland (CHF)</option>
+                                <option value="JP">Japan (¥ JPY)</option>
+                                <option value="SG">Singapore ($ SGD)</option>
+                                <option value="AE">UAE (AED)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ed-label">Free Shipping Over</label>
                             <input class="ed-input" type="number" step="0.01" min="0" id="edFreeShipInput" oninput="updateEditorShipping('freeShippingThreshold', this.value)">
                         </div>
                         <div>
-                            <label class="ed-label">Flat Rate Shipping Under Threshold ($)</label>
+                            <label class="ed-label">Flat Rate Under</label>
                             <input class="ed-input" type="number" step="0.01" min="0" id="edFlatShipInput" oninput="updateEditorShipping('flatShippingRate', this.value)">
                         </div>
                     </div>
@@ -3683,11 +3709,13 @@
     }
 
          function renderShopSettingsEditor() {
+        const countrySel = document.getElementById('edShippingCountrySelect');
         const freeIn = document.getElementById('edFreeShipInput');
         const flatIn = document.getElementById('edFlatShipInput');
         const vacTog = document.getElementById('edVacationToggle');
         const vacMsg = document.getElementById('edVacationMsgInput');
         const gamesTog = document.getElementById('edGamesSectionToggle');
+        if (countrySel) countrySel.value = (editorSettings.shippingCountry || "US").toUpperCase();
         if (freeIn) freeIn.value = editorSettings.freeShippingThreshold ?? 50;
         if (flatIn) flatIn.value = editorSettings.flatShippingRate ?? 6;
         if (vacTog) vacTog.checked = Boolean(editorSettings.vacationMode);
