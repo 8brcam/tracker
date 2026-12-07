@@ -1168,11 +1168,11 @@
         </div>
         <script>
             const defaultMiniGames = [
-                { id: "game-scratch", label: "Scratch", file: "scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
-                { id: "game-cashcatch", label: "Cash Catch", file: "cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-queenmatch", label: "Queen Match", file: "queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-snoopy", label: "Snoopy", file: "Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-binder", label: "Binder Stacker", file: "BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true }
+                { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
+                { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
+                { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true }
             ];
 
             function getActiveMiniGames() {
@@ -1225,9 +1225,9 @@
                 document.getElementById('activeGameFrame').src = '';
             }
 
-                        function loadGame(file, w, h, btn) {
+            function loadGame(file, w, h, btn) {
                 const frame = document.getElementById('activeGameFrame');
-                frame.src = file;
+                frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
                 frame.width = w;
                 frame.height = h;
 
