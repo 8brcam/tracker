@@ -1167,19 +1167,35 @@
             </div>
         </div>
         <script>
-            const defaultMiniGames = [
-                { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, enabled: true, badge: "", builtIn: true },
-                { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true },
-                { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, enabled: true, badge: "", builtIn: true }
-            ];
+                        let liveGameCatalog = null;
+            let liveUnlockedGames = ["game-scratch", "game-cashcatch"];
+            let liveDeliveredCustoms = [];
 
             function getActiveMiniGames() {
-                const list = Array.isArray(shopSettings.miniGames) && shopSettings.miniGames.length > 0
-                    ? shopSettings.miniGames
-                    : defaultMiniGames;
-                return list.filter(g => g.enabled !== false);
+                const toggles = shopSettings.gameToggles || {};
+                const unlockedSet = new Set(liveUnlockedGames);
+                const allCatalogGames = liveGameCatalog
+                    ? [...(liveGameCatalog.standard || []), ...(liveGameCatalog.seasonal || [])]
+                    : [
+                        { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true },
+                        { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true }
+                      ];
+
+                const ownedStandardAndSeasonal = allCatalogGames
+                    .filter(g => g.free || unlockedSet.has(g.id))
+                    .map(g => ({
+                        ...g,
+                        badge: "",
+                        enabled: toggles[g.id] !== false
+                    }));
+
+                const customs = (liveDeliveredCustoms || []).map(c => ({
+                    ...c,
+                    badge: "",
+                    enabled: toggles[c.id] !== false
+                }));
+
+                return [...customs, ...ownedStandardAndSeasonal].filter(g => g.enabled);
             }
 
             function renderStorefrontGames() {
@@ -1636,9 +1652,7 @@
 
                         <div id="editorMiniGamesList" style="margin-bottom:10px;"></div>
 
-                        <div style="text-align:right;">
-                            <button type="button" onclick="openAddGameDevModal()" style="background:#232730; color:#f59e0b; border:1px solid #475569; padding:6px 14px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">🔒 + Add New Game (Dev)</button>
-                        </div>
+        
                     </div>
 
                     </div>
@@ -2134,6 +2148,9 @@
                         storeCategories.length = 0;
                         storeCategories.push(...data.categories);
                     }
+                    if (data.gameCatalog) liveGameCatalog = data.gameCatalog;
+                    if (Array.isArray(data.unlockedGames)) liveUnlockedGames = data.unlockedGames;
+                    if (Array.isArray(data.deliveredCustoms)) liveDeliveredCustoms = data.deliveredCustoms;
                     if (data.shopSettings) {
                         shopSettings = { ...shopSettings, ...data.shopSettings };
                     }
@@ -2856,31 +2873,7 @@
                     </form>
                 </div>
             </div>
-
-                        <div class="modal-overlay" id="brenNoteEditorModal" style="z-index: 2700;" onclick="if(event.target.id==='brenNoteEditorModal') closeBrenNoteModal()">
-                <div style="background: #181a1f; color: #f1f5f9; border: 1.5px solid #334155; border-radius: 16px; max-width: 480px; width: 100%; padding: 26px 24px; position: relative; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); animation: popInReview 0.2s ease; text-align: left;">
-                    <button type="button" onclick="closeBrenNoteModal()" style="position: absolute; top: 14px; right: 16px; background: #262932; color: #94a3b8; border: 1px solid #334155; width: 32px; height: 32px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; font-weight: bold;">&times;</button>
-                    <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #f59e0b; margin-bottom: 4px;">Admin Override</div>
-                    <h3 style="font-family: 'Poppins', sans-serif; font-size: 1.35rem; font-weight: 700; color: #ffffff; margin-bottom: 6px;">Update Bren's Secret Note</h3>
-                    <p style="font-size: 0.84rem; color: #94a3b8; margin-bottom: 16px;">Write your update note for Michal below and enter your dev password to push it live.</p>
-
-                    <form onsubmit="submitBrenNoteUpdate(event)">
-                        <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px;">Dev Password</label>
-                        <input type="password" id="brenNotePwdInput" required placeholder="Enter secret note password..." style="width: 100%; padding: 10px 12px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.9rem; margin-bottom: 14px; outline: none;">
-
-                        <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px;">Message for Michal</label>
-                        <textarea id="brenNoteTextInput" required rows="6" placeholder="Write your update note here..." style="width: 100%; padding: 10px 12px; background: #0f1115; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; line-height: 1.5; resize: vertical; margin-bottom: 12px; outline: none;"></textarea>
-
-                        <div id="brenNoteStatus" style="display: none; font-size: 0.84rem; font-weight: 500; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px;"></div>
-
-                        <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                            <button type="button" onclick="closeBrenNoteModal()" style="background: #262932; color: #cbd5e1; border: 1px solid #334155; padding: 10px 18px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; font-weight: 600; cursor: pointer;">Cancel</button>
-                            <button type="submit" id="saveBrenNoteBtn" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f1115; border: none; padding: 10px 20px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; font-weight: 700; cursor: pointer;">Save Note</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
+            
                         <div class="modal-overlay" id="unsavedChangesModal" style="z-index: 2650;" onclick="if(event.target.id==='unsavedChangesModal') this.style.display='none'">
                 <div class="modal-box" style="max-width: 410px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
                     <button type="button" class="modal-close" onclick="document.getElementById('unsavedChangesModal').style.display='none'">&times;</button>
@@ -3039,64 +3032,6 @@
         _origAlert(msg);
     };
 
-        window.closeBrenNoteModal = function() {
-        document.getElementById("brenNoteEditorModal").style.display = "none";
-        document.getElementById("brenNotePwdInput").value = "";
-    };
-
-    window.submitBrenNoteUpdate = async function(e) {
-        e.preventDefault();
-        const notePassword = document.getElementById("brenNotePwdInput").value;
-        const newNote = document.getElementById("brenNoteTextInput").value;
-        const statusEl = document.getElementById("brenNoteStatus");
-        const saveBtn = document.getElementById("saveBrenNoteBtn");
-        const noteSpan = document.getElementById("brenNoteText");
-
-        if (!notePassword || !newNote.trim()) return;
-
-        saveBtn.innerText = "Saving...";
-        saveBtn.disabled = true;
-        statusEl.style.display = "none";
-
-        try {
-            const res = await fetch("/api/admin/save-note", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ notePassword, note: newNote }),
-            });
-            const result = await res.json();
-
-            if (!res.ok) {
-                statusEl.style.display = "block";
-                statusEl.style.background = "rgba(239, 68, 68, 0.15)";
-                statusEl.style.border = "1px solid #ef4444";
-                statusEl.style.color = "#fca5a5";
-                statusEl.textContent = result.error || "Wrong password!";
-                return;
-            }
-
-            if (noteSpan) noteSpan.textContent = result.brenNote;
-            statusEl.style.display = "block";
-            statusEl.style.background = "rgba(34, 197, 94, 0.15)";
-            statusEl.style.border = "1px solid #22c55e";
-            statusEl.style.color = "#86efac";
-            statusEl.textContent = "Secret note updated!";
-
-            setTimeout(() => {
-                closeBrenNoteModal();
-            }, 900);
-        } catch (err) {
-            statusEl.style.display = "block";
-            statusEl.style.background = "rgba(239, 68, 68, 0.15)";
-            statusEl.style.border = "1px solid #ef4444";
-            statusEl.style.color = "#fca5a5";
-            statusEl.textContent = "Error saving note: " + err.message;
-        } finally {
-            saveBtn.innerText = "Save Note";
-            saveBtn.disabled = false;
-        }
-    };
-
      window.closeAdminLogin = function() {
         document.getElementById('adminLoginModal').style.display = 'none';
         document.getElementById('adminPwdInput').value = '';
@@ -3146,11 +3081,10 @@
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
             editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
             editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
+            adminGameCatalog = data.gameCatalog || null;
+            adminUnlockedGames = data.unlockedGames || [];
+            adminCustomOrders = data.customOrders || [];
             renderBillingAndConnectBar(data.billing);
-            if (data.brenNote) {
-                const noteSpan = document.getElementById("brenNoteText");
-                if (noteSpan) noteSpan.textContent = data.brenNote;
-            }
             renderPendingEditor();
             renderCategoriesEditor();
             renderEditor();
@@ -3814,86 +3748,190 @@
         markEditorDirty();
     }
 
+        let adminGameCatalog = null;
+    let adminUnlockedGames = [];
+    let adminCustomOrders = [];
+
+    async function buyGameItem(purchaseType, targetId = "", extra = {}) {
+        try {
+            const res = await fetch(apiUrl("/api/games/buy"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ purchaseType, targetId, ...extra })
+            });
+            const data = await res.json();
+            if (data.url) window.location.href = data.url;
+            else showBoutiqueNotice("Checkout Notice", data.error || "Unable to start checkout.");
+        } catch (err) {
+            showBoutiqueNotice("Connection Error", err.message);
+        }
+    }
+
+    function openCustomGameOrderModal(isSeasonal) {
+        const typeEl = document.getElementById("customOrderType");
+        const titleEl = document.getElementById("customOrderModalTitle");
+        const holidayWrap = document.getElementById("customOrderHolidayWrap");
+        const urlInput = document.getElementById("customOrderUrlInput");
+
+        typeEl.value = isSeasonal ? "custom_seasonal" : "custom_standard";
+        titleEl.textContent = isSeasonal
+            ? "Order Custom Seasonal Game (£45)"
+            : "Order Custom Branded Game (£35)";
+        holidayWrap.style.display = isSeasonal ? "block" : "none";
+        urlInput.value = window.location.origin + "/s/" + STORE_SLUG;
+        document.getElementById("customGameOrderModal").style.display = "flex";
+    }
+
+    function submitCustomGameOrder(e) {
+        e.preventDefault();
+        const purchaseType = document.getElementById("customOrderType").value;
+        const websiteUrl = document.getElementById("customOrderUrlInput").value.trim();
+        const holiday = document.getElementById("customOrderHolidaySelect").value;
+        buyGameItem(purchaseType, "", { websiteUrl, holiday });
+    }
     function renderMiniGamesEditor() {
         const list = document.getElementById('editorMiniGamesList');
-        if (!list) return;
-        if (!Array.isArray(editorSettings.miniGames) || editorSettings.miniGames.length === 0) {
-            editorSettings.miniGames = JSON.parse(JSON.stringify(defaultMiniGames));
+        if (!list || !adminGameCatalog) return;
+
+        if (!editorSettings.gameToggles) editorSettings.gameToggles = {};
+        if (!editorSettings.customGameReward) {
+            editorSettings.customGameReward = {
+                code: "SAVE15",
+                discountText: "15% OFF",
+                winMessage: "Congrats! Use this code at checkout:"
+            };
         }
 
-        const headerControlsHtml = `
-            <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-bottom:10px;">
-                <div class="ed-row-2" style="margin-bottom:8px;">
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Fun Section Heading</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(editorSettings.funSectionTitle || 'A Little Extra Fun')}" placeholder="A Little Extra Fun" oninput="editorSettings.funSectionTitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
-                    </div>
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Arcade Badge Title</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(editorSettings.arcadeTitle || 'Cash Queen Arcade')}" placeholder="Cash Queen Arcade" oninput="editorSettings.arcadeTitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
-                    </div>
+        const unlockedSet = new Set([
+            ...adminGameCatalog.standard.filter(g => g.free).map(g => g.id),
+            ...adminUnlockedGames
+        ]);
+
+        const lockedStd = adminGameCatalog.standard.filter(g => !g.free && !unlockedSet.has(g.id) && !g.comingSoon);
+        const lockedSea = adminGameCatalog.seasonal.filter(g => !unlockedSet.has(g.id) && !g.comingSoon);
+        const delivered = adminCustomOrders.filter(o => o.status === "delivered");
+        const pending = adminCustomOrders.filter(o => o.status !== "delivered");
+        const r = editorSettings.customGameReward;
+
+        let html = `
+        <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-bottom:12px;">
+            <div class="ed-row-2" style="margin-bottom:8px;">
+                <div>
+                    <label class="ed-label" style="margin-top:0;">Fun Section Heading</label>
+                    <input class="ed-input" type="text"
+                        value="${escapeHtml(editorSettings.funSectionTitle || 'A Little Extra Fun')}"
+                        oninput="editorSettings.funSectionTitle = this.value; markEditorDirty();">
                 </div>
                 <div>
-                    <label class="ed-label" style="margin-top:0;">Fun Section Subtext</label>
-                    <input class="ed-input" type="text" value="${escapeHtml(editorSettings.funSectionSubtitle || 'Want a quick break while you browse? Play a mini-game!')}" placeholder="Want a quick break while you browse? Play a mini-game!" oninput="editorSettings.funSectionSubtitle = this.value; markEditorDirty();" style="padding:6px 9px; font-size:0.84rem;">
+                    <label class="ed-label" style="margin-top:0;">Arcade Badge Title</label>
+                    <input class="ed-input" type="text"
+                        value="${escapeHtml(editorSettings.arcadeTitle || 'Mini-Game Arcade')}"
+                        oninput="editorSettings.arcadeTitle = this.value; markEditorDirty();">
                 </div>
             </div>
-        `;
+            <label class="ed-label" style="margin-top:0;">Fun Section Subtext</label>
+            <input class="ed-input" type="text"
+                value="${escapeHtml(editorSettings.funSectionSubtitle || 'Want a quick break while you browse? Play a mini-game!')}"
+                oninput="editorSettings.funSectionSubtitle = this.value; markEditorDirty();">
+        </div>
 
-        list.innerHTML = headerControlsHtml + editorSettings.miniGames.map((game, idx) => `
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:160px;">
-                    <label class="ed-toggle-switch" style="width:40px; height:22px;">
-                        <input type="checkbox" ${game.enabled !== false ? 'checked' : ''} onchange="toggleSingleMiniGame(${idx}, this.checked)">
-                        <span class="ed-toggle-slider"></span>
-                    </label>
-                    <div style="flex:1; min-width:0;">
-                        <input class="ed-input" type="text" value="${escapeHtml(game.label)}" maxlength="40" oninput="editorSettings.miniGames[${idx}].label = this.value; markEditorDirty();" style="padding:4px 8px; font-size:0.84rem; font-weight:600; margin-bottom:2px;">
-                        <div style="font-size:0.7rem; color:#7a666d; padding-left:2px;">${escapeHtml(game.file)}</div>
+        <div style="background:#fff0f5; border:1.5px solid #d85a82; border-radius:12px; padding:12px; margin-bottom:12px;">
+            <strong style="color:#d85a82; font-size:0.92rem;">Custom Branded Mini-Games</strong>
+            <p style="font-size:0.78rem; color:#7a666d; margin:4px 0 10px;">
+                A one-of-a-kind mini-game built exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products to create a custom game complete with your own editable discount code.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
+                    onclick="openCustomGameOrderModal(false)">Order Custom Game (£35)</button>
+                <button type="button" class="social-pill-btn" style="padding:6px 14px; font-size:0.8rem; cursor:pointer;"
+                    onclick="openCustomGameOrderModal(true)">Order Custom Seasonal (£45)</button>
+            </div>
+            ${pending.length > 0 ? `<div style="font-size:0.78rem; color:#b76e79; font-weight:600; margin-top:6px;">In Progress: ${pending.length} custom game order(s) being built for you!</div>` : ''}
+            ${delivered.length > 0 ? `
+            <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-top:10px;">
+                <strong style="font-size:0.84rem; color:#3a2e32; display:block; margin-bottom:6px;">
+                    Custom Game Discount Settings (Edit Anytime)
+                </strong>
+                <div class="ed-row-2" style="margin-bottom:6px;">
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Discount Code</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(r.code)}"
+                            oninput="editorSettings.customGameReward.code = this.value; markEditorDirty();">
+                    </div>
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Discount % Off</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(r.discountText)}"
+                            oninput="editorSettings.customGameReward.discountText = this.value; markEditorDirty();">
                     </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                        <select class="ed-input" onchange="updateMiniGameBadge(${idx}, this.value)" style="width:115px; padding:4px 8px; font-size:0.95rem; margin:0; cursor:pointer;">
-                        ${[
-                            '', '\u2728 New', '\uD83D\uDD25 Hot', '\u23F3 Limited', '\uD83C\uDF81 Bonus', '\uD83D\uDC8E VIP',
-                            '\uD83D\uDCB5', '\uD83D\uDCB0', '\uD83D\uDCB8', '\uD83D\uDCB3', '\uD83E\uDE99', '\uD83E\uDD11', '\uD83D\uDC51', '\uD83D\uDC5B', '\uD83D\uDECD\uFE0F',
-                            '\u2728', '\uD83D\uDC96', '\uD83D\uDC95', '\uD83D\uDC97', '\uD83D\uDC9D', '\u2764\uFE0F', '\uD83E\uDE77', '\uD83C\uDF1F', '\u2B50', '\uD83D\uDD25', '\u26A1',
-                            '\uD83C\uDF89', '\uD83C\uDF8A', '\uD83C\uDF88', '\uD83C\uDFC6', '\uD83C\uDFAF', '\uD83C\uDFB2', '\uD83C\uDFB0', '\uD83E\uDDE9', '\uD83C\uDFAE', '\uD83C\uDF9F\uFE0F',
-                            '\uD83C\uDF84', '\uD83C\uDF85', '\uD83E\uDD36', '\uD83E\uDD8C', '\u26C4', '\u2744\uFE0F', '\uD83C\uDF81', '\uD83D\uDD14', '\uD83D\uDD6F\uFE0F', '\uD83C\uDF86',
-                            '\uD83D\uDC98', '\uD83D\uDC8C', '\uD83C\uDF39', '\uD83C\uDF40', '\uD83C\uDF08', '\uD83D\uDC30', '\uD83E\uDD5A', '\uD83D\uDC23', '\uD83C\uDF38', '\uD83C\uDF37',
-                            '\u2600\uFE0F', '\uD83C\uDFD6\uFE0F', '\uD83C\uDF49', '\uD83C\uDF66', '\uD83C\uDF42', '\uD83C\uDF41', '\uD83C\uDF83', '\uD83D\uDC7B', '\uD83E\uDD87', '\uD83D\uDD77\uFE0F',
-                            '\uD83E\uDD83', '\uD83E\uDD67', '\uD83C\uDF82', '\uD83E\uDDC1', '\uD83C\uDF53', '\uD83C\uDF52', '\uD83E\uDD8B', '\uD83D\uDC3E'
-                        ].map(b =>
-                            `<option value="${b}" ${(game.badge || '') === b ? 'selected' : ''}>${b || 'No Badge'}</option>`
-                        ).join('')}
-                    </select>
-                    ${!game.builtIn ? `<button type="button" onclick="deleteMiniGame(${idx})" style="background:none; border:none; color:#c04055; font-weight:bold; font-size:1rem; cursor:pointer;" title="Remove Game">&times;</button>` : ''}
+                <label class="ed-label" style="margin-top:0;">Win Message</label>
+                <input class="ed-input" type="text" value="${escapeHtml(r.winMessage)}"
+                    oninput="editorSettings.customGameReward.winMessage = this.value; markEditorDirty();">
+            </div>` : ''}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <strong style="font-size:0.88rem; color:#3a2e32;">Standard Arcade Games (2 Starter Games Included)</strong>
+            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — £25 (Save £10)</button>` : ''}
+        </div>`;
+
+        html += adminGameCatalog.standard.map(g => {
+            const unlocked = g.free || unlockedSet.has(g.id);
+            const toggleHtml = unlocked
+                ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
+                    <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
+                        onchange="editorSettings.gameToggles['${g.id}'] = this.checked; markEditorDirty();">
+                    <span class="ed-toggle-slider"></span>
+                   </label>`
+                : `<span>&#128274;</span>`;
+            const actionHtml = unlocked
+                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
+                : (g.comingSoon
+                    ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
+                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('single_standard', '${g.id}')">Unlock £7</button>`);
+
+            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    ${toggleHtml}
+                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
+                    ${g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
                 </div>
-            </div>
-        `).join('');
+                <div>${actionHtml}</div>
+            </div>`;
+        }).join('');
+
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
+            <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions</strong>
+            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-4 Seasonal Bundle — £25 (Save £11)</button>` : ''}
+        </div>`;
+
+        html += adminGameCatalog.seasonal.map(g => {
+            const unlocked = unlockedSet.has(g.id);
+            const toggleHtml = unlocked
+                ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
+                    <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
+                        onchange="editorSettings.gameToggles['${g.id}'] = this.checked; markEditorDirty();">
+                    <span class="ed-toggle-slider"></span>
+                   </label>`
+                : `<span>&#128274;</span>`;
+            const actionHtml = unlocked
+                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
+                : (g.comingSoon
+                    ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
+                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('single_seasonal', '${g.id}')">Unlock £9</button>`);
+
+            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    ${toggleHtml}
+                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
+                </div>
+                <div>${actionHtml}</div>
+            </div>`;
+        }).join('');
+
+        list.innerHTML = html;
     }
 
-    function toggleSingleMiniGame(idx, isOn) {
-        if (!editorSettings.miniGames[idx]) return;
-        editorSettings.miniGames[idx].enabled = Boolean(isOn);
-        markEditorDirty();
-    }
-
-    function updateMiniGameBadge(idx, val) {
-        if (!editorSettings.miniGames[idx]) return;
-        editorSettings.miniGames[idx].badge = val;
-        markEditorDirty();
-    }
-
-    function deleteMiniGame(idx) {
-        const g = editorSettings.miniGames[idx];
-        if (!g) return;
-        showBoutiqueConfirm("Remove Game?", `Remove "${g.label}" from the arcade list?`, () => {
-            editorSettings.miniGames.splice(idx, 1);
-            markEditorDirty();
-            renderMiniGamesEditor();
-        });
-    }
 
     function updateEditorShipping(field, val) {
         const num = parseFloat(val);
@@ -4624,169 +4662,34 @@ function printPickList() {
             </div>
         </div>
     `;
-          window.print();
-}
-
-function openAddGameDevModal() {
-    document.getElementById('devGamePwdInput').value = '';
-    document.getElementById('devGameLabelInput').value = '';
-    document.getElementById('devGameFileInput').value = '';
-    document.getElementById('devGameBadgeInput').value = '';
-    document.getElementById('devGameWidthInput').value = '315';
-    document.getElementById('devGameHeightInput').value = '435';
-    document.getElementById('devGameStatus').style.display = 'none';
-    document.getElementById('addGameDevModal').style.display = 'flex';
-    setTimeout(() => document.getElementById('devGamePwdInput').focus(), 80);
-}
-
-function closeAddGameDevModal() {
-    document.getElementById('addGameDevModal').style.display = 'none';
-}
-
-async function submitAddNewGameDev(e) {
-    e.preventDefault();
-    const devPassword = document.getElementById('devGamePwdInput').value;
-    const label = document.getElementById('devGameLabelInput').value;
-    const file = document.getElementById('devGameFileInput').value;
-    const badge = document.getElementById('devGameBadgeInput').value;
-    const width = document.getElementById('devGameWidthInput').value;
-    const height = document.getElementById('devGameHeightInput').value;
-    const statusEl = document.getElementById('devGameStatus');
-    const btn = document.getElementById('saveDevGameBtn');
-
-    btn.innerText = "Adding...";
-    btn.disabled = true;
-    statusEl.style.display = 'none';
-
-    try {
-        const res = await fetch("/api/admin/add-game", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ devPassword, label, file, badge, width, height })
-        });
-        const result = await res.json();
-
-        if (!res.ok) {
-            statusEl.style.display = "block";
-            statusEl.style.background = "rgba(239, 68, 68, 0.15)";
-            statusEl.style.border = "1px solid #ef4444";
-            statusEl.style.color = "#fca5a5";
-            statusEl.textContent = result.error || "Wrong dev password!";
-            return;
-        }
-
-        editorSettings.miniGames = result.miniGames;
-        shopSettings.miniGames = result.miniGames;
-        renderMiniGamesEditor();
-        renderStorefrontGames();
-
-        statusEl.style.display = "block";
-        statusEl.style.background = "rgba(34, 197, 94, 0.15)";
-        statusEl.style.border = "1px solid #22c55e";
-        statusEl.style.color = "#86efac";
-        statusEl.textContent = "New game added & live!";
-
-        setTimeout(() => closeAddGameDevModal(), 850);
-    } catch (err) {
-        statusEl.style.display = "block";
-        statusEl.style.background = "rgba(239, 68, 68, 0.15)";
-        statusEl.style.border = "1px solid #ef4444";
-        statusEl.style.color = "#fca5a5";
-        statusEl.textContent = "Error: " + err.message;
-    } finally {
-        btn.innerText = "Add Game";
-        btn.disabled = false;
-    }
+                    window.print();
 }
 </script>
-
-<div class="modal-overlay" id="addGameDevModal" style="z-index: 2710;" onclick="if(event.target.id==='addGameDevModal') closeAddGameDevModal()">
-    <div style="background: #181a1f; color: #f1f5f9; border: 1.5px solid #334155; border-radius: 16px; max-width: 440px; width: 100%; padding: 24px 22px; position: relative; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); text-align: left;">
-        <button type="button" onclick="closeAddGameDevModal()" style="position: absolute; top: 14px; right: 16px; background: #262932; color: #94a3b8; border: 1px solid #334155; width: 32px; height: 32px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; font-weight: bold;">&times;</button>
-        <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #f59e0b; margin-bottom: 4px;">Dev Override</div>
-        <h3 style="font-family: 'Poppins', sans-serif; font-size: 1.3rem; font-weight: 700; color: #ffffff; margin-bottom: 6px;">Add New Mini-Game</h3>
-        <p style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 14px;">Enter your Bren Secret Note password to register a new seasonal game.</p>
-
-        <form onsubmit="submitAddNewGameDev(event)">
-            <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Dev Password</label>
-            <input type="password" id="devGamePwdInput" required placeholder="Enter dev password..." style="width: 100%; padding: 9px 12px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; margin-bottom: 12px;">
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                <div>
-                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Button Name</label>
-                    <input type="text" id="devGameLabelInput" required placeholder="e.g. 🎄 Xmas Catch" style="width: 100%; padding: 9px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem;">
-                </div>
-                <div>
-                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">HTML Filename</label>
-                    <input type="text" id="devGameFileInput" required placeholder="e.g. xmas.html" style="width: 100%; padding: 9px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem;">
-                </div>
+<div class="modal-overlay" id="customGameOrderModal" style="z-index: 2710;" onclick="if(event.target.id==='customGameOrderModal') this.style.display='none'">
+    <div class="modal-box" style="max-width: 440px; grid-template-columns: 1fr; padding: 26px 24px; text-align: left;">
+        <button type="button" class="modal-close" onclick="document.getElementById('customGameOrderModal').style.display='none'">&times;</button>
+        <h3 id="customOrderModalTitle" style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 8px;">Order Custom Game</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px;">
+            I'll visit your website and pull your <strong>brand colors, store theme, and featured products</strong> to create a custom game complete with your own editable discount code. <em>(Delivered ready to play — no revisions.)</em>
+        </p>
+        <form onsubmit="submitCustomGameOrder(event)">
+            <input type="hidden" id="customOrderType" value="custom_standard">
+            <div id="customOrderHolidayWrap" style="display:none; margin-bottom:10px;">
+                <label class="ed-label">Choose Holiday Theme</label>
+                <select id="customOrderHolidaySelect" class="ed-input">
+                    <option value="Halloween">Halloween</option>
+                    <option value="Christmas">Christmas</option>
+                    <option value="Valentine's">Valentine's</option>
+                    <option value="Easter">Easter</option>
+                </select>
             </div>
-
-            <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-                            <div>
-                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Badge (Optional)</label>
-                    <select id="devGameBadgeInput" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem;">
-                        <option value="">No Badge</option>
-                        <option value="&#10024; New">&#10024; New</option>
-                        <option value="&#128293; Hot">&#128293; Hot</option>
-                        <option value="&#9203; Limited">&#9203; Limited</option>
-                        <option value="&#127873; Bonus">&#127873; Bonus</option>
-                        <option value="&#128142; VIP">&#128142; VIP</option>
-                        <option value="&#128181;">&#128181;</option>
-                        <option value="&#128176;">&#128176;</option>
-                        <option value="&#128184;">&#128184;</option>
-                        <option value="&#128081;">&#128081;</option>
-                        <option value="&#128091;">&#128091;</option>
-                        <option value="&#128717;&#65039;">&#128717;&#65039;</option>
-                        <option value="&#10024;">&#10024;</option>
-                        <option value="&#128150;">&#128150;</option>
-                        <option value="&#128149;">&#128149;</option>
-                        <option value="&#10084;&#65039;">&#10084;&#65039;</option>
-                        <option value="&#127775;">&#127775;</option>
-                        <option value="&#11088;">&#11088;</option>
-                        <option value="&#127881;">&#127881;</option>
-                        <option value="&#127942;">&#127942;</option>
-                        <option value="&#127919;">&#127919;</option>
-                        <option value="&#127922;">&#127922;</option>
-                        <option value="&#127918;">&#127918;</option>
-                        <option value="&#127876;">&#127876;</option>
-                        <option value="&#127877;">&#127877;</option>
-                        <option value="&#9924;">&#9924;</option>
-                        <option value="&#10052;&#65039;">&#10052;&#65039;</option>
-                        <option value="&#127878;">&#127878;</option>
-                        <option value="&#128152;">&#128152;</option>
-                        <option value="&#127808;">&#127808;</option>
-                        <option value="&#128048;">&#128048;</option>
-                        <option value="&#127800;">&#127800;</option>
-                        <option value="&#9728;&#65039;">&#9728;&#65039;</option>
-                        <option value="&#127810;">&#127810;</option>
-                        <option value="&#127875;">&#127875;</option>
-                        <option value="&#128123;">&#128123;</option>
-                        <option value="&#129411;">&#129411;</option>
-                        <option value="&#127874;">&#127874;</option>
-                        <option value="&#127827;">&#127827;</option>
-                        <option value="&#129419;">&#129419;</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Width (px)</label>
-                    <input type="number" id="devGameWidthInput" value="315" min="200" max="800" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
-                </div>
-                <div>
-                    <label style="display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Height (px)</label>
-                    <input type="number" id="devGameHeightInput" value="435" min="200" max="800" style="width: 100%; padding: 8px 10px; background: #0f1115; color: #ffffff; border: 1px solid #334155; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.84rem;">
-                </div>
-            </div>
-
-            <div id="devGameStatus" style="display: none; font-size: 0.84rem; font-weight: 500; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px;"></div>
-
-            <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button type="button" onclick="closeAddGameDevModal()" style="background: #262932; color: #cbd5e1; border: 1px solid #334155; padding: 9px 16px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 600; cursor: pointer;">Cancel</button>
-                <button type="submit" id="saveDevGameBtn" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f1115; border: none; padding: 9px 18px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 700; cursor: pointer;">Add Game</button>
-            </div>
+            <label class="ed-label">Your Website URL</label>
+            <input type="url" id="customOrderUrlInput" class="ed-input" required placeholder="https://yourwebsite.com" style="margin-bottom: 16px;">
+            <button type="submit" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.95rem;">Continue to Payment</button>
         </form>
     </div>
 </div>
 </body>
 </html>
+
 
