@@ -890,14 +890,15 @@
             padding: 16px;
             background: var(--bg-color);
         }
-        .launchpad-grid {
+                .launchpad-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 10px;
             margin-top: 12px;
+            width: 100%;
         }
-        @media (max-width: 650px) {
-            .launchpad-grid { grid-template-columns: 1fr; }
+        @media (max-width: 720px) {
+            .launchpad-grid { grid-template-columns: minmax(0, 1fr); }
         }
         .lp-step-btn {
             background: var(--card-bg);
@@ -911,6 +912,10 @@
             flex-direction: column;
             gap: 4px;
             font-family: 'Poppins', sans-serif;
+            width: 100%;
+            min-width: 0;
+            overflow-wrap: break-word;
+            word-break: break-word;
         }
         .lp-step-btn:hover {
             transform: translateY(-2px);
@@ -4691,5 +4696,3 @@ function printPickList() {
 </div>
 </body>
 </html>
-
-
