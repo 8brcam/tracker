@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Launch Your Small Business Storefront | 14-Day Free Trial</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
       --bg-color: #f4f7f4;
@@ -69,7 +69,6 @@
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
-
     /* --- Main Layout (Desktop 2-Column) --- */
     .wrap {
       max-width: 1080px;
@@ -85,6 +84,11 @@
     .left-col, .right-col, .hero-top, .hero-details {
       min-width: 0;
       max-width: 100%;
+    }
+    .right-col {
+      position: sticky;
+      top: 20px;
+      align-self: start;
     }
 
     .badge {
@@ -175,7 +179,7 @@
       flex-shrink: 0;
     }
 
-    /* --- Stitched Live Storefront & Editor Preview --- */
+    /* --- Stitched Live Packing Slip Preview --- */
     .preview-shell {
       background: var(--card-bg);
       border: 2px solid var(--soft);
@@ -205,150 +209,77 @@
     }
     .preview-shop-name {
       font-family: 'Playfair Display', serif;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--primary);
       word-break: break-word;
     }
-    .edit-toggle-btn {
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #ffffff;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 3px 10px var(--shadow-tint);
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .edit-toggle-btn:hover {
-      transform: translateY(-1px);
-      opacity: 0.94;
-    }
-
-    /* Mini Storefront Inside Preview */
-    .mini-announce {
-      background: var(--card-bg);
-      border: 1px solid var(--soft);
-      color: var(--primary);
-      font-size: 0.76rem;
-      font-weight: 600;
-      text-align: center;
-      padding: 6px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
-    .mini-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .mini-card {
-      background: var(--card-bg);
-      border: 1px solid var(--soft);
-      border-radius: 14px;
-      padding: 12px;
+    .slip-format-pills {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .mini-card-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-    .mini-stock {
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .mini-stock.sold-out { color: #b91c1c; }
-    .mini-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-top: 1px solid var(--soft);
-      padding-top: 8px;
       gap: 6px;
+      flex-wrap: wrap;
     }
-    .mini-price {
-      font-weight: 700;
-      font-size: 0.92rem;
-      color: var(--primary);
-    }
-    .mini-add-btn {
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #ffffff;
-      border: none;
+    .slip-pill {
+      background: var(--card-bg);
+      color: var(--text-dark);
+      border: 1.5px solid var(--soft);
+      padding: 4px 11px;
       border-radius: 999px;
-      padding: 5px 12px;
       font-family: 'Poppins', sans-serif;
       font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .mini-add-btn:disabled {
-      background: #cbd5e1;
-      cursor: not-allowed;
+    .slip-pill.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border-color: transparent;
     }
 
-    /* Mini Editor View Inside Preview */
-    .ed-card {
+    /* Realistic Slip Mockup */
+    .slip-paper {
       background: var(--card-bg);
-      border: 1px solid var(--soft);
-      border-radius: 14px;
-      padding: 12px;
-      display: grid;
-      gap: 10px;
+      border: 1.5px solid var(--soft);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 0 auto;
+      transition: max-width 0.25s ease, padding 0.25s ease;
+      box-shadow: 0 4px 12px var(--shadow-tint);
     }
-    .ed-field-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 3px;
-      display: block;
-    }
-    .ed-mini-input {
-      width: 100%;
-      padding: 7px 10px;
-      border: 1px solid var(--soft);
-      border-radius: 9px;
-      font-family: 'Poppins', sans-serif;
+    .slip-paper.thermal-mode {
+      max-width: 310px;
+      padding: 11px;
       font-size: 0.82rem;
-      background: var(--bg-color);
-      color: var(--text-dark);
-      margin: 0;
     }
-    .ed-prod-row {
-      display: grid;
-      grid-template-columns: 1.5fr 0.85fr auto;
+    .slip-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px solid var(--soft);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
       gap: 8px;
-      align-items: center;
-      padding-top: 8px;
-      border-top: 1px dashed var(--soft);
     }
-    .qty-control {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .slip-ship-box {
       background: var(--bg-color);
       border: 1px solid var(--soft);
-      border-radius: 999px;
-      padding: 3px 6px;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+      line-height: 1.4;
     }
-    .qty-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: var(--card-bg);
-      color: var(--primary);
-      font-weight: 700;
-      cursor: pointer;
+    .slip-footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--soft);
+      font-size: 0.76rem;
     }
 
     /* --- Big Platforms vs. Your Shop Here --- */
@@ -469,7 +400,6 @@
       letter-spacing: 0.06em;
       color: var(--accent);
     }
-
     /* --- Signup Card --- */
     .card-outer {
       background: var(--card-bg);
@@ -477,8 +407,6 @@
       border-radius: 26px;
       padding: 7px;
       box-shadow: 0 18px 40px var(--shadow-tint);
-      position: sticky;
-      top: 20px;
       max-width: 100%;
     }
     .card {
@@ -658,14 +586,12 @@
       }
       .left-col { display: contents; }
       .hero-top { order: 1; width: 100%; }
-      .right-col { order: 2; width: 100%; }
+      .right-col { order: 2; width: 100%; position: static; }
       .hero-details { order: 3; width: 100%; }
-      .card-outer { position: static; border-radius: 22px; padding: 5px; }
+      .card-outer { border-radius: 22px; padding: 5px; }
       .card { padding: 20px 16px; border-radius: 17px; }
       .theme-pills { gap: 6px; }
       .theme-pill { padding: 5px 10px; font-size: 0.76rem; }
-      .mini-grid { grid-template-columns: 1fr; }
-      .ed-prod-row { grid-template-columns: 1fr; }
       .compare-box { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
     }
   </style>
@@ -731,29 +657,57 @@
         </div>
       </div>
 
-      <!-- Interactive Storefront / Editor Preview, Comparison, Perks & Developer Note -->
+      <!-- Live Packing Slip Preview, Comparison, Perks & Developer Note -->
       <div class="hero-details">
         <div class="preview-shell">
           <div class="preview-stitched">
             <div class="preview-top">
-              <div class="preview-shop-name" id="previewShopName">Your Small Business</div>
-              <button type="button" class="edit-toggle-btn" id="toggleEditorBtn" onclick="togglePreviewMode()">Edit Shop</button>
+              <div class="preview-shop-name">1-Click Packing Slips</div>
+              <div class="slip-format-pills">
+                <button type="button" class="slip-pill active" id="pillHalfSheet" onclick="setSlipFormat('half')">Half-Sheet</button>
+                <button type="button" class="slip-pill" id="pillThermal" onclick="setSlipFormat('thermal')">4" &times; 6" Thermal</button>
+              </div>
             </div>
 
-            <!-- Storefront View -->
-            <div id="liveShopView">
-              <div class="mini-announce" id="liveAnnounceBanner">Free shipping on orders over $50.00!</div>
-              <div class="mini-grid" id="miniProductGrid"></div>
-            </div>
-
-            <!-- Editor View -->
-            <div id="miniEditorView" style="display:none;">
-              <div class="ed-card">
+            <div class="slip-paper" id="demoSlipPaper">
+              <div class="slip-header-row">
                 <div>
-                  <label class="ed-field-label" for="edAnnounceInput">Top Announcement Banner</label>
-                  <input type="text" id="edAnnounceInput" class="ed-mini-input" value="Free shipping on orders over $50.00!" oninput="updateDemoAnnounce(this.value)" />
+                  <div style="font-family:'Playfair Display',serif; font-weight:700; font-size:1rem; color:var(--primary);" id="slipShopTitle">Your Small Business</div>
+                  <div style="font-size:0.7rem; color:var(--text-muted);">Handmade Goods &amp; Boutique Finds</div>
                 </div>
-                <div id="edProductsList"></div>
+                <div style="text-align:right; font-size:0.72rem; color:var(--text-dark);">
+                  <div><strong>Order:</strong> #ORD-1042</div>
+                  <div style="color:var(--text-muted);">Ready to Pack</div>
+                </div>
+              </div>
+
+              <div class="slip-ship-box">
+                <div style="font-size:0.66rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;">Ship To:</div>
+                <strong>Sarah Jenkins</strong><br />
+                742 Evergreen Terrace, Portland, OR 97205
+              </div>
+
+              <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Packing Checklist:</div>
+              <div style="border-top:1px solid var(--soft);">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--soft); font-size:0.82rem;">
+                  <span style="font-weight:500;">1x Handmade Soy Candle</span>
+                  <span class="slip-item-price" style="font-weight:600; color:var(--primary);">$18.00</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--soft); font-size:0.82rem;">
+                  <span style="font-weight:500;">1x Ceramic Coffee Mug</span>
+                  <span class="slip-item-price" style="font-weight:600; color:var(--primary);">$24.00</span>
+                </div>
+              </div>
+
+              <div class="slip-footer-bar">
+                <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; color:var(--text-muted); cursor:pointer; margin:0;">
+                  <input type="checkbox" style="width:auto; margin:0; accent-color:var(--primary);" onchange="toggleSlipPrices(this.checked)" />
+                  Gift mode (hide prices)
+                </label>
+                <span id="slipTotalText" style="font-weight:700; color:var(--text-dark);">Total: $42.00</span>
+              </div>
+              <div style="text-align:center; font-size:0.72rem; font-style:italic; color:var(--text-muted); margin-top:8px;">
+                Thank you so much for supporting my small business!
               </div>
             </div>
           </div>
@@ -766,7 +720,7 @@
           </div>
           <div class="compare-col compare-us">
             <span class="compare-label">Your Shop Here</span>
-            Set up in a few clicks, print packing slips free, and keep 100% of your sales.
+            Set up in a few clicks, manage packing slips free, and keep 100% of your sales.
           </div>
         </div>
 
@@ -798,7 +752,7 @@
             <span class="perk-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             </span>
-            <div><strong>1-Click Packing Slips &amp; Reviews:</strong> Print thermal labels, half-sheets, and pick lists&mdash;plus showcase customer photo reviews&mdash;with zero extra add-ons.</div>
+            <div><strong>1-Click Packing Slips &amp; Reviews:</strong> Customize thermal labels, half-sheets, and pick lists&mdash;plus showcase customer photo reviews&mdash;with zero extra add-ons.</div>
           </li>
         </ul>
 
@@ -819,7 +773,6 @@
         </div>
       </div>
     </div>
-
     <!-- Signup Form Card -->
     <div class="right-col">
       <div class="card-outer">
@@ -907,7 +860,8 @@
       </div>
     </div>
   </main>
-    <!-- Cash Catch Demo Modal -->
+
+  <!-- Cash Catch Demo Modal -->
   <div class="modal-bg" id="cashCatchModal" onclick="if(event.target.id==='cashCatchModal') closeCashCatch()">
     <div class="modal-shell" style="max-width:375px; text-align:center;">
       <div class="modal-stitched" style="padding:16px 12px;">
@@ -928,7 +882,7 @@
         <button type="button" class="modal-x" onclick="closeFeedbackModal()">&times;</button>
         <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px;">Send Developer Feedback</h3>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Spotted something clunky or have an idea? Let me know below!</p>
-        <form action="https://formsubmit.co/YOUR_EMAIL_HERE" method="POST">
+        <form action="https://formsubmit.co" method="POST">
           <input type="hidden" name="_subject" value="New Storefront Platform Feedback" />
           <input type="hidden" name="_captcha" value="false" />
           <label for="fbEmail">Your Email (Optional)</label>
@@ -972,101 +926,33 @@
       });
     });
 
-    /* --- Interactive Storefront & Editor Preview --- */
-    const demoProducts = [
-      { id: 0, name: "Handmade Soy Candle", price: 18.00, stock: 4 },
-      { id: 1, name: "Ceramic Coffee Mug", price: 24.00, stock: 3 }
-    ];
-    let isEditingPreview = false;
+    /* --- Live Packing Slip Format & Gift Mode Controls --- */
+    function setSlipFormat(mode) {
+      const paper = document.getElementById("demoSlipPaper");
+      const pillHalf = document.getElementById("pillHalfSheet");
+      const pillThermal = document.getElementById("pillThermal");
+      if (!paper) return;
 
-    function esc(s) {
-      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    function renderDemoShop() {
-      const grid = document.getElementById("miniProductGrid");
-      if (!grid) return;
-      grid.innerHTML = demoProducts.map((p, idx) => {
-        const isOut = p.stock <= 0;
-        return `
-          <div class="mini-card" style="${isOut ? 'opacity:0.72;' : ''}">
-            <div>
-              <div class="mini-card-title">${esc(p.name || "Untitled Item")}</div>
-              <div class="mini-stock ${isOut ? 'sold-out' : ''}">${isOut ? 'Sold Out' : 'Only ' + p.stock + ' left!'}</div>
-            </div>
-            <div class="mini-foot">
-              <span class="mini-price">$${Number(p.price || 0).toFixed(2)}</span>
-              <button type="button" class="mini-add-btn" ${isOut ? 'disabled' : ''} onclick="demoAddClick(this)">${isOut ? 'Sold Out' : 'Add to Basket'}</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderDemoEditor() {
-      const wrap = document.getElementById("edProductsList");
-      if (!wrap) return;
-      wrap.innerHTML = demoProducts.map((p, idx) => `
-        <div class="ed-prod-row">
-          <div>
-            <label class="ed-field-label">Product Name</label>
-            <input type="text" class="ed-mini-input" value="${esc(p.name)}" oninput="demoProducts[${idx}].name = this.value" />
-          </div>
-          <div>
-            <label class="ed-field-label">Price ($)</label>
-            <input type="number" step="0.01" min="0" class="ed-mini-input" value="${p.price}" oninput="demoProducts[${idx}].price = parseFloat(this.value) || 0" />
-          </div>
-          <div>
-            <label class="ed-field-label">Stock</label>
-            <div class="qty-control">
-              <button type="button" class="qty-btn" onclick="changeDemoStock(${idx}, -1)">&minus;</button>
-              <span id="edStockVal-${idx}" style="font-size:0.8rem; font-weight:700; min-width:16px; text-align:center;">${p.stock}</span>
-              <button type="button" class="qty-btn" onclick="changeDemoStock(${idx}, 1)">+</button>
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function changeDemoStock(idx, delta) {
-      demoProducts[idx].stock = Math.max(0, demoProducts[idx].stock + delta);
-      const el = document.getElementById("edStockVal-" + idx);
-      if (el) el.textContent = demoProducts[idx].stock;
-    }
-
-    function updateDemoAnnounce(val) {
-      const bar = document.getElementById("liveAnnounceBanner");
-      if (bar) bar.textContent = val.trim() || "Welcome to our shop!";
-    }
-
-    function togglePreviewMode() {
-      isEditingPreview = !isEditingPreview;
-      const shopView = document.getElementById("liveShopView");
-      const edView = document.getElementById("miniEditorView");
-      const btn = document.getElementById("toggleEditorBtn");
-
-      if (isEditingPreview) {
-        renderDemoEditor();
-        shopView.style.display = "none";
-        edView.style.display = "block";
-        btn.textContent = "Save & View Live Shop";
+      if (mode === "thermal") {
+        paper.classList.add("thermal-mode");
+        pillThermal.classList.add("active");
+        pillHalf.classList.remove("active");
       } else {
-        renderDemoShop();
-        edView.style.display = "none";
-        shopView.style.display = "block";
-        btn.textContent = "Edit Shop";
+        paper.classList.remove("thermal-mode");
+        pillHalf.classList.add("active");
+        pillThermal.classList.remove("active");
       }
     }
 
-    function demoAddClick(btn) {
-      const orig = btn.textContent;
-      btn.textContent = "Added!";
-      setTimeout(() => { btn.textContent = orig; }, 900);
+    function toggleSlipPrices(hide) {
+      document.querySelectorAll(".slip-item-price").forEach(el => {
+        el.style.visibility = hide ? "hidden" : "visible";
+      });
+      const totalEl = document.getElementById("slipTotalText");
+      if (totalEl) totalEl.style.visibility = hide ? "hidden" : "visible";
     }
 
-    renderDemoShop();
-
-    /* --- Modals --- */
+    /* --- Modals (Cash Catch & Feedback) --- */
     function openCashCatch() {
       document.getElementById("cashCatchFrame").src = "/cashcatch.html";
       document.getElementById("cashCatchModal").style.display = "flex";
@@ -1087,7 +973,7 @@
     const nameInput = document.getElementById("storeName");
     const slugInput = document.getElementById("storeSlug");
     const urlPreview = document.getElementById("urlPreview");
-    const previewShopName = document.getElementById("previewShopName");
+    const slipShopTitle = document.getElementById("slipShopTitle");
     const pwInput = document.getElementById("ownerPassword");
     const togglePwBtn = document.getElementById("togglePw");
     const countrySelect = document.getElementById("ownerCountry");
@@ -1114,7 +1000,7 @@
       const cleanSlug = toSlug(slugInput.value) || "your-shop";
       const displayName = nameInput.value.trim() || "Your Small Business";
       urlPreview.textContent = `${window.location.origin}/s/${cleanSlug}`;
-      previewShopName.textContent = displayName;
+      if (slipShopTitle) slipShopTitle.textContent = displayName;
     }
 
     updatePreview();
