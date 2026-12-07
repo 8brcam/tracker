@@ -452,6 +452,16 @@ export default {
 
       // 2. ADMIN LOGIN & LOGOUT
       if ((subPath === "/api/login" || subPath === "/api/admin/login") && request.method === "POST") {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const loginFailKey = `login_fails:${slug}:${ip}`;
+        const fails = Number(await env.SHOP_DATA.get(loginFailKey) || 0);
+        if (fails >= 5) {
+          return new Response(
+            JSON.stringify({ error: "Too many failed attempts. Please wait 15 minutes and try again." }),
+            { status: 429, headers: jsonHeaders }
+          );
+        }
+
         const meta = await loadStoreMeta(slug);
         if (!meta) {
           return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
@@ -462,8 +472,10 @@ export default {
           (env.ADMIN_PASSWORD && timingSafeEqual(attempt, env.ADMIN_PASSWORD)) ||
           (await verifyPassword(attempt, meta.passwordHash));
         if (!ok) {
+          await env.SHOP_DATA.put(loginFailKey, String(fails + 1), { expirationTtl: 900 });
           return new Response(JSON.stringify({ error: "Incorrect store password." }), { status: 401, headers: jsonHeaders });
         }
+        if (fails > 0) await env.SHOP_DATA.delete(loginFailKey);
         const headers = new Headers(jsonHeaders);
         if (env.SESSION_SECRET) {
           const expMs = Date.now() + 4 * 3600 * 1000;
