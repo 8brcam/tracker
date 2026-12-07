@@ -5,7 +5,33 @@ export default {
     // =========================================================================
     // HELPERS & CRYPTO UTILITIES
     // =========================================================================
-    const jsonHeaders = { "Content-Type": "application/json" };
+     const jsonHeaders = { "Content-Type": "application/json" };
+
+    const GAME_CATALOG = {
+      standard: [
+        { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true, pricePence: 0, comingSoon: false },
+        { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true, pricePence: 0, comingSoon: false },
+        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
+        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
+        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
+        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: true },
+        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: true }
+      ],
+      seasonal: [
+        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
+        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
+        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
+        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, pricePence: 900, comingSoon: true }
+      ],
+      bundles: {
+        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", pricePence: 2500 },
+        seasonal_all: { label: "All-4 Seasonal Bundle", pricePence: 2500 }
+      },
+      custom: {
+        custom_standard: { label: "Custom Branded Game", pricePence: 3500 },
+        custom_seasonal: { label: "Custom Seasonal Game", pricePence: 4500 }
+      }
+    };
 
     function toHex(buffer) {
       return [...new Uint8Array(buffer)]
@@ -306,7 +332,7 @@ export default {
         const event = JSON.parse(rawBody);
         const obj = event.data?.object || {};
 
-        if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
+                if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
           const slug = obj.metadata?.store_slug;
           if (slug) {
             const meta = await loadStoreMeta(slug);
@@ -318,6 +344,40 @@ export default {
               if (obj.customer) {
                 await env.SHOP_DATA.put(`billing_cust:${obj.customer}`, slug);
               }
+            }
+          }
+        } else if (event.type === "checkout.session.completed" && obj.mode === "payment") {
+          const slug = obj.metadata?.store_slug;
+          const purchaseType = obj.metadata?.purchase_type;
+          const targetId = obj.metadata?.target_id || "";
+
+          if (slug && purchaseType) {
+            const meta = await loadStoreMeta(slug);
+            if (meta) {
+              if (!Array.isArray(meta.unlockedGames)) meta.unlockedGames = [];
+              const addUnlock = (id) => {
+                if (!meta.unlockedGames.includes(id)) meta.unlockedGames.push(id);
+              };
+
+              if (purchaseType === "single_standard" || purchaseType === "single_seasonal") {
+                addUnlock(targetId);
+              } else if (purchaseType === "bundle_standard") {
+                GAME_CATALOG.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
+              } else if (purchaseType === "bundle_seasonal") {
+                GAME_CATALOG.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
+              } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
+                if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
+                meta.customOrders.push({
+                  id: "cust_" + Date.now(),
+                  type: purchaseType,
+                  holiday: obj.metadata?.holiday || "",
+                  websiteUrl: obj.metadata?.website_url || "",
+                  status: "pending",
+                  file: "",
+                  createdAt: new Date().toISOString()
+                });
+              }
+              await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
             }
           }
         } else if (
@@ -394,10 +454,31 @@ export default {
       }
     }
 
+        // =========================================================================
+    // PLATFORM ADMIN: DELIVER CUSTOM GAME (POST /api/platform/deliver-custom)
     // =========================================================================
-    // GLOBAL DEV ENDPOINTS (Bren's Note & Dev Game Manager)
-    // =========================================================================
-    if (url.pathname === "/api/admin/save-note" && request.method === "POST") {
+    if (url.pathname === "/api/platform/deliver-custom" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const slug = sanitizeSlug(body.slug);
+      const orderId = String(body.orderId || "");
+      const file = String(body.file || "").trim();
+      const label = String(body.label || "Custom Branded Game").trim();
+
+      const meta = await loadStoreMeta(slug);
+      if (!meta) return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
+
+      const order = (meta.customOrders || []).find(o => o.id === orderId);
+      if (!order) return new Response(JSON.stringify({ error: "Order not found" }), { status: 404, headers: jsonHeaders });
+
+      order.status = "delivered";
+      order.file = file.startsWith("/") ? file : "/" + file;
+      order.label = label;
+      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
       const body = await request.json().catch(() => ({}));
       const devPwd = String(body.notePassword || "");
       const valid =
@@ -433,6 +514,21 @@ export default {
         const parsed = raw ? JSON.parse(raw) : {};
         const shopSettings = normalizeShopSettings(parsed.shopSettings, meta.storeName);
 
+                const unlockedSet = new Set([
+          ...GAME_CATALOG.standard.filter(g => g.free).map(g => g.id),
+          ...(meta.unlockedGames || [])
+        ]);
+        const deliveredCustoms = (meta.customOrders || [])
+          .filter(o => o.status === "delivered" && o.file)
+          .map(o => ({
+            id: o.id,
+            label: o.label || "Custom Branded Game",
+            file: o.file,
+            width: 315,
+            height: 435,
+            isCustom: true
+          }));
+
         return new Response(
           JSON.stringify({
             storeMeta: {
@@ -440,6 +536,14 @@ export default {
               storeName: meta.storeName,
               planActive,
               stripeReady: Boolean(meta.stripeAccountId),
+            },
+            gameCatalog: GAME_CATALOG,
+            unlockedGames: [...unlockedSet],
+            deliveredCustoms,
+            customGameReward: shopSettings.customGameReward || {
+              code: "SAVE15",
+              discountText: "15% OFF",
+              winMessage: "Congrats! Use this code at checkout:"
             },
             products: planActive ? parsed.products || [] : [],
             approvedReviews: planActive ? parsed.approvedReviews || [] : [],
@@ -528,7 +632,9 @@ export default {
         const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [], recentOrders: [] };
         data.shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
-        const brenNote = await env.SHOP_DATA.get("global:bren_note");
+                    gameCatalog: GAME_CATALOG,
+            unlockedGames: meta.unlockedGames || [],
+            customOrders: meta.customOrders || [],
 
         const trialDaysLeft = meta.trialEndsAt
           ? Math.max(0, Math.ceil((new Date(meta.trialEndsAt).getTime() - Date.now()) / 86400000))
@@ -774,6 +880,81 @@ export default {
             );
           }
 
+          return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+           // 7B. PURCHASE GAME UNLOCK OR CUSTOM GAME (POST /s/<slug>/api/games/buy)
+      if (subPath === "/api/games/buy" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+
+          const body = await request.json().catch(() => ({}));
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const { purchaseType, targetId, websiteUrl, holiday } = body;
+          let itemName = "";
+          let pricePence = 0;
+
+          if (purchaseType === "single_standard") {
+            const g = GAME_CATALOG.standard.find(x => x.id === targetId && !x.free && !x.comingSoon);
+            if (!g) return new Response(JSON.stringify({ error: "Game unavailable." }), { status: 400, headers: jsonHeaders });
+            itemName = `Mini-Game Unlock: ${g.label}`;
+            pricePence = g.pricePence;
+          } else if (purchaseType === "bundle_standard") {
+            itemName = GAME_CATALOG.bundles.standard_all.label;
+            pricePence = GAME_CATALOG.bundles.standard_all.pricePence;
+          } else if (purchaseType === "single_seasonal") {
+            const g = GAME_CATALOG.seasonal.find(x => x.id === targetId && !x.comingSoon);
+            if (!g) return new Response(JSON.stringify({ error: "Seasonal game unavailable." }), { status: 400, headers: jsonHeaders });
+            itemName = `Seasonal Mini-Game: ${g.label}`;
+            pricePence = g.pricePence;
+          } else if (purchaseType === "bundle_seasonal") {
+            itemName = GAME_CATALOG.bundles.seasonal_all.label;
+            pricePence = GAME_CATALOG.bundles.seasonal_all.pricePence;
+          } else if (purchaseType === "custom_standard") {
+            itemName = GAME_CATALOG.custom.custom_standard.label;
+            pricePence = GAME_CATALOG.custom.custom_standard.pricePence;
+          } else if (purchaseType === "custom_seasonal") {
+            itemName = `${GAME_CATALOG.custom.custom_seasonal.label} (${holiday || "Holiday"})`;
+            pricePence = GAME_CATALOG.custom.custom_seasonal.pricePence;
+          } else {
+            return new Response(JSON.stringify({ error: "Invalid selection." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          const params = new URLSearchParams();
+          params.append("mode", "payment");
+          params.append("line_items[0][price_data][currency]", "gbp");
+          params.append("line_items[0][price_data][product_data][name]", itemName);
+          params.append("line_items[0][price_data][unit_amount]", String(pricePence));
+          params.append("line_items[0][quantity]", "1");
+          params.append("customer_email", meta.ownerEmail);
+          params.append("metadata[store_slug]", slug);
+          params.append("metadata[purchase_type]", purchaseType);
+          params.append("metadata[target_id]", targetId || "");
+          params.append("metadata[website_url]", String(websiteUrl || "").slice(0, 200));
+          params.append("metadata[holiday]", String(holiday || "").slice(0, 50));
+          params.append("success_url", `${url.origin}/s/${slug}?game_unlocked=true#admin`);
+          params.append("cancel_url", `${url.origin}/s/${slug}#admin`);
+
+          const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: params.toString(),
+          });
+
+          const session = await stripeRes.json();
+          if (!stripeRes.ok) {
+            return new Response(JSON.stringify({ error: session.error?.message || "Stripe error." }), { status: 400, headers: jsonHeaders });
+          }
           return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
