@@ -3443,24 +3443,24 @@
 
         const activeAnns = (shopSettings.announcements || []).filter(a => a && a.active !== false && a.text && a.text.trim());
 
-        if (bar) {
-            if (activeAnns.length === 0) {
-                bar.innerHTML = `<span>${shippingHtml}</span>`;
-            } else {
-                const itemsHtml = [
-                    `<span>${shippingHtml}</span>`,
-                    ...activeAnns.map(a => `<span>${a.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`)
-                ].join('<span class="announcement-sep">•</span>');
-
-                bar.innerHTML = `
-                    <div class="announcement-ticker-wrap">
-                        <div class="announcement-ticker-track">
-                            <div class="announcement-ticker-group">${itemsHtml}</div>
-                            <div class="announcement-ticker-group" aria-hidden="true">${itemsHtml}</div>
-                        </div>
-                    </div>
-                `;
+             if (bar) {
+            const itemsList = [
+                `<span>${shippingHtml}</span>`,
+                ...activeAnns.map(a => `<span>${a.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`)
+            ];
+            if (itemsList.length === 1) {
+                itemsList.push(`<span>${shippingHtml}</span>`);
             }
+            const itemsHtml = itemsList.join('<span class="announcement-sep">•</span>');
+
+            bar.innerHTML = `
+                <div class="announcement-ticker-wrap">
+                    <div class="announcement-ticker-track">
+                        <div class="announcement-ticker-group">${itemsHtml}</div>
+                        <div class="announcement-ticker-group" aria-hidden="true">${itemsHtml}</div>
+                    </div>
+                </div>
+            `;
         }
 
         if (vacBanner) {
