@@ -175,7 +175,7 @@
       flex-shrink: 0;
     }
 
-    /* --- Stitched Live Storefront Preview (Zero Extra Prices) --- */
+    /* --- Stitched Interactive Sandbox Preview --- */
     .preview-shell {
       background: var(--card-bg);
       border: 2px solid var(--soft);
@@ -197,66 +197,187 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 12px;
+      gap: 8px;
+      padding-bottom: 10px;
       margin-bottom: 12px;
       border-bottom: 1.5px dashed var(--soft);
       flex-wrap: wrap;
     }
     .preview-shop-name {
       font-family: 'Playfair Display', serif;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--primary);
       word-break: break-word;
     }
-    .preview-url-pill {
-      font-size: 0.72rem;
+    .sandbox-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sandbox-tab {
+      background: var(--card-bg);
+      color: var(--text-dark);
+      border: 1.5px solid var(--soft);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.74rem;
       font-weight: 600;
-      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sandbox-tab.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Storefront View Inside Sandbox */
+    .sb-announce-strip {
       background: var(--card-bg);
       border: 1px solid var(--soft);
-      padding: 3px 10px;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 5px 10px;
       border-radius: 999px;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-bottom: 10px;
     }
-    .preview-cards {
+    .sb-prod-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    .preview-mini-card {
+    .sb-prod-card {
       background: var(--card-bg);
       border: 1px solid var(--soft);
-      border-radius: 12px;
-      padding: 12px 10px;
-      text-align: center;
-      min-width: 0;
-    }
-    .preview-icon-badge {
-      width: 32px;
-      height: 32px;
-      margin: 0 auto 7px;
-      border-radius: 50%;
-      background: var(--soft);
-      color: var(--primary);
+      border-radius: 14px;
+      padding: 12px;
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .preview-mini-title {
-      font-size: 0.78rem;
+    .sb-prod-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.95rem;
       font-weight: 700;
       color: var(--text-dark);
-      margin-bottom: 2px;
     }
-    .preview-mini-desc {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      line-height: 1.35;
+    .sb-stock-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .sb-stock-tag.out { color: #b91c1c; }
+    .sb-prod-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--soft);
+      padding-top: 8px;
+      gap: 6px;
+    }
+    .sb-price {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--primary);
+    }
+    .sb-add-btn {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sb-add-btn:disabled {
+      background: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    /* Mini-Editor View Inside Sandbox */
+    .sb-ed-box {
+      background: var(--card-bg);
+      border: 1px solid var(--soft);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .sb-ed-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .sb-ed-input {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid var(--soft);
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      background: var(--bg-color);
+      color: var(--text-dark);
+      margin: 0;
+    }
+    .sb-qty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-color);
+      border: 1px solid var(--soft);
+      border-radius: 999px;
+      padding: 3px 6px;
+    }
+    .sb-qty-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Scratch-Off View Inside Sandbox */
+    .sb-scratch-wrap {
+      background: var(--card-bg);
+      border: 1px solid var(--soft);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .sb-scratch-stage {
+      position: relative;
+      width: 260px;
+      max-width: 100%;
+      height: 120px;
+      margin: 8px auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px dashed var(--accent);
+      background: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    #sbScratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
     }
 
     /* --- Big Platforms vs. Your Shop Here --- */
@@ -329,6 +450,53 @@
       margin-top: 2px;
     }
 
+    /* --- Stitched Developer's Note Card --- */
+    .dev-note-shell {
+      margin-top: 16px;
+      background: var(--card-bg);
+      border: 2px solid var(--soft);
+      border-radius: 20px;
+      padding: 6px;
+      box-shadow: 0 8px 20px var(--shadow-tint);
+    }
+    .dev-note-stitched {
+      border: 2px dashed var(--soft);
+      border-radius: 15px;
+      padding: 15px 17px;
+      background: var(--bg-color);
+    }
+    .dev-note-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .dev-note-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .feedback-pill-btn {
+      background: var(--card-bg);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .feedback-pill-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
     /* --- Signup Card --- */
     .card-outer {
       background: var(--card-bg);
@@ -367,7 +535,7 @@
       color: var(--text-dark);
       margin-bottom: 4px;
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
       max-width: 100%;
       padding: 11px 12px;
@@ -381,7 +549,7 @@
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--soft);
     }
@@ -464,6 +632,49 @@
       line-height: 1.5;
     }
 
+    /* --- Feedback Modal --- */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-shell {
+      background: var(--card-bg);
+      border: 2px solid var(--soft);
+      border-radius: 24px;
+      padding: 7px;
+      max-width: 430px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+    .modal-stitched {
+      border: 2px dashed var(--soft);
+      border-radius: 18px;
+      padding: 22px 20px;
+      background: var(--card-bg);
+      position: relative;
+    }
+    .modal-x {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--soft);
+      background: var(--bg-color);
+      color: var(--primary);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* --- Mobile Responsive Breakpoint --- */
     @media (max-width: 860px) {
       .wrap {
@@ -472,66 +683,17 @@
         padding: 20px 14px 36px;
         gap: 18px;
       }
-
-      .left-col {
-        display: contents;
-      }
-
-      .hero-top {
-        order: 1;
-        width: 100%;
-      }
-
-      .right-col {
-        order: 2;
-        width: 100%;
-      }
-
-      .hero-details {
-        order: 3;
-        width: 100%;
-      }
-
-      .card-outer {
-        position: static;
-        border-radius: 22px;
-        padding: 5px;
-      }
-      .card {
-        padding: 20px 16px;
-        border-radius: 17px;
-      }
-
-      .theme-pills {
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .theme-pill {
-        padding: 5px 10px;
-        font-size: 0.76rem;
-      }
-
-      .preview-cards {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
-      .preview-mini-card {
-        display: flex;
-        align-items: center;
-        text-align: left;
-        gap: 12px;
-        padding: 10px 12px;
-      }
-      .preview-icon-badge {
-        margin: 0;
-        flex-shrink: 0;
-      }
-
-      .compare-box {
-        grid-template-columns: 1fr;
-        gap: 8px;
-        padding: 12px;
-      }
+      .left-col { display: contents; }
+      .hero-top { order: 1; width: 100%; }
+      .right-col { order: 2; width: 100%; }
+      .hero-details { order: 3; width: 100%; }
+      .card-outer { position: static; border-radius: 22px; padding: 5px; }
+      .card { padding: 20px 16px; border-radius: 17px; }
+      .theme-pills { gap: 6px; }
+      .theme-pill { padding: 5px 10px; font-size: 0.76rem; }
+      .sb-prod-grid { grid-template-columns: 1fr; }
+      .sb-ed-row { grid-template-columns: 1fr; }
+      .compare-box { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
     }
   </style>
 </head>
@@ -596,41 +758,52 @@
         </div>
       </div>
 
-      <!-- Preview Cards, Comparison & Perks -->
+      <!-- Interactive Sandbox Preview, Comparison, Perks & Developer Note -->
       <div class="hero-details">
         <div class="preview-shell">
           <div class="preview-stitched">
             <div class="preview-top">
-              <div class="preview-shop-name" id="previewShopName">Your Small Business</div>
-              <div class="preview-url-pill" id="previewShopSlug">/s/your-shop</div>
+              <div>
+                <div class="preview-shop-name" id="previewShopName">Your Small Business</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);" id="previewShopSlug">/s/your-shop &bull; Basket (<span id="sbBasketCount">0</span>)</div>
+              </div>
+              <div class="sandbox-tabs" id="sandboxTabs">
+                <button type="button" class="sandbox-tab active" data-tab="shop">Live Shop</button>
+                <button type="button" class="sandbox-tab" data-tab="editor">Test Editor</button>
+                <button type="button" class="sandbox-tab" data-tab="scratch">Play Scratch-Off</button>
+              </div>
             </div>
-            <div class="preview-cards">
-              <div class="preview-mini-card">
-                <div class="preview-icon-badge">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                </div>
+
+            <!-- Tab 1: Live Storefront View -->
+            <div id="sbViewShop">
+              <div class="sb-announce-strip" id="sbAnnounceText">Free shipping on orders over $50.00!</div>
+              <div class="sb-prod-grid" id="sbProdGrid"></div>
+            </div>
+
+            <!-- Tab 2: Mini-Editor Sandbox -->
+            <div id="sbViewEditor" style="display:none;">
+              <div class="sb-ed-box">
                 <div>
-                  <div class="preview-mini-title">Custom Banner &amp; Look</div>
-                  <div class="preview-mini-desc">Swap themes &amp; headers in 1 click.</div>
+                  <label style="font-size:0.72rem; margin-bottom:2px;">Top Shop Announcement Banner</label>
+                  <input type="text" class="sb-ed-input" id="sbEdAnnounceInput" value="Free shipping on orders over $50.00!" />
+                </div>
+                <div id="sbEdItemsList" style="display:grid; gap:8px;"></div>
+                <div style="font-size:0.74rem; color:var(--accent); text-align:center; font-weight:600;">
+                  Changes update your Live Shop tab immediately!
                 </div>
               </div>
-              <div class="preview-mini-card">
-                <div class="preview-icon-badge">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </div>
+
+            <!-- Tab 3: Playable Scratch-Off Mini-Game -->
+            <div id="sbViewScratch" style="display:none;">
+              <div class="sb-scratch-wrap">
+                <div style="font-size:0.8rem; font-weight:700; color:var(--primary);">Scratch to Reveal a Shopper Reward!</div>
+                <div class="sb-scratch-stage">
+                  <div style="font-family:'Playfair Display',serif; font-size:1.25rem; font-weight:700; color:var(--primary);" id="sbScratchPrize">15% OFF: BOUTIQUE15</div>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">Included in your storefront arcade</div>
+                  <canvas id="sbScratchCanvas" width="260" height="120"></canvas>
                 </div>
-                <div>
-                  <div class="preview-mini-title">Ready-to-Sell Grid</div>
-                  <div class="preview-mini-desc">0% platform fee on every order.</div>
-                </div>
-              </div>
-              <div class="preview-mini-card">
-                <div class="preview-icon-badge">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
-                </div>
-                <div>
-                  <div class="preview-mini-title">Built-In Mini-Games</div>
-                  <div class="preview-mini-desc">Seasonal &amp; custom arcade fun.</div>
-                </div>
+                <button type="button" class="sandbox-tab" id="sbResetScratchBtn">Reset Scratch Card</button>
               </div>
             </div>
           </div>
@@ -673,6 +846,22 @@
             <div><strong>1-Click Packing Slips &amp; Reviews:</strong> Print thermal labels, half-sheets, and pick lists&mdash;plus showcase customer photo reviews&mdash;with zero extra add-ons.</div>
           </li>
         </ul>
+
+        <!-- Stitched Developer's Note Card -->
+        <div class="dev-note-shell">
+          <div class="dev-note-stitched">
+            <div class="dev-note-header">
+              <span class="dev-note-tag">A Quick Note From the Developer</span>
+              <button type="button" class="feedback-pill-btn" id="openFeedbackBtn">Send Feedback</button>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 8px;">
+              Full disclosure: I&rsquo;m a developer who originally built this from scratch to give my girlfriend a 100% safe shop. After finishing the editor and seeing how effortless it was to run, I figured&mdash;why shouldn&rsquo;t other small businesses use this too, without big companies taking high commissions out of every sale?
+            </p>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; margin: 0;">
+              We&rsquo;re brand new and always improving, so send any feedback my way (if my girlfriend hasn&rsquo;t beat you to it already!).
+            </p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -764,6 +953,26 @@
     </div>
   </main>
 
+  <!-- Stitched Feedback Pop-Up Modal -->
+  <div class="modal-bg" id="feedbackModal">
+    <div class="modal-shell">
+      <div class="modal-stitched">
+        <button type="button" class="modal-x" id="closeFeedbackBtn" aria-label="Close">&times;</button>
+        <h3 style="font-family:'Playfair Display',serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px; text-align:center;">Send Developer Feedback</h3>
+        <p style="font-size:0.82rem; color:var(--text-muted); text-align:center; margin-bottom:14px;">Spot a bug or have an idea? Let me know before my girlfriend does!</p>
+        <form action="https://formsubmit.co/YOUR_EMAIL_HERE" method="POST">
+          <input type="hidden" name="_subject" value="New Platform Feedback!" />
+          <input type="hidden" name="_captcha" value="false" />
+          <label for="fbEmail">Your Email (Optional)</label>
+          <input type="email" id="fbEmail" name="email" placeholder="you@example.com" />
+          <label for="fbMsg">Your Feedback</label>
+          <textarea id="fbMsg" name="message" rows="4" required placeholder="Tell me what you think or what feature you'd love to see..." style="resize:vertical;"></textarea>
+          <button type="submit" class="btn">Send Note</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
     const THEMES = {
       forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356", shadow: "rgba(20, 38, 28, 0.10)" },
@@ -774,7 +983,10 @@
       christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569", shadow: "rgba(21, 128, 61, 0.09)" }
     };
 
+    let activeThemeKey = "forest";
+
     function applyPageTheme(key) {
+      activeThemeKey = key;
       const t = THEMES[key] || THEMES.forest;
       const root = document.documentElement.style;
       root.setProperty("--bg-color", t.bg);
@@ -785,6 +997,7 @@
       root.setProperty("--text-dark", t.text);
       root.setProperty("--text-muted", t.muted);
       root.setProperty("--shadow-tint", t.shadow);
+      initScratchCard();
     }
 
     document.querySelectorAll("#themePills .theme-pill").forEach(btn => {
@@ -795,6 +1008,160 @@
       });
     });
 
+    /* --- Interactive Sandbox Data & Logic --- */
+    const sbProducts = [
+      { name: "Handmade Savings Binder", price: 24.00, stock: 3 },
+      { name: "Mini Cash Envelope Set", price: 14.50, stock: 1 }
+    ];
+    let sbBasketCount = 0;
+
+    function renderSandbox() {
+      const grid = document.getElementById("sbProdGrid");
+      const edList = document.getElementById("sbEdItemsList");
+
+      grid.innerHTML = sbProducts.map((p, idx) => {
+        const isOut = p.stock <= 0;
+        return `
+          <div class="sb-prod-card">
+            <div>
+              <div class="sb-prod-title">${p.name.replace(/</g, "&lt;")}</div>
+              <div class="sb-stock-tag ${isOut ? "out" : ""}">
+                ${isOut ? "Sold Out" : `Only ${p.stock} left in stock!`}
+              </div>
+            </div>
+            <div class="sb-prod-foot">
+              <span class="sb-price">$${Number(p.price).toFixed(2)}</span>
+              <button type="button" class="sb-add-btn" ${isOut ? "disabled" : ""} onclick="sbAddToBasket(${idx})">
+                ${isOut ? "Sold Out" : "Add to Basket"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      edList.innerHTML = sbProducts.map((p, idx) => `
+        <div class="sb-ed-row">
+          <input type="text" class="sb-ed-input" value="${p.name.replace(/"/g, "&quot;")}" oninput="sbProducts[${idx}].name = this.value || 'Item'; renderSandboxShopOnly();" />
+          <input type="number" step="0.5" min="0" class="sb-ed-input" value="${p.price}" oninput="sbProducts[${idx}].price = parseFloat(this.value) || 0; renderSandboxShopOnly();" />
+          <div class="sb-qty-pill">
+            <button type="button" class="sb-qty-btn" onclick="sbAdjStock(${idx}, -1)">&minus;</button>
+            <span style="font-size:0.78rem; font-weight:700; min-width:16px; text-align:center;">${p.stock}</span>
+            <button type="button" class="sb-qty-btn" onclick="sbAdjStock(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderSandboxShopOnly() {
+      const grid = document.getElementById("sbProdGrid");
+      grid.innerHTML = sbProducts.map((p, idx) => {
+        const isOut = p.stock <= 0;
+        return `
+          <div class="sb-prod-card">
+            <div>
+              <div class="sb-prod-title">${p.name.replace(/</g, "&lt;")}</div>
+              <div class="sb-stock-tag ${isOut ? "out" : ""}">
+                ${isOut ? "Sold Out" : `Only ${p.stock} left in stock!`}
+              </div>
+            </div>
+            <div class="sb-prod-foot">
+              <span class="sb-price">$${Number(p.price).toFixed(2)}</span>
+              <button type="button" class="sb-add-btn" ${isOut ? "disabled" : ""} onclick="sbAddToBasket(${idx})">
+                ${isOut ? "Sold Out" : "Add to Basket"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.sbAddToBasket = function(idx) {
+      if (sbProducts[idx].stock <= 0) return;
+      sbBasketCount++;
+      document.getElementById("sbBasketCount").textContent = sbBasketCount;
+    };
+
+    window.sbAdjStock = function(idx, delta) {
+      sbProducts[idx].stock = Math.max(0, sbProducts[idx].stock + delta);
+      renderSandbox();
+    };
+
+    document.getElementById("sbEdAnnounceInput").addEventListener("input", (e) => {
+      document.getElementById("sbAnnounceText").textContent = e.target.value || "Welcome to our shop!";
+    });
+
+    document.querySelectorAll("#sandboxTabs .sandbox-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("#sandboxTabs .sandbox-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.tab;
+        document.getElementById("sbViewShop").style.display = target === "shop" ? "block" : "none";
+        document.getElementById("sbViewEditor").style.display = target === "editor" ? "block" : "none";
+        document.getElementById("sbViewScratch").style.display = target === "scratch" ? "block" : "none";
+        if (target === "scratch") initScratchCard();
+      });
+    });
+
+    /* --- Playable Scratch-Off Canvas --- */
+    const scratchPrizes = ["15% OFF: BOUTIQUE15", "FREE SHIPPING!", "$5 BONUS CREDIT!", "20% OFF: VIP20"];
+    let scratchPrizeIdx = 0;
+
+    function initScratchCard() {
+      const canvas = document.getElementById("sbScratchCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const t = THEMES[activeThemeKey] || THEMES.forest;
+      ctx.globalCompositeOperation = "source-over";
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, t.primary);
+      grad.addColorStop(1, t.accent);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 13px Poppins, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Scratch Here to Reveal!", canvas.width / 2, canvas.height / 2 + 5);
+    }
+
+    (function setupScratchEvents() {
+      const canvas = document.getElementById("sbScratchCanvas");
+      const ctx = canvas.getContext("2d");
+      let scratching = false;
+
+      function scratchAt(e) {
+        if (!scratching) return;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const x = (clientX - rect.left) * (canvas.width / rect.width);
+        const y = (clientY - rect.top) * (canvas.height / rect.height);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.beginPath();
+        ctx.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      canvas.addEventListener("pointerdown", (e) => { scratching = true; scratchAt(e); });
+      canvas.addEventListener("pointermove", scratchAt);
+      window.addEventListener("pointerup", () => { scratching = false; });
+
+      document.getElementById("sbResetScratchBtn").addEventListener("click", () => {
+        scratchPrizeIdx = (scratchPrizeIdx + 1) % scratchPrizes.length;
+        document.getElementById("sbScratchPrize").textContent = scratchPrizes[scratchPrizeIdx];
+        initScratchCard();
+      });
+    })();
+
+    renderSandbox();
+    initScratchCard();
+
+    /* --- Feedback Modal Controls --- */
+    const fbModal = document.getElementById("feedbackModal");
+    document.getElementById("openFeedbackBtn").addEventListener("click", () => { fbModal.style.display = "flex"; });
+    document.getElementById("closeFeedbackBtn").addEventListener("click", () => { fbModal.style.display = "none"; });
+    fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.style.display = "none"; });
+
+    /* --- Signup Form & Slug Logic --- */
     const nameInput = document.getElementById("storeName");
     const slugInput = document.getElementById("storeSlug");
     const urlPreview = document.getElementById("urlPreview");
@@ -827,7 +1194,7 @@
       const displayName = nameInput.value.trim() || "Your Small Business";
       urlPreview.textContent = `${window.location.origin}/s/${cleanSlug}`;
       previewShopName.textContent = displayName;
-      previewShopSlug.textContent = `/s/${cleanSlug}`;
+      previewShopSlug.innerHTML = `/s/${cleanSlug} &bull; Basket (<span id="sbBasketCount">${sbBasketCount}</span>)`;
     }
 
     updatePreview();
