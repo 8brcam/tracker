@@ -175,7 +175,7 @@
       flex-shrink: 0;
     }
 
-    /* --- Stitched Interactive Sandbox Preview --- */
+    /* --- Stitched Live Storefront & Editor Preview --- */
     .preview-shell {
       background: var(--card-bg);
       border: 2px solid var(--soft);
@@ -197,7 +197,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding-bottom: 10px;
       margin-bottom: 12px;
       border-bottom: 1.5px dashed var(--soft);
@@ -205,52 +205,47 @@
     }
     .preview-shop-name {
       font-family: 'Playfair Display', serif;
-      font-size: 1.12rem;
+      font-size: 1.15rem;
       font-weight: 700;
       color: var(--primary);
       word-break: break-word;
     }
-    .sandbox-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .sandbox-tab {
-      background: var(--card-bg);
-      color: var(--text-dark);
-      border: 1.5px solid var(--soft);
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 0.74rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .sandbox-tab.active {
+    .edit-toggle-btn {
       background: linear-gradient(135deg, var(--primary), var(--accent));
       color: #ffffff;
-      border-color: transparent;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 10px var(--shadow-tint);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .edit-toggle-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.94;
     }
 
-    /* Storefront View Inside Sandbox */
-    .sb-announce-strip {
+    /* Mini Storefront Inside Preview */
+    .mini-announce {
       background: var(--card-bg);
       border: 1px solid var(--soft);
       color: var(--primary);
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 600;
       text-align: center;
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
-    .sb-prod-grid {
+    .mini-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    .sb-prod-card {
+    .mini-card {
       background: var(--card-bg);
       border: 1px solid var(--soft);
       border-radius: 14px;
@@ -260,19 +255,19 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .sb-prod-title {
+    .mini-card-title {
       font-family: 'Playfair Display', serif;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--text-dark);
     }
-    .sb-stock-tag {
-      font-size: 0.72rem;
+    .mini-stock {
+      font-size: 0.74rem;
       font-weight: 600;
       color: var(--accent);
     }
-    .sb-stock-tag.out { color: #b91c1c; }
-    .sb-prod-foot {
+    .mini-stock.sold-out { color: #b91c1c; }
+    .mini-foot {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -280,29 +275,29 @@
       padding-top: 8px;
       gap: 6px;
     }
-    .sb-price {
+    .mini-price {
       font-weight: 700;
       font-size: 0.92rem;
       color: var(--primary);
     }
-    .sb-add-btn {
+    .mini-add-btn {
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #fff;
+      color: #ffffff;
       border: none;
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       font-family: 'Poppins', sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .sb-add-btn:disabled {
+    .mini-add-btn:disabled {
       background: #cbd5e1;
       cursor: not-allowed;
     }
 
-    /* Mini-Editor View Inside Sandbox */
-    .sb-ed-box {
+    /* Mini Editor View Inside Preview */
+    .ed-card {
       background: var(--card-bg);
       border: 1px solid var(--soft);
       border-radius: 14px;
@@ -310,24 +305,33 @@
       display: grid;
       gap: 10px;
     }
-    .sb-ed-row {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr auto;
-      gap: 8px;
-      align-items: center;
+    .ed-field-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      display: block;
     }
-    .sb-ed-input {
+    .ed-mini-input {
       width: 100%;
-      padding: 6px 9px;
+      padding: 7px 10px;
       border: 1px solid var(--soft);
-      border-radius: 8px;
+      border-radius: 9px;
       font-family: 'Poppins', sans-serif;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       background: var(--bg-color);
       color: var(--text-dark);
       margin: 0;
     }
-    .sb-qty-pill {
+    .ed-prod-row {
+      display: grid;
+      grid-template-columns: 1.5fr 0.85fr auto;
+      gap: 8px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed var(--soft);
+    }
+    .qty-control {
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -336,48 +340,15 @@
       border-radius: 999px;
       padding: 3px 6px;
     }
-    .sb-qty-btn {
-      width: 22px;
-      height: 22px;
+    .qty-btn {
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: none;
       background: var(--card-bg);
       color: var(--primary);
       font-weight: 700;
       cursor: pointer;
-    }
-
-    /* Scratch-Off View Inside Sandbox */
-    .sb-scratch-wrap {
-      background: var(--card-bg);
-      border: 1px solid var(--soft);
-      border-radius: 14px;
-      padding: 14px;
-      text-align: center;
-    }
-    .sb-scratch-stage {
-      position: relative;
-      width: 260px;
-      max-width: 100%;
-      height: 120px;
-      margin: 8px auto;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 2px dashed var(--accent);
-      background: var(--bg-color);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-    }
-    #sbScratchCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      cursor: crosshair;
-      touch-action: none;
     }
 
     /* --- Big Platforms vs. Your Shop Here --- */
@@ -449,6 +420,24 @@
       flex-shrink: 0;
       margin-top: 2px;
     }
+    .inline-pill-btn {
+      display: inline-block;
+      margin-top: 6px;
+      background: var(--bg-color);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .inline-pill-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
 
     /* --- Stitched Developer's Note Card --- */
     .dev-note-shell {
@@ -479,22 +468,6 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--accent);
-    }
-    .feedback-pill-btn {
-      background: var(--card-bg);
-      color: var(--primary);
-      border: 1.5px solid var(--primary);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .feedback-pill-btn:hover {
-      background: var(--primary);
-      color: #ffffff;
     }
 
     /* --- Signup Card --- */
@@ -632,31 +605,31 @@
       line-height: 1.5;
     }
 
-    /* --- Feedback Modal --- */
+    /* --- Modals (Feedback & Cash Catch Arcade) --- */
     .modal-bg {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(4px);
       z-index: 999;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .modal-shell {
       background: var(--card-bg);
       border: 2px solid var(--soft);
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 7px;
-      max-width: 430px;
+      max-width: 420px;
       width: 100%;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
     }
     .modal-stitched {
       border: 2px dashed var(--soft);
-      border-radius: 18px;
-      padding: 22px 20px;
+      border-radius: 20px;
+      padding: 20px 18px;
       background: var(--card-bg);
       position: relative;
     }
@@ -691,8 +664,8 @@
       .card { padding: 20px 16px; border-radius: 17px; }
       .theme-pills { gap: 6px; }
       .theme-pill { padding: 5px 10px; font-size: 0.76rem; }
-      .sb-prod-grid { grid-template-columns: 1fr; }
-      .sb-ed-row { grid-template-columns: 1fr; }
+      .mini-grid { grid-template-columns: 1fr; }
+      .ed-prod-row { grid-template-columns: 1fr; }
       .compare-box { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
     }
   </style>
@@ -758,52 +731,29 @@
         </div>
       </div>
 
-      <!-- Interactive Sandbox Preview, Comparison, Perks & Developer Note -->
+      <!-- Interactive Storefront / Editor Preview, Comparison, Perks & Developer Note -->
       <div class="hero-details">
         <div class="preview-shell">
           <div class="preview-stitched">
             <div class="preview-top">
-              <div>
-                <div class="preview-shop-name" id="previewShopName">Your Small Business</div>
-                <div style="font-size:0.7rem; color:var(--text-muted);" id="previewShopSlug">/s/your-shop &bull; Basket (<span id="sbBasketCount">0</span>)</div>
-              </div>
-              <div class="sandbox-tabs" id="sandboxTabs">
-                <button type="button" class="sandbox-tab active" data-tab="shop">Live Shop</button>
-                <button type="button" class="sandbox-tab" data-tab="editor">Test Editor</button>
-                <button type="button" class="sandbox-tab" data-tab="scratch">Play Scratch-Off</button>
-              </div>
+              <div class="preview-shop-name" id="previewShopName">Your Small Business</div>
+              <button type="button" class="edit-toggle-btn" id="toggleEditorBtn" onclick="togglePreviewMode()">Edit Shop</button>
             </div>
 
-            <!-- Tab 1: Live Storefront View -->
-            <div id="sbViewShop">
-              <div class="sb-announce-strip" id="sbAnnounceText">Free shipping on orders over $50.00!</div>
-              <div class="sb-prod-grid" id="sbProdGrid"></div>
+            <!-- Storefront View -->
+            <div id="liveShopView">
+              <div class="mini-announce" id="liveAnnounceBanner">Free shipping on orders over $50.00!</div>
+              <div class="mini-grid" id="miniProductGrid"></div>
             </div>
 
-            <!-- Tab 2: Mini-Editor Sandbox -->
-            <div id="sbViewEditor" style="display:none;">
-              <div class="sb-ed-box">
+            <!-- Editor View -->
+            <div id="miniEditorView" style="display:none;">
+              <div class="ed-card">
                 <div>
-                  <label style="font-size:0.72rem; margin-bottom:2px;">Top Shop Announcement Banner</label>
-                  <input type="text" class="sb-ed-input" id="sbEdAnnounceInput" value="Free shipping on orders over $50.00!" />
+                  <label class="ed-field-label" for="edAnnounceInput">Top Announcement Banner</label>
+                  <input type="text" id="edAnnounceInput" class="ed-mini-input" value="Free shipping on orders over $50.00!" oninput="updateDemoAnnounce(this.value)" />
                 </div>
-                <div id="sbEdItemsList" style="display:grid; gap:8px;"></div>
-                <div style="font-size:0.74rem; color:var(--accent); text-align:center; font-weight:600;">
-                  Changes update your Live Shop tab immediately!
-                </div>
-              </div>
-            </div>
-
-            <!-- Tab 3: Playable Scratch-Off Mini-Game -->
-            <div id="sbViewScratch" style="display:none;">
-              <div class="sb-scratch-wrap">
-                <div style="font-size:0.8rem; font-weight:700; color:var(--primary);">Scratch to Reveal a Shopper Reward!</div>
-                <div class="sb-scratch-stage">
-                  <div style="font-family:'Playfair Display',serif; font-size:1.25rem; font-weight:700; color:var(--primary);" id="sbScratchPrize">15% OFF: BOUTIQUE15</div>
-                  <div style="font-size:0.72rem; color:var(--text-muted);">Included in your storefront arcade</div>
-                  <canvas id="sbScratchCanvas" width="260" height="120"></canvas>
-                </div>
-                <button type="button" class="sandbox-tab" id="sbResetScratchBtn">Reset Scratch Card</button>
+                <div id="edProductsList"></div>
               </div>
             </div>
           </div>
@@ -837,7 +787,12 @@
             <span class="perk-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
             </span>
-            <div><strong>Affordable Seasonal &amp; Custom Games:</strong> Delight buyers with holiday mini-games and custom branded games at a fraction of what big-platform apps charge.</div>
+            <div>
+              <strong>Affordable Seasonal &amp; Custom Games:</strong> Delight buyers with holiday mini-games and custom branded games at a fraction of what big-platform apps charge.
+              <div>
+                <button type="button" class="inline-pill-btn" onclick="openCashCatch()">Play Cash Catch Demo</button>
+              </div>
+            </div>
           </li>
           <li>
             <span class="perk-icon">
@@ -847,17 +802,17 @@
           </li>
         </ul>
 
-        <!-- Stitched Developer's Note Card -->
+        <!-- Developer's Story Note -->
         <div class="dev-note-shell">
           <div class="dev-note-stitched">
             <div class="dev-note-header">
               <span class="dev-note-tag">A Quick Note From the Developer</span>
-              <button type="button" class="feedback-pill-btn" id="openFeedbackBtn">Send Feedback</button>
+              <button type="button" class="inline-pill-btn" style="margin-top:0;" onclick="openFeedbackModal()">Send Feedback</button>
             </div>
-            <p style="font-size: 0.85rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 8px;">
+            <p style="font-size: 0.86rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 8px;">
               Full disclosure: I&rsquo;m a developer who originally built this from scratch to give my girlfriend a 100% safe shop. After finishing the editor and seeing how effortless it was to run, I figured&mdash;why shouldn&rsquo;t other small businesses use this too, without big companies taking high commissions out of every sale?
             </p>
-            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; margin: 0;">
+            <p style="font-size: 0.83rem; color: var(--text-muted); line-height: 1.55; margin: 0;">
               We&rsquo;re brand new and always improving, so send any feedback my way (if my girlfriend hasn&rsquo;t beat you to it already!).
             </p>
           </div>
@@ -952,21 +907,34 @@
       </div>
     </div>
   </main>
+    <!-- Cash Catch Demo Modal -->
+  <div class="modal-bg" id="cashCatchModal" onclick="if(event.target.id==='cashCatchModal') closeCashCatch()">
+    <div class="modal-shell" style="max-width:375px; text-align:center;">
+      <div class="modal-stitched" style="padding:16px 12px;">
+        <button type="button" class="modal-x" onclick="closeCashCatch()">&times;</button>
+        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:2px;">Live Arcade Preview</div>
+        <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.35rem; margin-bottom:10px;">Cash Catch</h3>
+        <div style="display:flex; justify-content:center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:6px; overflow:hidden;">
+          <iframe id="cashCatchFrame" src="" width="315" height="435" scrolling="no" style="border:none; border-radius:10px; display:block; max-width:100%;"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <!-- Stitched Feedback Pop-Up Modal -->
-  <div class="modal-bg" id="feedbackModal">
+  <!-- Feedback Modal -->
+  <div class="modal-bg" id="feedbackModal" onclick="if(event.target.id==='feedbackModal') closeFeedbackModal()">
     <div class="modal-shell">
       <div class="modal-stitched">
-        <button type="button" class="modal-x" id="closeFeedbackBtn" aria-label="Close">&times;</button>
-        <h3 style="font-family:'Playfair Display',serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px; text-align:center;">Send Developer Feedback</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted); text-align:center; margin-bottom:14px;">Spot a bug or have an idea? Let me know before my girlfriend does!</p>
+        <button type="button" class="modal-x" onclick="closeFeedbackModal()">&times;</button>
+        <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px;">Send Developer Feedback</h3>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Spotted something clunky or have an idea? Let me know below!</p>
         <form action="https://formsubmit.co/YOUR_EMAIL_HERE" method="POST">
-          <input type="hidden" name="_subject" value="New Platform Feedback!" />
+          <input type="hidden" name="_subject" value="New Storefront Platform Feedback" />
           <input type="hidden" name="_captcha" value="false" />
           <label for="fbEmail">Your Email (Optional)</label>
           <input type="email" id="fbEmail" name="email" placeholder="you@example.com" />
-          <label for="fbMsg">Your Feedback</label>
-          <textarea id="fbMsg" name="message" rows="4" required placeholder="Tell me what you think or what feature you'd love to see..." style="resize:vertical;"></textarea>
+          <label for="fbMessage">Your Feedback</label>
+          <textarea id="fbMessage" name="message" rows="4" required placeholder="Tell me what you think or what could be smoother..." style="resize:vertical;"></textarea>
           <button type="submit" class="btn">Send Note</button>
         </form>
       </div>
@@ -983,10 +951,7 @@
       christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569", shadow: "rgba(21, 128, 61, 0.09)" }
     };
 
-    let activeThemeKey = "forest";
-
     function applyPageTheme(key) {
-      activeThemeKey = key;
       const t = THEMES[key] || THEMES.forest;
       const root = document.documentElement.style;
       root.setProperty("--bg-color", t.bg);
@@ -997,7 +962,6 @@
       root.setProperty("--text-dark", t.text);
       root.setProperty("--text-muted", t.muted);
       root.setProperty("--shadow-tint", t.shadow);
-      initScratchCard();
     }
 
     document.querySelectorAll("#themePills .theme-pill").forEach(btn => {
@@ -1008,165 +972,122 @@
       });
     });
 
-    /* --- Interactive Sandbox Data & Logic --- */
-    const sbProducts = [
-      { name: "Handmade Savings Binder", price: 24.00, stock: 3 },
-      { name: "Mini Cash Envelope Set", price: 14.50, stock: 1 }
+    /* --- Interactive Storefront & Editor Preview --- */
+    const demoProducts = [
+      { id: 0, name: "Handmade Soy Candle", price: 18.00, stock: 4 },
+      { id: 1, name: "Ceramic Coffee Mug", price: 24.00, stock: 3 }
     ];
-    let sbBasketCount = 0;
+    let isEditingPreview = false;
 
-    function renderSandbox() {
-      const grid = document.getElementById("sbProdGrid");
-      const edList = document.getElementById("sbEdItemsList");
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
-      grid.innerHTML = sbProducts.map((p, idx) => {
+    function renderDemoShop() {
+      const grid = document.getElementById("miniProductGrid");
+      if (!grid) return;
+      grid.innerHTML = demoProducts.map((p, idx) => {
         const isOut = p.stock <= 0;
         return `
-          <div class="sb-prod-card">
+          <div class="mini-card" style="${isOut ? 'opacity:0.72;' : ''}">
             <div>
-              <div class="sb-prod-title">${p.name.replace(/</g, "&lt;")}</div>
-              <div class="sb-stock-tag ${isOut ? "out" : ""}">
-                ${isOut ? "Sold Out" : `Only ${p.stock} left in stock!`}
-              </div>
+              <div class="mini-card-title">${esc(p.name || "Untitled Item")}</div>
+              <div class="mini-stock ${isOut ? 'sold-out' : ''}">${isOut ? 'Sold Out' : 'Only ' + p.stock + ' left!'}</div>
             </div>
-            <div class="sb-prod-foot">
-              <span class="sb-price">$${Number(p.price).toFixed(2)}</span>
-              <button type="button" class="sb-add-btn" ${isOut ? "disabled" : ""} onclick="sbAddToBasket(${idx})">
-                ${isOut ? "Sold Out" : "Add to Basket"}
-              </button>
+            <div class="mini-foot">
+              <span class="mini-price">$${Number(p.price || 0).toFixed(2)}</span>
+              <button type="button" class="mini-add-btn" ${isOut ? 'disabled' : ''} onclick="demoAddClick(this)">${isOut ? 'Sold Out' : 'Add to Basket'}</button>
             </div>
           </div>
         `;
       }).join("");
+    }
 
-      edList.innerHTML = sbProducts.map((p, idx) => `
-        <div class="sb-ed-row">
-          <input type="text" class="sb-ed-input" value="${p.name.replace(/"/g, "&quot;")}" oninput="sbProducts[${idx}].name = this.value || 'Item'; renderSandboxShopOnly();" />
-          <input type="number" step="0.5" min="0" class="sb-ed-input" value="${p.price}" oninput="sbProducts[${idx}].price = parseFloat(this.value) || 0; renderSandboxShopOnly();" />
-          <div class="sb-qty-pill">
-            <button type="button" class="sb-qty-btn" onclick="sbAdjStock(${idx}, -1)">&minus;</button>
-            <span style="font-size:0.78rem; font-weight:700; min-width:16px; text-align:center;">${p.stock}</span>
-            <button type="button" class="sb-qty-btn" onclick="sbAdjStock(${idx}, 1)">+</button>
+    function renderDemoEditor() {
+      const wrap = document.getElementById("edProductsList");
+      if (!wrap) return;
+      wrap.innerHTML = demoProducts.map((p, idx) => `
+        <div class="ed-prod-row">
+          <div>
+            <label class="ed-field-label">Product Name</label>
+            <input type="text" class="ed-mini-input" value="${esc(p.name)}" oninput="demoProducts[${idx}].name = this.value" />
+          </div>
+          <div>
+            <label class="ed-field-label">Price ($)</label>
+            <input type="number" step="0.01" min="0" class="ed-mini-input" value="${p.price}" oninput="demoProducts[${idx}].price = parseFloat(this.value) || 0" />
+          </div>
+          <div>
+            <label class="ed-field-label">Stock</label>
+            <div class="qty-control">
+              <button type="button" class="qty-btn" onclick="changeDemoStock(${idx}, -1)">&minus;</button>
+              <span id="edStockVal-${idx}" style="font-size:0.8rem; font-weight:700; min-width:16px; text-align:center;">${p.stock}</span>
+              <button type="button" class="qty-btn" onclick="changeDemoStock(${idx}, 1)">+</button>
+            </div>
           </div>
         </div>
       `).join("");
     }
 
-    function renderSandboxShopOnly() {
-      const grid = document.getElementById("sbProdGrid");
-      grid.innerHTML = sbProducts.map((p, idx) => {
-        const isOut = p.stock <= 0;
-        return `
-          <div class="sb-prod-card">
-            <div>
-              <div class="sb-prod-title">${p.name.replace(/</g, "&lt;")}</div>
-              <div class="sb-stock-tag ${isOut ? "out" : ""}">
-                ${isOut ? "Sold Out" : `Only ${p.stock} left in stock!`}
-              </div>
-            </div>
-            <div class="sb-prod-foot">
-              <span class="sb-price">$${Number(p.price).toFixed(2)}</span>
-              <button type="button" class="sb-add-btn" ${isOut ? "disabled" : ""} onclick="sbAddToBasket(${idx})">
-                ${isOut ? "Sold Out" : "Add to Basket"}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
+    function changeDemoStock(idx, delta) {
+      demoProducts[idx].stock = Math.max(0, demoProducts[idx].stock + delta);
+      const el = document.getElementById("edStockVal-" + idx);
+      if (el) el.textContent = demoProducts[idx].stock;
     }
 
-    window.sbAddToBasket = function(idx) {
-      if (sbProducts[idx].stock <= 0) return;
-      sbBasketCount++;
-      document.getElementById("sbBasketCount").textContent = sbBasketCount;
-    };
-
-    window.sbAdjStock = function(idx, delta) {
-      sbProducts[idx].stock = Math.max(0, sbProducts[idx].stock + delta);
-      renderSandbox();
-    };
-
-    document.getElementById("sbEdAnnounceInput").addEventListener("input", (e) => {
-      document.getElementById("sbAnnounceText").textContent = e.target.value || "Welcome to our shop!";
-    });
-
-    document.querySelectorAll("#sandboxTabs .sandbox-tab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll("#sandboxTabs .sandbox-tab").forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        const target = tab.dataset.tab;
-        document.getElementById("sbViewShop").style.display = target === "shop" ? "block" : "none";
-        document.getElementById("sbViewEditor").style.display = target === "editor" ? "block" : "none";
-        document.getElementById("sbViewScratch").style.display = target === "scratch" ? "block" : "none";
-        if (target === "scratch") initScratchCard();
-      });
-    });
-
-    /* --- Playable Scratch-Off Canvas --- */
-    const scratchPrizes = ["15% OFF: BOUTIQUE15", "FREE SHIPPING!", "$5 BONUS CREDIT!", "20% OFF: VIP20"];
-    let scratchPrizeIdx = 0;
-
-    function initScratchCard() {
-      const canvas = document.getElementById("sbScratchCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const t = THEMES[activeThemeKey] || THEMES.forest;
-      ctx.globalCompositeOperation = "source-over";
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, t.primary);
-      grad.addColorStop(1, t.accent);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "600 13px Poppins, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Scratch Here to Reveal!", canvas.width / 2, canvas.height / 2 + 5);
+    function updateDemoAnnounce(val) {
+      const bar = document.getElementById("liveAnnounceBanner");
+      if (bar) bar.textContent = val.trim() || "Welcome to our shop!";
     }
 
-    (function setupScratchEvents() {
-      const canvas = document.getElementById("sbScratchCanvas");
-      const ctx = canvas.getContext("2d");
-      let scratching = false;
+    function togglePreviewMode() {
+      isEditingPreview = !isEditingPreview;
+      const shopView = document.getElementById("liveShopView");
+      const edView = document.getElementById("miniEditorView");
+      const btn = document.getElementById("toggleEditorBtn");
 
-      function scratchAt(e) {
-        if (!scratching) return;
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const x = (clientX - rect.left) * (canvas.width / rect.width);
-        const y = (clientY - rect.top) * (canvas.height / rect.height);
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath();
-        ctx.arc(x, y, 18, 0, Math.PI * 2);
-        ctx.fill();
+      if (isEditingPreview) {
+        renderDemoEditor();
+        shopView.style.display = "none";
+        edView.style.display = "block";
+        btn.textContent = "Save & View Live Shop";
+      } else {
+        renderDemoShop();
+        edView.style.display = "none";
+        shopView.style.display = "block";
+        btn.textContent = "Edit Shop";
       }
+    }
 
-      canvas.addEventListener("pointerdown", (e) => { scratching = true; scratchAt(e); });
-      canvas.addEventListener("pointermove", scratchAt);
-      window.addEventListener("pointerup", () => { scratching = false; });
+    function demoAddClick(btn) {
+      const orig = btn.textContent;
+      btn.textContent = "Added!";
+      setTimeout(() => { btn.textContent = orig; }, 900);
+    }
 
-      document.getElementById("sbResetScratchBtn").addEventListener("click", () => {
-        scratchPrizeIdx = (scratchPrizeIdx + 1) % scratchPrizes.length;
-        document.getElementById("sbScratchPrize").textContent = scratchPrizes[scratchPrizeIdx];
-        initScratchCard();
-      });
-    })();
+    renderDemoShop();
 
-    renderSandbox();
-    initScratchCard();
+    /* --- Modals --- */
+    function openCashCatch() {
+      document.getElementById("cashCatchFrame").src = "/cashcatch.html";
+      document.getElementById("cashCatchModal").style.display = "flex";
+    }
+    function closeCashCatch() {
+      document.getElementById("cashCatchModal").style.display = "none";
+      document.getElementById("cashCatchFrame").src = "";
+    }
 
-    /* --- Feedback Modal Controls --- */
-    const fbModal = document.getElementById("feedbackModal");
-    document.getElementById("openFeedbackBtn").addEventListener("click", () => { fbModal.style.display = "flex"; });
-    document.getElementById("closeFeedbackBtn").addEventListener("click", () => { fbModal.style.display = "none"; });
-    fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.style.display = "none"; });
+    function openFeedbackModal() {
+      document.getElementById("feedbackModal").style.display = "flex";
+    }
+    function closeFeedbackModal() {
+      document.getElementById("feedbackModal").style.display = "none";
+    }
 
-    /* --- Signup Form & Slug Logic --- */
+    /* --- Signup Form Logic --- */
     const nameInput = document.getElementById("storeName");
     const slugInput = document.getElementById("storeSlug");
     const urlPreview = document.getElementById("urlPreview");
     const previewShopName = document.getElementById("previewShopName");
-    const previewShopSlug = document.getElementById("previewShopSlug");
     const pwInput = document.getElementById("ownerPassword");
     const togglePwBtn = document.getElementById("togglePw");
     const countrySelect = document.getElementById("ownerCountry");
@@ -1194,7 +1115,6 @@
       const displayName = nameInput.value.trim() || "Your Small Business";
       urlPreview.textContent = `${window.location.origin}/s/${cleanSlug}`;
       previewShopName.textContent = displayName;
-      previewShopSlug.innerHTML = `/s/${cleanSlug} &bull; Basket (<span id="sbBasketCount">${sbBasketCount}</span>)`;
     }
 
     updatePreview();
