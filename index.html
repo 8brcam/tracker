@@ -1019,32 +1019,7 @@
 </head>
 <body>
     <div id="topAnnouncementBar" class="top-announcement-bar">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true">
-            <rect width="7410" height="3900" fill="#b22234"/>
-            <path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/>
-            <rect width="2964" height="2100" fill="#3c3b6e"/>
-            <g fill="#fff">
-                <g id="s18">
-                    <g id="s9">
-                        <g id="s5">
-                            <g id="s4">
-                                <path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/>
-                                <use href="#s" y="420"/>
-                                <use href="#s" y="840"/>
-                                <use href="#s" y="1260"/>
-                            </g>
-                            <use href="#s" y="1680"/>
-                        </g>
-                        <use href="#s4" x="247" y="210"/>
-                    </g>
-                    <use href="#s9" x="494"/>
-                </g>
-                <use href="#s18" x="988"/>
-                <use href="#s9" x="1976"/>
-                <use href="#s5" x="2470"/>
-            </g>
-        </svg>
-        USA shipping only • ✨ Free shipping on orders over <strong style="font-weight: 700; text-decoration: underline; text-underline-offset: 3px;">$50.00</strong> ($6.00 flat rate under $50)
+        Welcome to our official store!
     </div>
         <div id="vacationNoticeBanner" class="vacation-banner"></div>
 
@@ -1835,7 +1810,7 @@
                         </div>
                     </div>
                     <div class="product-footer">
-                        <span class="price">$${Number(item.price).toFixed(2)}</span>
+                        <span class="price">${getCurrencySymbol()}${Number(item.price).toFixed(2)}</span>
                         <button class="btn-pink" 
                             ${isOut ? 'disabled style="background:#ccc; cursor:not-allowed;"' : ''} 
                             onclick="addToBasket('${item.id}')">
@@ -1918,7 +1893,7 @@
             }
 
             document.getElementById('modalTitle').innerText = item.name;
-            document.getElementById('modalPrice').innerHTML = `$${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${isOut ? 'Sold Out' : stock + ' available'})</span>`;
+            document.getElementById('modalPrice').innerHTML = `${getCurrencySymbol()}${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${isOut ? 'Sold Out' : stock + ' available'})</span>`;
             document.getElementById('modalDesc').innerText = item.fullDesc;
 
             const ytWrap = document.getElementById('modalYoutubeWrap');
@@ -2025,7 +2000,7 @@
                     <div class="basket-item" style="gap: 10px;">
                         <div style="flex: 1;">
                             <div style="font-weight: 500; font-size: 0.95rem;">${item.name}</div>
-                            <div style="color: var(--primary-pink); font-size: 0.88rem;">$${item.price.toFixed(2)} each</div>
+                            <div style="color: var(--primary-pink); font-size: 0.88rem;">${getCurrencySymbol()}${item.price.toFixed(2)} each</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 6px; background: var(--bg-color); padding: 4px 8px; border-radius: 20px; border: 1px solid var(--soft-pink);">
                             <button onclick="changeQty(${idx}, -1)" style="background: none; border: none; color: var(--primary-pink); font-weight: bold; font-size: 1.1rem; cursor: pointer; padding: 0 4px;">&minus;</button>
@@ -2036,7 +2011,7 @@
                     </div>
                 `;
             }).join('');
-            document.getElementById('basketTotal').innerText = '$' + total.toFixed(2);
+            document.getElementById('basketTotal').innerText = getCurrencySymbol() + total.toFixed(2);
             updateShippingBanner(total);
         }
         function updateShippingBanner(cartSubtotal) {
@@ -3211,10 +3186,19 @@
     let shopSettings = {
         freeShippingThreshold: 50,
         flatShippingRate: 6,
+        shippingCountry: "US",
         announcements: [],
         vacationMode: false,
-        vacationMessage: "We're taking a short boutique break! Checkout is temporarily paused—check back soon 💕"
+        vacationMessage: "We're taking a short boutique break! Checkout is temporarily paused—check back soon "
     };
+
+    function getCurrencySymbol() {
+        const c = (shopSettings.shippingCountry || "US").toUpperCase();
+        if (c === "GB" || c === "GI") return "£";
+        if (["IE","AT","BE","HR","CY","EE","FI","FR","DE","GR","IT","LV","LT","LU","MT","NL","PT","SK","SI","ES"].includes(c)) return "€";
+        if (c === "JP") return "¥";
+        return "$";
+    }
     let editorSettings = { ...shopSettings };
     let editorRecentOrders = [];
     let editorHasUnsavedChanges = false;
@@ -3373,12 +3357,24 @@
         const freeThresh = Number(shopSettings.freeShippingThreshold ?? 50);
         const flatRate = Number(shopSettings.flatShippingRate ?? 6);
 
-        const flagSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7410 3900" width="18" height="10" style="vertical-align: -1px; margin-right: 4px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);" aria-hidden="true"><rect width="7410" height="3900" fill="#b22234"/><path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/><rect width="2964" height="2100" fill="#3c3b6e"/><g fill="#fff"><g id="s18"><g id="s9"><g id="s5"><g id="s4"><path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/><use href="#s" y="420"/><use href="#s" y="840"/><use href="#s" y="1260"/></g><use href="#s" y="1680"/></g><use href="#s4" x="247" y="210"/></g><use href="#s9" x="494"/></g><use href="#s18" x="988"/><use href="#s9" x="1976"/><use href="#s5" x="2470"/></g></svg>`;
-
+        const sym = getCurrencySymbol();
+        const shipCountry = (shopSettings.shippingCountry || "US").toUpperCase();
+        const countryLabels = {
+            US: "USA", GB: "UK", CA: "Canada", AU: "Australia", NZ: "New Zealand",
+            IE: "Ireland", AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia",
+            CY: "Cyprus", CZ: "Czech Republic", DK: "Denmark", EE: "Estonia", FI: "Finland",
+            FR: "France", DE: "Germany", GI: "Gibraltar", GR: "Greece", HK: "Hong Kong",
+            HU: "Hungary", IT: "Italy", JP: "Japan", LV: "Latvia", LI: "Liechtenstein",
+            LT: "Lithuania", LU: "Luxembourg", MY: "Malaysia", MT: "Malta", MX: "Mexico",
+            NL: "Netherlands", NO: "Norway", PL: "Poland", PT: "Portugal", RO: "Romania",
+            SG: "Singapore", SK: "Slovakia", SI: "Slovenia", ES: "Spain", SE: "Sweden",
+            CH: "Switzerland", TH: "Thailand", AE: "UAE"
+        };
+        const shipLabel = countryLabels[shipCountry] || shipCountry;
 
         const shippingHtml = freeThresh === 0
-            ? `${flagSvg} USA shipping only • ✨ <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!`
-            : `${flagSvg} USA shipping only • ✨ Free shipping on orders over <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">$${freeThresh.toFixed(2)}</strong> ($${flatRate.toFixed(2)} flat rate under $${freeThresh.toFixed(2)})`;
+            ? shipLabel + ' shipping only • <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!'
+            : shipLabel + ' shipping only • Free shipping on orders over <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">' + sym + freeThresh.toFixed(2) + '</strong> (' + sym + flatRate.toFixed(2) + ' flat rate under ' + sym + freeThresh.toFixed(2) + ')';
 
         const activeAnns = (shopSettings.announcements || []).filter(a => a && a.active !== false && a.text && a.text.trim());
 
@@ -4073,6 +4069,7 @@
         await _baseCheckout();
     };
         updateShippingBanner = function(cartSubtotal) {
+        const sym = getCurrencySymbol();
         const FREE_SHIPPING_THRESHOLD = Number(shopSettings.freeShippingThreshold ?? 50);
         const STANDARD_SHIPPING_COST = Number(shopSettings.flatShippingRate ?? 6);
         const card = document.getElementById("shipping-card");
@@ -4087,28 +4084,28 @@
             card.style.borderColor = "var(--primary-pink)";
             text.style.color = "var(--primary-pink)";
             bar.style.background = "var(--primary-pink)";
-            text.innerHTML = ` <strong>Free shipping</strong> on all orders!`;
+            text.innerHTML = ' <strong>Free shipping</strong> on all orders!';
             return;
         }
         const percent = Math.min(100, (cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100);
-        bar.style.width = `${percent}%`;
+        bar.style.width = percent + '%';
 
         if (cartSubtotal <= 0) {
             card.style.borderColor = "var(--soft-pink)";
             text.style.color = "var(--text-dark)";
             bar.style.background = "linear-gradient(90deg, var(--rose-gold), var(--primary-pink))";
-            text.innerHTML = `Free shipping on orders <strong>$${FREE_SHIPPING_THRESHOLD.toFixed(2)}+</strong> (otherwise $${STANDARD_SHIPPING_COST.toFixed(2)})`;
+            text.innerHTML = 'Free shipping on orders <strong>' + sym + FREE_SHIPPING_THRESHOLD.toFixed(2) + '+</strong> (otherwise ' + sym + STANDARD_SHIPPING_COST.toFixed(2) + ')';
         } else if (cartSubtotal < FREE_SHIPPING_THRESHOLD) {
             const amountLeft = (FREE_SHIPPING_THRESHOLD - cartSubtotal).toFixed(2);
             card.style.borderColor = "var(--rose-gold)";
             text.style.color = "var(--text-dark)";
             bar.style.background = "linear-gradient(90deg, var(--rose-gold), var(--primary-pink))";
-            text.innerHTML = `You're only <strong>$${amountLeft}</strong> away from <strong>free shipping</strong> `;
+            text.innerHTML = 'You are only <strong>' + sym + amountLeft + '</strong> away from <strong>free shipping</strong> ';
         } else {
             card.style.borderColor = "var(--primary-pink)";
             text.style.color = "var(--primary-pink)";
             bar.style.background = "var(--primary-pink)";
-            text.innerHTML = ` You’ve unlocked <strong>free shipping!</strong>`;
+            text.innerHTML = ' You have unlocked <strong>free shipping!</strong>';
         }
     };
 
