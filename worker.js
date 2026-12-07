@@ -476,20 +476,8 @@ export default {
       order.status = "delivered";
       order.file = file.startsWith("/") ? file : "/" + file;
       order.label = label;
-      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+            await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
-    }
-      const body = await request.json().catch(() => ({}));
-      const devPwd = String(body.notePassword || "");
-      const valid =
-        (env.BREN_NOTE_PASSWORD && timingSafeEqual(devPwd, env.BREN_NOTE_PASSWORD)) ||
-        (env.ADMIN_PASSWORD && timingSafeEqual(devPwd, env.ADMIN_PASSWORD));
-      if (!valid) {
-        return new Response(JSON.stringify({ error: "Invalid dev password" }), { status: 401, headers: jsonHeaders });
-      }
-      const brenNote = String(body.note || "").trim().slice(0, 2000);
-      await env.SHOP_DATA.put("global:bren_note", brenNote);
-      return new Response(JSON.stringify({ success: true, brenNote }), { headers: jsonHeaders });
     }
 
     // =========================================================================
@@ -632,9 +620,6 @@ export default {
         const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [], recentOrders: [] };
         data.shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
-                    gameCatalog: GAME_CATALOG,
-            unlockedGames: meta.unlockedGames || [],
-            customOrders: meta.customOrders || [],
 
         const trialDaysLeft = meta.trialEndsAt
           ? Math.max(0, Math.ceil((new Date(meta.trialEndsAt).getTime() - Date.now()) / 86400000))
@@ -650,8 +635,11 @@ export default {
         return new Response(
           JSON.stringify({
             ...data,
-            brenNote: brenNote || "",
+            gameCatalog: GAME_CATALOG,
+            unlockedGames: meta.unlockedGames || [],
+            customOrders: meta.customOrders || [],
             billing: {
+
               planStatus: meta.planStatus,
               planActive: isStorePlanActive(meta),
               trialEndsAt: meta.trialEndsAt,
