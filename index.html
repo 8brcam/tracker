@@ -875,6 +875,88 @@
             overflow: hidden;
         }
 
+                /* --- New Shop Launchpad & Floating Pill --- */
+        .launchpad-card {
+            background: var(--card-bg);
+            border: 2px solid var(--soft-pink);
+            border-radius: 18px;
+            padding: 6px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 20px rgba(183, 110, 121, 0.08);
+        }
+        .launchpad-inner {
+            border: 1.5px dashed var(--soft-pink);
+            border-radius: 14px;
+            padding: 16px;
+            background: var(--bg-color);
+        }
+        .launchpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 12px;
+        }
+        @media (max-width: 650px) {
+            .launchpad-grid { grid-template-columns: 1fr; }
+        }
+        .lp-step-btn {
+            background: var(--card-bg);
+            border: 1.5px solid var(--soft-pink);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-family: 'Poppins', sans-serif;
+        }
+        .lp-step-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary-pink);
+        }
+        .lp-step-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--primary-pink);
+        }
+        .lp-step-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+        .lp-step-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .floating-edit-pill {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1500;
+            background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold));
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.18s ease;
+        }
+        .floating-edit-pill:hover {
+            transform: translateY(-2px);
+        }
+
         /* --- Mobile Phone Optimizations --- */
         @media (max-width: 600px) {
             .top-nav { padding: 10px 14px; }
@@ -1296,14 +1378,43 @@
                     <button type="button" id="subscribePlanBtn" style="background:#16a34a; color:#fff; border:none; border-radius:25px; padding:7px 14px; font-size:0.8rem; font-weight:600; cursor:pointer;" onclick="startPlanSubscription()">Upgrade ($30/mo)</button>
                 </div>
             </div>
-            <div class="ed-snapshot-grid">
+                        <div id="newShopLaunchpad" class="launchpad-card" style="display:none;">
+                <div class="launchpad-inner">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <h3 style="font-family:'Playfair Display', serif; color:var(--primary-pink); font-size:1.3rem; margin:0;">Welcome to Your New Shop!</h3>
+                            <p style="font-size:0.82rem; color:var(--text-muted); margin:2px 0 0;">Complete these quick steps to get ready for your first customer:</p>
+                        </div>
+                        <button type="button" onclick="dismissLaunchpad()" style="background:none; border:none; font-size:0.78rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Show Store Stats</button>
+                    </div>
+                    <div class="launchpad-grid">
+                        <button type="button" class="lp-step-btn" onclick="jumpToShopLook()">
+                            <span class="lp-step-badge">Step 1 &bull; Look &amp; Feel</span>
+                            <span class="lp-step-title">Pick Theme &amp; Banner</span>
+                            <span class="lp-step-desc">Choose your colors and upload a header image.</span>
+                        </button>
+                        <button type="button" class="lp-step-btn" onclick="jumpToFirstProduct()">
+                            <span class="lp-step-badge">Step 2 &bull; Products</span>
+                            <span class="lp-step-title">Add Your First Item</span>
+                            <span class="lp-step-desc">Replace the sample item with your photos &amp; price.</span>
+                        </button>
+                        <button type="button" class="lp-step-btn" onclick="copyStorefrontLink()">
+                            <span class="lp-step-badge">Step 3 &bull; Share</span>
+                            <span class="lp-step-title" id="lpCopyTitle">Copy Your Shop Link</span>
+                            <span class="lp-step-desc" id="lpStoreUrlText">/s/your-shop</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ed-snapshot-grid" id="adminSnapshotGrid">
                 <div class="ed-stat-card">
                     <div class="ed-stat-num" id="statTotalProducts">0</div>
                     <div class="ed-stat-label">Total Products</div>
                 </div>
                 <div class="ed-stat-card" style="cursor:pointer;" onclick="toggleLowStockFilter(true)" title="Click to filter low stock items">
                     <div class="ed-stat-num" id="statLowStock" style="color:#d97706;">0</div>
-                    <div class="ed-stat-label">Low Stock (≤2)</div>
+                    <div class="ed-stat-label">Low Stock (&le;2)</div>
                 </div>
                 <div class="ed-stat-card" style="cursor:pointer;" onclick="toggleLowStockFilter(true)" title="Click to filter sold out items">
                     <div class="ed-stat-num" id="statSoldOut" style="color:#c04055;">0</div>
@@ -1315,7 +1426,7 @@
                 </div>
             </div>
 
-            <details class="ed-drawer" open>
+            <details class="ed-drawer">
                 <summary class="ed-drawer-summary">
                     <span> Recent Orders (<span id="recentOrdersCount">0</span>)</span>
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to toggle </span>
@@ -1388,7 +1499,7 @@
                 </div>
             </details>
 
-            <details class="ed-drawer">
+                <details class="ed-drawer" id="shopSettingsDrawer">
                 <summary class="ed-drawer-summary">
                     <span> Shop Settings, Shipping &amp; Announcements</span>
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
@@ -1598,6 +1709,9 @@
 
      <p>&copy; 2026 <span id="footerStoreName">Boutique Store</span>. All rights reserved.</p>
     </footer>
+    <button type="button" id="floatingEditPill" class="floating-edit-pill" onclick="openSecretEditor()">
+        <span>&#9998;</span> Edit Storefront
+    </button>
     <script>
         /* === STORE DATA START === */
         const storeProducts = [
@@ -2626,11 +2740,13 @@
 
                     let pendingLogoutAfterDiscard = false;
 
-        async function performAdminLogout() {
+            async function performAdminLogout() {
             pendingLogoutAfterDiscard = false;
             clearCashqueenHash();
             await fetch(apiUrl("/api/admin/logout"), { method: "POST" }).catch(() => {});
             document.getElementById('secretEditorOverlay').style.display = 'none';
+            const pill = document.getElementById('floatingEditPill');
+            if (pill) pill.style.display = 'none';
         }
 
         async function logoutAdmin() {
@@ -2825,41 +2941,63 @@
 
                  });
 
-    const defaultBrenNote = "Hey gorgeous! I love you  Upgraded the shop for you today  Just a quick update on the site (though it definitely wasn't quick for me to set up lol )—after wrestling with the backend code for a bit, I finally got spam protection working on the customer review form so bots can't flood your pending approvals!  If you click 'Leave a Review' on the site, you can see the little Cloudflare security box with the green 'Success' checkmark right above the submit button—that keeps your reviews safe. Also upgraded to a brand-new storage system that holds up to 2,500 images (you'll never even hit half of that!) with zero lag on the site or in this editor—try scrolling up and down, the lag is completely gone :)";
-
-    function ensureEditorMounted() {
+        function ensureEditorMounted() {
         if (document.getElementById("secretEditorOverlay")) return;
         const tpl = document.getElementById("editorTemplate");
-        if (!tpl) return;
+        if (tpl) document.body.appendChild(tpl.content.cloneNode(true));
+    }
 
-        document.body.appendChild(tpl.content.cloneNode(true));
+    function updateLaunchpadState(billing) {
+        const lp = document.getElementById("newShopLaunchpad");
+        const grid = document.getElementById("adminSnapshotGrid");
+        const ordersDrawer = document.getElementById("recentOrdersList")?.closest("details");
+        const urlText = document.getElementById("lpStoreUrlText");
 
-        const editorTitle = document.querySelector("#secretEditorOverlay h2");
-        if (editorTitle && !document.getElementById("adminWelcomeBanner")) {
-            editorTitle.insertAdjacentHTML("afterend", `
-                <div id="adminWelcomeBanner" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: linear-gradient(135deg, #181a1f, #232730); border: 1.5px solid #334155; border-left: 4px solid #f59e0b; border-radius: 14px; padding: 14px 16px; margin: 12px 0 18px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);">
-                    <div style="font-size: 1.05rem; color: #f1f5f9; line-height: 1.55;">
-                        <strong style="color: #f59e0b;">Secret Note from Bren</strong> <em style="font-size: 0.9rem; color: #94a3b8;">(I'll change this every now and then!)</em>: <span id="brenNoteText" style="color: #e2e8f0;"></span>
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                        <button type="button" id="editBrenNoteBtn" title="Edit Secret Note" style="background: #262932; border: 1px solid #475569; color: #f59e0b; width: 28px; height: 28px; min-width: 28px; border-radius: 50%; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">&#9998;</button>
-                        <button type="button" onclick="document.getElementById('adminWelcomeBanner').style.display='none'" style="background: #262932; border: 1px solid #475569; color: #cbd5e1; width: 28px; height: 28px; min-width: 28px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
-                    </div>
-                </div>
-            `);
+        if (urlText) urlText.textContent = `${window.location.host}/s/${STORE_SLUG}`;
 
-            const noteSpan = document.getElementById("brenNoteText");
-            noteSpan.textContent = defaultBrenNote;
+        const dismissed = localStorage.getItem("lp_dismissed_" + STORE_SLUG) === "1";
+        const isBrandNew = !dismissed && editorRecentOrders.length === 0 && editorItems.length <= 1 && !(billing && billing.stripeChargesEnabled);
 
-            document.getElementById("editBrenNoteBtn").addEventListener("click", () => {
-                document.getElementById("brenNotePwdInput").value = "";
-                document.getElementById("brenNoteTextInput").value = noteSpan.textContent;
-                const statusEl = document.getElementById("brenNoteStatus");
-                statusEl.style.display = "none";
-                document.getElementById("brenNoteEditorModal").style.display = "flex";
-                setTimeout(() => document.getElementById("brenNotePwdInput").focus(), 80);
-            });
+        if (lp && grid) {
+            lp.style.display = isBrandNew ? "block" : "none";
+            grid.style.display = isBrandNew ? "none" : "grid";
         }
+        if (ordersDrawer) {
+            ordersDrawer.open = editorRecentOrders.some(o => !o.packed);
+        }
+    }
+
+    function dismissLaunchpad() {
+        localStorage.setItem("lp_dismissed_" + STORE_SLUG, "1");
+        updateLaunchpadState(null);
+    }
+
+    function jumpToShopLook() {
+        const drawer = document.getElementById("shopSettingsDrawer");
+        if (drawer) {
+            drawer.open = true;
+            drawer.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    function jumpToFirstProduct() {
+        if (editorItems.length > 0) {
+            expandedProductIds.add(editorItems[0].id);
+            renderEditor();
+            const firstCard = document.getElementById("editorList")?.firstElementChild;
+            if (firstCard) firstCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }
+
+    function copyStorefrontLink() {
+        const fullUrl = `${window.location.origin}/s/${STORE_SLUG}`;
+        const titleEl = document.getElementById("lpCopyTitle");
+        navigator.clipboard.writeText(fullUrl).then(() => {
+            if (titleEl) {
+                titleEl.textContent = "Link Copied!";
+                setTimeout(() => { titleEl.textContent = "Copy Your Shop Link"; }, 2000);
+            }
+        });
     }
 
         function showBoutiqueNotice(title, message) {
@@ -4072,25 +4210,19 @@
         }
     }
 
-     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
-        await _baseFetchAndOpenEditor(pwd, isFreshLogin);
+        window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
+        const ok = await _baseFetchAndOpenEditor(pwd, isFreshLogin);
+        if (!ok) return false;
         expandedReviewIndices.clear();
         filterLowStockOnly = false;
         clearEditorDirty();
+        updateLaunchpadState(null);
         renderRecentOrdersEditor();
         renderShopSettingsEditor();
         renderReviewsEditor();
-
-       const noteSpan = document.getElementById("brenNoteText");
-        if (noteSpan && !document.getElementById("toggleBrenNoteBtn")) {
-            noteSpan.classList.add("bren-note-clamped");
-            noteSpan.insertAdjacentHTML("afterend", `<button type="button" id="toggleBrenNoteBtn" style="display:block; background:none; border:none; color:#f59e0b; font-size:0.82rem; font-weight:600; text-decoration:underline; cursor:pointer; margin-top:4px; padding:0;">Read full note</button>`);
-            document.getElementById("toggleBrenNoteBtn").addEventListener("click", function() {
-                const clamped = noteSpan.classList.toggle("bren-note-clamped");
-                this.textContent = clamped ? "Read full note 💌" : "Show less ▲";
-                if (!clamped) localStorage.setItem("nccq_last_seen_bren_note", noteSpan.textContent);
-            });
-        }
+        const pill = document.getElementById("floatingEditPill");
+        if (pill) pill.style.display = "inline-flex";
+        return true;
     };
 
     confirmAndPublish = async function(e) {
