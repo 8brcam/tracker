@@ -2764,8 +2764,17 @@
             }
         }
 
-        function checkUrlHash() {
+                function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
+            if (hashId === 'preview') {
+                ensureEditorMounted();
+                updateLaunchpadState(null);
+                renderRecentOrdersEditor();
+                renderShopSettingsEditor();
+                renderReviewsEditor();
+                document.getElementById('secretEditorOverlay').style.display = 'block';
+                return;
+            }
             if (hashId === 'admin' || hashId === 'cashqueen') {
                 clearCashqueenHash();
                 openSecretEditor();
