@@ -1102,13 +1102,26 @@ export default {
           const flatRateCents = Math.round(Number(settings.flatShippingRate ?? 6) * 100);
           const shippingCents = freeThresholdCents === 0 || subtotalCents >= freeThresholdCents ? 0 : flatRateCents;
 
+          const CURRENCY_BY_COUNTRY = {
+            GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
+            IE: "eur", AT: "eur", BE: "eur", BG: "bgn", HR: "eur",
+            CY: "eur", CZ: "czk", DK: "dkk", EE: "eur", FI: "eur",
+            FR: "eur", DE: "eur", GI: "gip", GR: "eur", HK: "hkd",
+            HU: "huf", IT: "eur", JP: "jpy", LV: "eur", LI: "chf",
+            LT: "eur", LU: "eur", MY: "myr", MT: "eur", MX: "mxn",
+            NL: "eur", NO: "nok", PL: "pln", PT: "eur", RO: "ron",
+            SG: "sgd", SK: "eur", SI: "eur", ES: "eur", SE: "sek",
+            CH: "chf", TH: "thb", AE: "aed"
+          };
+          const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
+
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
           params.append("shipping_address_collection[allowed_countries][0]", settings.shippingCountry || "US");
 
           validatedItems.forEach((item, index) => {
-            params.append(`line_items[${index}][price_data][currency]`, "usd");
+            params.append("line_items[" + index + "][price_data][currency]", storeCurrency);
             params.append(`line_items[${index}][price_data][product_data][name]`, item.name);
             if (item.image) {
               params.append(`line_items[${index}][price_data][product_data][images][0]`, item.image);
@@ -1118,7 +1131,7 @@ export default {
           });
 
           const shipIndex = validatedItems.length;
-          params.append(`line_items[${shipIndex}][price_data][currency]`, "usd");
+          params.append("line_items[" + shipIndex + "][price_data][currency]", storeCurrency);
           params.append(
             `line_items[${shipIndex}][price_data][product_data][name]`,
             shippingCents === 0 ? "Free Standard Shipping" : "Standard Shipping & Handling"
