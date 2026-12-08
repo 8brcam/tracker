@@ -1135,10 +1135,27 @@
                         <div id="gameTabs" style="display: flex; gap: 7px; justify-content: center; flex-wrap: wrap;"></div>
                     </div>
 
-                    <!-- Fixed-Size Framed Game Screen -->
+                     <!-- Fixed-Size Framed Game Screen -->
                     <div style="padding: 12px;">
                         <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: 445px; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 18px; padding: 6px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08); box-sizing: border-box; overflow: hidden;">
                             <iframe id="activeGameFrame" src="" width="280" height="220" scrolling="no" style="border: none; border-radius: 10px; display: block; max-width: 100%; overflow: hidden;"></iframe>
+                        </div>
+
+                        <!-- Play-to-Reveal Progress Bar (Shown on Custom Games) -->
+                        <div id="customGameProgressWrap" style="display: none; margin-top: 10px; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 14px; padding: 10px 12px; text-align: center;">
+                            <div id="cgProgressLabel" style="font-size: 0.78rem; font-weight: 600; color: var(--text-dark); margin-bottom: 6px;">Tap the game above to start unlocking your mystery discount!</div>
+                            <div style="width: 100%; height: 8px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
+                                <div id="cgProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--rose-gold), var(--primary-pink)); border-radius: 99px; transition: width 0.25s linear;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Unlocked Discount Card -->
+                        <div id="customGamePromoBanner" style="display: none; margin-top: 10px; background: var(--bg-color); border: 1.5px dashed var(--primary-pink); border-radius: 14px; padding: 10px 12px; text-align: center;">
+                            <div id="cgPromoMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;"></div>
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
+                                <span id="cgPromoCode" style="font-weight: 800; font-size: 0.95rem; color: var(--primary-pink); background: var(--card-bg); padding: 3px 10px; border-radius: 8px; border: 1px solid var(--soft-pink);"></span>
+                                <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Applied to Basket!</span>
+                            </div>
                         </div>
                     </div>
 
@@ -1194,16 +1211,70 @@
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
 
-                if (tabsContainer) {
+                                if (tabsContainer) {
                     tabsContainer.innerHTML = activeGames.map((g, idx) => `
                         <button type="button" class="game-tab ${idx === 0 ? 'active' : ''}"
-                            onclick="loadGame('${g.file.replace(/'/g, "\\'")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this)">
+                            onclick="loadGame('${g.file.replace(/'/g, "")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this, ${Boolean(g.isCustom)})">
                             ${escapeHtml(g.label)}
                             ${g.badge ? `<span style="font-size:1.15rem; margin-left:4px; vertical-align:middle; line-height:1;">${escapeHtml(g.badge)}</span>` : ''}
                         </button>
                     `).join('');
                 }
             }
+
+            let cgTimerInterval = null;
+            let cgElapsedSec = 0;
+            let cgGameActive = false;
+
+            function stopCustomGameTimer() {
+                if (cgTimerInterval) {
+                    clearInterval(cgTimerInterval);
+                    cgTimerInterval = null;
+                }
+            }
+
+            function revealCustomGameReward() {
+                stopCustomGameTimer();
+                const progWrap = document.getElementById('customGameProgressWrap');
+                const banner = document.getElementById('customGamePromoBanner');
+                if (progWrap) progWrap.style.display = 'none';
+                if (!liveCustomGameReward || !liveCustomGameReward.code || !banner) return;
+
+                const code = String(liveCustomGameReward.code).trim().toUpperCase();
+                document.getElementById('cgPromoMsg').textContent = liveCustomGameReward.winMessage || 'Congrats! Use this code at checkout:';
+                document.getElementById('cgPromoCode').textContent = `${code} (${liveCustomGameReward.discountText || '15% OFF'})`;
+                banner.style.display = 'block';
+
+                appliedPromoCode = code;
+                localStorage.setItem('promo_' + STORE_SLUG, code);
+                const input = document.getElementById('basketPromoInput');
+                if (input) input.value = code;
+                updateBasketUI();
+            }
+
+            function startCustomGameCountdown() {
+                if (cgTimerInterval || !cgGameActive || !liveCustomGameReward) return;
+                const totalSec = Math.max(5, Number(liveCustomGameReward.unlockSeconds) || 15);
+                const labelEl = document.getElementById('cgProgressLabel');
+                const barEl = document.getElementById('cgProgressBar');
+
+                cgTimerInterval = setInterval(() => {
+                    cgElapsedSec += 0.25;
+                    const pct = Math.min(100, (cgElapsedSec / totalSec) * 100);
+                    const left = Math.max(0, Math.ceil(totalSec - cgElapsedSec));
+                    if (barEl) barEl.style.width = pct + '%';
+                    if (labelEl) labelEl.textContent = `Keep playing! Unlocking discount in ${left}s...`;
+                    if (cgElapsedSec >= totalSec) {
+                        revealCustomGameReward();
+                    }
+                }, 250);
+            }
+
+            window.addEventListener('blur', function() {
+                if (cgGameActive && document.activeElement === document.getElementById('activeGameFrame')) {
+                    startCustomGameCountdown();
+                }
+            });
 
             function openGamesModal() {
                 renderStorefrontGames();
@@ -1212,19 +1283,46 @@
                 document.getElementById('gamesModal').style.display = 'flex';
                 const firstGame = activeGames[0];
                 const firstTab = document.querySelector('#gameTabs .game-tab');
-                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab);
+                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab, Boolean(firstGame.isCustom));
             }
 
             function closeGamesModal() {
+                stopCustomGameTimer();
+                cgGameActive = false;
                 document.getElementById('gamesModal').style.display = 'none';
                 document.getElementById('activeGameFrame').src = '';
             }
 
-            function loadGame(file, w, h, btn) {
+            function loadGame(file, w, h, btn, isCustom = false) {
+                stopCustomGameTimer();
+                cgElapsedSec = 0;
+                cgGameActive = Boolean(isCustom && liveCustomGameReward && liveCustomGameReward.code);
+
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
                 frame.width = w;
                 frame.height = h;
+
+                const progWrap = document.getElementById('customGameProgressWrap');
+                const banner = document.getElementById('customGamePromoBanner');
+                const barEl = document.getElementById('cgProgressBar');
+                const labelEl = document.getElementById('cgProgressLabel');
+
+                if (banner) banner.style.display = 'none';
+                if (progWrap) {
+                    if (cgGameActive) {
+                        const expected = String(liveCustomGameReward.code).trim().toUpperCase();
+                        if (appliedPromoCode && appliedPromoCode === expected) {
+                            revealCustomGameReward();
+                        } else {
+                            if (barEl) barEl.style.width = '0%';
+                            if (labelEl) labelEl.textContent = `Tap the game above to unlock your ${liveCustomGameReward.discountText || 'mystery'} discount!`;
+                            progWrap.style.display = 'block';
+                        }
+                    } else {
+                        progWrap.style.display = 'none';
+                    }
+                }
 
                 document.querySelectorAll('.game-tab').forEach(tab => {
                     tab.classList.remove('active');
@@ -1348,6 +1446,19 @@
                 <div style="width: 100%; height: 6px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
                     <div id="shipping-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--rose-gold), var(--primary-pink)); border-radius: 99px; transition: width 0.4s ease;"></div>
                 </div>
+            </div>
+
+                        <div id="basketPromoWrap" style="display:none; margin-bottom:12px;">
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="basketPromoInput" class="ed-input" placeholder="Won a game code? Enter here..." style="margin:0; padding:8px 10px; font-size:0.84rem; text-transform:uppercase;">
+                    <button type="button" class="btn-pink" style="padding:8px 14px; font-size:0.82rem; white-space:nowrap;" onclick="applyBasketPromo()">Apply</button>
+                </div>
+                <div id="basketPromoStatus" style="font-size:0.78rem; margin-top:4px; font-weight:600;"></div>
+            </div>
+
+            <div id="basketDiscountRow" style="display:none; justify-content:space-between; font-size:0.95rem; font-weight:600; color:#16a34a; margin-bottom:6px;">
+                <span id="basketDiscountLabel">Game Discount:</span>
+                <span id="basketDiscountAmount">-$0.00</span>
             </div>
 
             <div class="basket-total" style="margin-bottom: 14px;">
@@ -2036,8 +2147,64 @@
                     </div>
                 `;
             }).join('');
-            document.getElementById('basketTotal').innerText = getCurrencySymbol() + total.toFixed(2);
-            updateShippingBanner(total);
+                        const promoWrap = document.getElementById('basketPromoWrap');
+            const discRow = document.getElementById('basketDiscountRow');
+            const statusEl = document.getElementById('basketPromoStatus');
+            const sym = getCurrencySymbol();
+
+            if (promoWrap) {
+                promoWrap.style.display = liveCustomGameReward ? 'block' : 'none';
+            }
+
+            let finalTotal = total;
+            const expectedCode = String(liveCustomGameReward?.code || '').trim().toUpperCase();
+            const pctMatch = String(liveCustomGameReward?.discountText || '').match(/(\d+(?:\.\d+)?)/);
+            const pct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
+
+            if (liveCustomGameReward && appliedPromoCode && appliedPromoCode === expectedCode && pct > 0) {
+                const savings = total * (pct / 100);
+                finalTotal = Math.max(0, total - savings);
+                if (discRow) {
+                    discRow.style.display = 'flex';
+                    document.getElementById('basketDiscountLabel').innerText = `Code ${expectedCode} (${pct}% Off):`;
+                    document.getElementById('basketDiscountAmount').innerText = `-${sym}${savings.toFixed(2)}`;
+                }
+                if (statusEl) {
+                    statusEl.style.color = '#16a34a';
+                    statusEl.innerText = `Applied ${expectedCode} (${pct}% off)!`;
+                }
+                const input = document.getElementById('basketPromoInput');
+                if (input && !input.value) input.value = expectedCode;
+            } else {
+                if (discRow) discRow.style.display = 'none';
+            }
+
+            document.getElementById('basketTotal').innerText = sym + finalTotal.toFixed(2);
+            updateShippingBanner(finalTotal);
+        }
+
+        let liveCustomGameReward = null;
+        let appliedPromoCode = localStorage.getItem('promo_' + STORE_SLUG) || '';
+
+        function applyBasketPromo() {
+            const input = document.getElementById('basketPromoInput');
+            const statusEl = document.getElementById('basketPromoStatus');
+            const entered = String(input?.value || '').trim().toUpperCase();
+            const expected = String(liveCustomGameReward?.code || '').trim().toUpperCase();
+
+            if (!entered || !expected || entered !== expected) {
+                appliedPromoCode = '';
+                localStorage.removeItem('promo_' + STORE_SLUG);
+                if (statusEl) {
+                    statusEl.style.color = '#c04055';
+                    statusEl.innerText = 'Invalid code. Play our Custom Game to win a valid code!';
+                }
+                updateBasketUI();
+                return;
+            }
+            appliedPromoCode = entered;
+            localStorage.setItem('promo_' + STORE_SLUG, entered);
+            updateBasketUI();
         }
         function updateShippingBanner(cartSubtotal) {
             const FREE_SHIPPING_THRESHOLD = 50.00;
@@ -2088,10 +2255,10 @@
             btn.disabled = true;
 
             try {
-                const response = await fetch(apiUrl("/api/checkout"), {
+                 const response = await fetch(apiUrl("/api/checkout"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ items: basket })
+                    body: JSON.stringify({ items: basket, promoCode: appliedPromoCode })
                 });
 
                 const data = await response.json();
@@ -2109,9 +2276,11 @@
             }
         }
 
-            if (window.location.search.includes("success=true")) {
+             if (window.location.search.includes("success=true")) {
             basket = [];
+            appliedPromoCode = '';
             localStorage.removeItem('basket_' + STORE_SLUG);
+            localStorage.removeItem('promo_' + STORE_SLUG);
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
@@ -2156,6 +2325,7 @@
                     if (data.gameCatalog) liveGameCatalog = data.gameCatalog;
                     if (Array.isArray(data.unlockedGames)) liveUnlockedGames = data.unlockedGames;
                     if (Array.isArray(data.deliveredCustoms)) liveDeliveredCustoms = data.deliveredCustoms;
+                    liveCustomGameReward = data.customGameReward || null;
                     if (data.shopSettings) {
                         shopSettings = { ...shopSettings, ...data.shopSettings };
                     }
@@ -3849,9 +4019,19 @@
                             oninput="editorSettings.customGameReward.discountText = this.value; markEditorDirty();">
                     </div>
                 </div>
-                <label class="ed-label" style="margin-top:0;">Win Message</label>
-                <input class="ed-input" type="text" value="${escapeHtml(r.winMessage)}"
-                    oninput="editorSettings.customGameReward.winMessage = this.value; markEditorDirty();">
+                                <div class="ed-row-2" style="margin-top:6px;">
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Win Message</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(r.winMessage)}"
+                            oninput="editorSettings.customGameReward.winMessage = this.value; markEditorDirty();">
+                    </div>
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Play Time to Unlock</label>
+                        <select class="ed-input" onchange="editorSettings.customGameReward.unlockSeconds = Number(this.value) || 15; markEditorDirty();">
+                            ${[10, 15, 20, 30].map(sec => `<option value="${sec}" ${(Number(r.unlockSeconds) || 15) === sec ? 'selected' : ''}>${sec} seconds</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
             </div>` : ''}
         </div>
 
