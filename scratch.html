@@ -3,86 +3,87 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Lucky Scratch — Boutique Storefront Edition</title>
+<title>Lucky Scratch - Boutique Mini-Game</title>
 <style>
   :root {
-    --bg-page: #f4f7fb;
     --bg-card: #ffffff;
+    --blush-soft: #fbf3f4;
+    --blush-mid: #f3dfe3;
+    --blush-border: #e5cfd4;
     --navy: #282c3f;
-    --navy-light: #3b405a;
-    --blush-bg: #fbf3f4;
-    --blush-border: #ead7dc;
-    --blush-accent: #c98a98;
-    --text-main: #282c3f;
-    --text-muted: #6e7489;
-    --green: #16a34a;
-    --red: #dc2626;
-    --blue: #2563eb;
-    --amber: #b45309;
+    --navy-hover: #1d2030;
+    --text-muted: #6e7387;
+    --success: #16a34a;
+    --danger: #dc2626;
   }
 
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    -webkit-tap-highlight-color: transparent;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background: var(--bg-page);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: var(--text-main);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    padding: 8px;
-  }
-
-  .game-shell {
-    position: relative;
-    width: 315px;
-    height: 435px;
-    background: var(--bg-card);
-    border-radius: 18px;
-    border: 1.5px solid #e4e8f0;
-    box-shadow: 0 10px 28px rgba(40, 44, 63, 0.08);
-    padding: 12px 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    background: transparent;
+    color: var(--navy);
     overflow: hidden;
   }
 
-  /* Header */
-  .top-header {
+  .game-wrap {
+    position: relative;
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: var(--bg-card);
+    border: 2px solid var(--blush-border);
+    box-shadow: 0 10px 24px rgba(40, 44, 63, 0.12);
+    padding: 10px 12px;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
+    flex-shrink: 0;
+    transition: box-shadow 0.15s ease;
   }
 
-  .brand-title {
+  .game-wrap.hurt {
+    box-shadow: 0 0 0 3.5px #dc2626, 0 10px 24px rgba(220, 38, 38, 0.35);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--navy);
     letter-spacing: -0.2px;
   }
 
   .music-btn {
-    background: var(--blush-bg);
+    background: var(--blush-soft);
     color: var(--navy);
-    border: 1.5px solid var(--blush-border);
+    border: 1px solid var(--blush-border);
     border-radius: 999px;
     padding: 4px 10px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    transition: all 0.15s ease;
+    transition: transform 0.1s ease, background 0.15s ease;
   }
 
   .music-btn.active {
@@ -91,122 +92,109 @@
     border-color: var(--navy);
   }
 
-  /* High-Contrast Target Banner */
-  .target-card {
-    background: var(--navy);
-    color: #ffffff;
-    border-radius: 12px;
-    padding: 8px 11px;
-    box-shadow: 0 4px 10px rgba(40, 44, 63, 0.14);
+  .music-btn:active {
+    transform: scale(0.95);
   }
 
-  .target-top {
+  .target-box {
+    background: var(--navy);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .target-row {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 5px;
+    align-items: center;
   }
 
   .target-label {
-    font-size: 11px;
+    color: #f3dfe3;
     font-weight: 700;
+    font-size: 10.5px;
     text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: #f3cdd5;
+    letter-spacing: 0.4px;
   }
 
-  .target-score {
-    font-size: 15px;
+  .target-val {
+    font-size: 13px;
     font-weight: 800;
     color: #ffffff;
   }
 
-  .progress-track {
+  .bar-track {
     width: 100%;
-    height: 7px;
+    height: 6px;
     background: rgba(255, 255, 255, 0.18);
     border-radius: 999px;
     overflow: hidden;
   }
 
-  .progress-fill {
+  .bar-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #f3cdd5 0%, #ffffff 100%);
+    background: linear-gradient(90deg, #f3b8c4, #ffd166);
     border-radius: 999px;
     transition: width 0.25s ease;
   }
 
-  /* Compact Single-Line Stat Pill Bar */
-  .stat-pill {
+  .stats-pill {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: var(--bg-page);
-    border: 1px solid #e4e8f0;
+    justify-content: space-between;
+    background: var(--blush-soft);
+    border: 1px solid var(--blush-border);
     border-radius: 999px;
-    padding: 5px 12px;
+    padding: 4px 11px;
     font-size: 11.5px;
     font-weight: 700;
     color: var(--navy);
   }
 
-  .stat-dot {
-    color: #b8c0d4;
-  }
-
-  /* Scratch Card Surface */
-  .card-box {
-    background: var(--blush-bg);
-    border: 1.5px solid var(--blush-border);
-    border-radius: 14px;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .rule-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 2px;
-  }
-
   .rule-badge {
+    text-align: center;
     font-size: 11px;
     font-weight: 700;
     color: var(--navy);
+    background: var(--blush-mid);
+    border-radius: 9px;
+    padding: 4px 8px;
   }
 
   .shield-pill {
     display: none;
     background: #dbeafe;
-    color: var(--blue);
+    color: #1d4ed8;
+    border-radius: 999px;
+    padding: 1px 6px;
     font-size: 10px;
     font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 999px;
+    margin-left: 4px;
   }
 
-  .tile-grid {
+  .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 7px;
+    padding: 2px 0;
   }
 
   .tile {
     position: relative;
-    height: 68px;
-    background: #ffffff;
+    height: 66px;
+    background: var(--blush-soft);
     border: 1.5px solid var(--blush-border);
-    border-radius: 10px;
+    border-radius: 12px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     overflow: hidden;
-    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
   }
 
   .tile-icon {
@@ -228,429 +216,409 @@
     height: 100%;
     touch-action: none;
     cursor: pointer;
-    transition: opacity 0.22s ease;
+    transition: opacity 0.25s ease;
   }
 
   .tile.revealed-safe {
-    border-color: #86efac;
     background: #f0fdf4;
+    border-color: #86efac;
+    transform: scale(1.02);
   }
 
   .tile.revealed-multi {
-    border-color: #fcd34d;
-    background: #fffbeb;
+    background: #fefce8;
+    border-color: #fde047;
+    transform: scale(1.03);
   }
 
   .tile.revealed-shield {
-    border-color: #93c5fd;
     background: #eff6ff;
+    border-color: #93c5fd;
+    transform: scale(1.03);
   }
 
   .tile.revealed-bust {
-    border-color: #fca5a5;
     background: #fef2f2;
-    animation: shake 0.32s ease;
+    border-color: #fca5a5;
   }
 
   .tile.unpicked-reveal {
     opacity: 0.45;
   }
 
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-4px); }
-    75% { transform: translateX(4px); }
-  }
-
-  /* Status Line */
   .status-line {
     text-align: center;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
-    min-height: 17px;
+    min-height: 16px;
     color: var(--navy);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  /* Boutique Pill Buttons */
-  .btn-row {
+  .actions {
     display: flex;
-    gap: 8px;
+    gap: 7px;
   }
 
   .btn {
     flex: 1;
     border: none;
     border-radius: 999px;
-    padding: 9px 10px;
+    padding: 8px 10px;
+    font-family: inherit;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    transition: opacity 0.15s ease, transform 0.1s ease;
+    transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
   }
 
   .btn:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 
   .btn:disabled {
-    opacity: 0.4;
+    opacity: 0.42;
     cursor: not-allowed;
   }
 
-  .btn-bank {
+  .btn-primary {
     background: var(--navy);
     color: #ffffff;
+    box-shadow: 0 4px 10px rgba(40, 44, 63, 0.18);
   }
 
-  .btn-next {
-    background: var(--blush-bg);
+  .btn-primary:hover:not(:disabled) {
+    background: var(--navy-hover);
+  }
+
+  .btn-secondary {
+    background: var(--blush-soft);
     color: var(--navy);
     border: 1.5px solid var(--blush-border);
   }
 
-  /* Stage Overlay */
-  .stage-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 255, 255, 0.96);
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 20px;
-    z-index: 20;
-  }
-
-  .overlay-badge {
-    background: var(--blush-bg);
-    border: 1.5px solid var(--blush-border);
-    color: var(--navy);
-    font-size: 11px;
-    font-weight: 800;
-    padding: 4px 12px;
-    border-radius: 999px;
-    margin-bottom: 10px;
-  }
-
-  .overlay-title {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--navy);
-    margin-bottom: 8px;
-  }
-
-  .overlay-desc {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--text-muted);
-    margin-bottom: 18px;
-  }
-
-  .overlay-btn {
-    background: var(--navy);
-    color: #ffffff;
-    border: none;
-    border-radius: 999px;
-    padding: 11px 22px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 6px 14px rgba(40, 44, 63, 0.16);
-  }
-
-  #fxCanvas {
+  .fx-canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 15;
+    z-index: 4;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px;
+    z-index: 5;
+  }
+
+  .badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--navy);
+    background: var(--blush-mid);
+    border: 1px solid var(--blush-border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .overlay h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: var(--navy);
+  }
+
+  .rules-box {
+    background: var(--blush-soft);
+    border: 1.5px solid var(--blush-border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .rules-box .good { color: #16a34a; }
+  .rules-box .bonus { color: #b45309; }
+  .rules-box .bad { color: #dc2626; }
+  .rules-box .tip {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-top: 5px;
+  }
+
+  .overlay .btn-start {
+    width: 100%;
+    padding: 10px 20px;
+    font-size: 13.5px;
   }
 </style>
 </head>
 <body>
-
-<div class="game-shell">
-  <canvas id="fxCanvas" width="315" height="435"></canvas>
-
-  <div class="top-header">
-    <div class="brand-title">Lucky Scratch</div>
-    <button id="musicBtn" class="music-btn" type="button">🎵 Music: Off</button>
-  </div>
-
-  <div class="target-card">
-    <div class="target-top">
-      <span id="targetLabel" class="target-label">Level 1 Target</span>
-      <span id="goalScoreVal" class="target-score">0 / 150 pts</span>
+  <div class="game-wrap" id="wrap">
+    <div class="header">
+      <div class="title">Lucky Scratch</div>
+      <button id="musicBtn" class="music-btn" type="button">Music: Off</button>
     </div>
-    <div class="progress-track">
-      <div id="goalBar" class="progress-fill"></div>
+
+    <div class="target-box">
+      <div class="target-row">
+        <span class="target-label">Level Target</span>
+        <span id="goalScoreVal" class="target-val">0 / 150 pts</span>
+      </div>
+      <div class="bar-track">
+        <div id="goalBar" class="bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="stats-pill">
+      <span id="levelVal">Lvl 1/3</span>
+      <span id="cardsVal">Cards: 4</span>
+      <span id="picksVal">Picks: 4/4</span>
+    </div>
+
+    <div class="rule-badge">
+      Max 4 picks • Bank anytime <span id="shieldBadge" class="shield-pill">🛡️ Shield</span>
+    </div>
+
+    <div class="grid" id="tileGrid"></div>
+
+    <div class="status-line" id="statusMsg">Rub a tile to reveal a prize!</div>
+
+    <div class="actions">
+      <button id="bankBtn" class="btn btn-primary" type="button" disabled>Bank +0 Pts</button>
+      <button id="nextBtn" class="btn btn-secondary" type="button" disabled>Next Card</button>
+    </div>
+
+    <canvas id="fxCanvas" class="fx-canvas" width="310" height="430"></canvas>
+
+    <div class="overlay" id="stageOverlay">
+      <div class="badge" id="stageBadge">Boutique Mini-Game</div>
+      <h2 id="stageTitle">Lucky Scratch</h2>
+      <div class="rules-box" id="stageRules">
+        <div class="good">✨ Scratch up to 4 tiles per card</div>
+        <div class="bonus">⚡ Find 2X Pot & 🛡️ Bust Shields</div>
+        <div class="bad">💥 Bank early before hitting a Bust!</div>
+        <div class="tip">Clear all 3 levels — run out of cards and it's back to Level 1!</div>
+      </div>
+      <button class="btn btn-primary btn-start" id="stageActionBtn" type="button">Play Level 1</button>
     </div>
   </div>
-
-  <div class="stat-pill">
-    <span id="levelVal">Lvl 1/3</span>
-    <span class="stat-dot">•</span>
-    <span id="cardsVal">Cards: 4</span>
-    <span class="stat-dot">•</span>
-    <span id="picksVal">Picks: 4/4</span>
-  </div>
-
-  <div class="card-box">
-    <div class="rule-row">
-      <span class="rule-badge">Max 4 picks • Bank anytime</span>
-      <span id="shieldBadge" class="shield-pill">🛡️ Shield On</span>
-    </div>
-    <div id="tileGrid" class="tile-grid"></div>
-  </div>
-
-  <div id="statusMsg" class="status-line">Scratch a tile to start!</div>
-
-  <div class="btn-row">
-    <button id="bankBtn" class="btn btn-bank" type="button" disabled>Bank +0 Pts</button>
-    <button id="nextBtn" class="btn btn-next" type="button" disabled>Next Card</button>
-  </div>
-
-  <div id="stageOverlay" class="stage-overlay">
-    <div id="stageBadge" class="overlay-badge">Level 1 Cleared!</div>
-    <div id="stageTitle" class="overlay-title">150 / 150 Pts!</div>
-    <div id="stageDesc" class="overlay-desc">Up next: Level 2!</div>
-    <button id="stageActionBtn" class="overlay-btn" type="button">Continue</button>
-  </div>
-</div>
 
 <script>
-  // ==========================================
-  // THEME & DIFFICULTY CONFIG
-  // ==========================================
+(() => {
   const GAME_CONFIG = {
-    foilTop: "#f3dce1",
-    foilBottom: "#e5c3cb",
-    foilShine: "rgba(255, 255, 255, 0.45)",
-    foilText: "#282c3f",
-    confettiColors: ["#282c3f", "#e5c3cb", "#c98a98", "#fcd34d", "#86efac"],
-    bustTile: { type: "bust", icon: "💥", label: "BUST" },
-    shieldTile: { type: "shield", icon: "🛡️", label: "SHIELD" },
     levels: [
       {
         level: 1,
-        target: 150,
         cards: 4,
         picks: 4,
+        target: 150,
         busts: 2,
         hasShield: false,
         tiles: [
-          { type: "pts", value: 25, icon: "🌸", label: "+25" },
-          { type: "pts", value: 35, icon: "🎀", label: "+35" },
+          { type: "pts", value: 25, icon: "🎀", label: "+25" },
+          { type: "pts", value: 35, icon: "🕯️", label: "+35" },
           { type: "pts", value: 50, icon: "💎", label: "+50" },
-          { type: "multi", value: 2, icon: "✨", label: "2X POT" }
+          { type: "multi", value: 2, icon: "⚡", label: "2X Pot" }
         ]
       },
       {
         level: 2,
+        cards: 4,
+        picks: 4,
         target: 280,
-        cards: 4,
-        picks: 4,
-        busts: 3,
-        hasShield: true,
-        tiles: [
-          { type: "pts", value: 30, icon: "🌸", label: "+30" },
-          { type: "pts", value: 45, icon: "🎀", label: "+45" },
-          { type: "pts", value: 65, icon: "💎", label: "+65" },
-          { type: "multi", value: 2, icon: "✨", label: "2X POT" }
-        ]
-      },
-      {
-        level: 3,
-        target: 420,
-        cards: 4,
-        picks: 4,
-        busts: 3,
+        busts: 2,
         hasShield: true,
         tiles: [
           { type: "pts", value: 40, icon: "🎀", label: "+40" },
           { type: "pts", value: 60, icon: "💎", label: "+60" },
-          { type: "pts", value: 85, icon: "👑", label: "+85" },
-          { type: "multi", value: 2, icon: "✨", label: "2X POT" }
+          { type: "pts", value: 80, icon: "👑", label: "+80" },
+          { type: "multi", value: 2, icon: "⚡", label: "2X Pot" }
+        ]
+      },
+      {
+        level: 3,
+        cards: 5,
+        picks: 4,
+        target: 450,
+        busts: 3,
+        hasShield: true,
+        tiles: [
+          { type: "pts", value: 50, icon: "💎", label: "+50" },
+          { type: "pts", value: 75, icon: "👑", label: "+75" },
+          { type: "pts", value: 100, icon: "🏆", label: "+100" },
+          { type: "multi", value: 2, icon: "⚡", label: "2X Pot" }
         ]
       }
-    ]
+    ],
+    bustTile: { type: "bust", value: 0, icon: "💥", label: "BUST!" },
+    shieldTile: { type: "shield", value: 0, icon: "🛡️", label: "Shield" },
+    foilColors: ["#f3dfe3", "#ead0d6", "#dfbec6"],
+    confettiColors: ["#282c3f", "#f3b8c4", "#ffd166", "#52b788", "#e5989b"]
   };
 
-  // ==========================================
-  // MOBILE-SAFE CHILL LOUNGE AUDIO ENGINE
-  // ==========================================
-  const ChillAudio = (() => {
-    let ctx = null;
-    let isPlaying = false;
-    let userEnabled = false;
-    let timerId = null;
-    let step = 0;
+  const wrap = document.getElementById("wrap");
 
-    // Gentle, warm Rhodes-style chord progression (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
-    const chords = [
-      [174.61, 220.00, 261.63, 329.63],
-      [164.81, 196.00, 246.94, 293.66],
-      [146.83, 174.61, 220.00, 261.63],
-      [130.81, 164.81, 196.00, 246.94]
-    ];
-
-    function ensureContext() {
-      if (!ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) ctx = new AudioCtx();
-      }
-      if (ctx && ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
+  function fitFrame() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (vw > 0 && vh > 0 && (vw < 320 || vh < 440)) {
+      const s = Math.min((vw - 8) / 310, (vh - 8) / 430, 1);
+      wrap.style.transform = "scale(" + s + ")";
+      wrap.style.transformOrigin = "center center";
+    } else {
+      wrap.style.transform = "";
     }
+  }
+  fitFrame();
+  window.addEventListener("resize", fitFrame);
 
-    function playWarmChord(freqs) {
-      if (!ctx || !isPlaying || ctx.state !== "running") return;
-      const now = ctx.currentTime;
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
+  // --- Chill Boutique Audio Engine ---
+  let audioCtx = null;
+  let musicOn = false;
+  let chordTimer = null;
+  let chordStep = 0;
 
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.03);
+  const CHORDS = [
+    [261.63, 329.63, 392.00, 493.88],
+    [220.00, 261.63, 329.63, 392.00],
+    [174.61, 220.00, 261.63, 349.23],
+    [196.00, 246.94, 293.66, 392.00]
+  ];
 
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(620, now);
-
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.03);
-        gain.gain.linearRampToValueAtTime(0.022, now + idx * 0.03 + 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now + idx * 0.03);
-        osc.stop(now + 1.9);
-      });
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
     }
-
-    function startLoop() {
-      ensureContext();
-      if (isPlaying) return;
-      isPlaying = true;
-      const tick = () => {
-        if (!isPlaying) return;
-        if (ctx && ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
-        }
-        playWarmChord(chords[step % chords.length]);
-        step++;
-        timerId = setTimeout(tick, 1900);
-      };
-      tick();
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
     }
+  }
 
-    function stopLoop() {
-      isPlaying = false;
-      if (timerId) {
-        clearTimeout(timerId);
-        timerId = null;
-      }
+  function playTone(freq, dur, gainVal, type = "sine", delay = 0) {
+    if (!audioCtx || !musicOn) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(950, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  }
+
+  function playChordLoop() {
+    if (!musicOn) return;
+    ensureAudio();
+    const chord = CHORDS[chordStep % CHORDS.length];
+    chord.forEach((f, idx) => playTone(f, 1.85, 0.055, "triangle", idx * 0.04));
+    playTone(chord[chordStep % chord.length] * 2, 0.7, 0.045, "sine", 0.45);
+    chordStep++;
+  }
+
+  function toggleMusic() {
+    musicOn = !musicOn;
+    const btn = document.getElementById("musicBtn");
+    btn.textContent = musicOn ? "Music: On" : "Music: Off";
+    btn.classList.toggle("active", musicOn);
+
+    if (musicOn) {
+      ensureAudio();
+      playTone(523.25, 0.25, 0.08, "sine", 0);
+      playTone(659.25, 0.35, 0.08, "sine", 0.09);
+      playChordLoop();
+      clearInterval(chordTimer);
+      chordTimer = setInterval(playChordLoop, 2100);
+    } else {
+      clearInterval(chordTimer);
     }
+  }
 
-    function toggle() {
-      userEnabled = !userEnabled;
-      if (userEnabled) {
-        startLoop();
-      } else {
-        stopLoop();
-      }
-      return userEnabled;
+  function playSfx(kind) {
+    if (!musicOn) return;
+    ensureAudio();
+    if (kind === "safe") {
+      playTone(587.33, 0.22, 0.08, "triangle", 0);
+      playTone(783.99, 0.28, 0.08, "triangle", 0.06);
+    } else if (kind === "multi") {
+      playTone(523.25, 0.2, 0.09, "triangle", 0);
+      playTone(659.25, 0.2, 0.09, "triangle", 0.06);
+      playTone(1046.5, 0.35, 0.09, "triangle", 0.12);
+    } else if (kind === "bank") {
+      playTone(659.25, 0.22, 0.09, "sine", 0);
+      playTone(880.0, 0.35, 0.09, "sine", 0.08);
+    } else if (kind === "bust") {
+      playTone(220.0, 0.25, 0.09, "sawtooth", 0);
+      playTone(164.81, 0.35, 0.09, "sawtooth", 0.1);
     }
+  }
 
-    function unlockOnInteraction() {
-      if (userEnabled) {
-        ensureContext();
-        if (!isPlaying) startLoop();
-      }
-    }
+  document.getElementById("musicBtn").addEventListener("click", toggleMusic);
 
-    function playChime(type) {
-      if (!userEnabled) return;
-      ensureContext();
-      if (!ctx || ctx.state !== "running") return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type === "bust" ? "triangle" : "sine";
-
-      if (type === "bust") {
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(95, now + 0.25);
-      } else if (type === "bank") {
-        osc.frequency.setValueAtTime(523.25, now);
-        osc.frequency.setValueAtTime(659.25, now + 0.09);
-      } else {
-        osc.frequency.setValueAtTime(587.33, now);
-      }
-
-      gain.gain.setValueAtTime(0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.3);
-    }
-
-    return { toggle, unlockOnInteraction, playChime };
-  })();
-
-  // ==========================================
-  // GAME STATE & LOGIC
-  // ==========================================
-  let currentLevelIdx = 0;
-  let levelScore = 0;
-  let totalRunScore = 0;
-  let cardsRemaining = 4;
-  let cardPot = 0;
-  let picksLeft = 4;
-  let hasShieldActive = false;
-  let cardOver = false;
-  let activeTileIdx = -1;
-  let tilesState = [];
-  let particles = [];
-  let fxAnimating = false;
-  let lastFxTime = 0;
-
-  const targetLabel = document.getElementById("targetLabel");
-  const goalScoreVal = document.getElementById("goalScoreVal");
-  const goalBar = document.getElementById("goalBar");
+  // --- DOM Elements ---
   const levelVal = document.getElementById("levelVal");
   const cardsVal = document.getElementById("cardsVal");
   const picksVal = document.getElementById("picksVal");
+  const goalScoreVal = document.getElementById("goalScoreVal");
+  const goalBar = document.getElementById("goalBar");
   const shieldBadge = document.getElementById("shieldBadge");
   const tileGrid = document.getElementById("tileGrid");
   const statusMsg = document.getElementById("statusMsg");
   const bankBtn = document.getElementById("bankBtn");
   const nextBtn = document.getElementById("nextBtn");
-  const musicBtn = document.getElementById("musicBtn");
   const stageOverlay = document.getElementById("stageOverlay");
   const stageBadge = document.getElementById("stageBadge");
   const stageTitle = document.getElementById("stageTitle");
-  const stageDesc = document.getElementById("stageDesc");
+  const stageRules = document.getElementById("stageRules");
   const stageActionBtn = document.getElementById("stageActionBtn");
   const fxCanvas = document.getElementById("fxCanvas");
   const fxCtx = fxCanvas.getContext("2d");
 
-  musicBtn.addEventListener("click", () => {
-    const on = ChillAudio.toggle();
-    musicBtn.textContent = on ? "🎵 Music: On" : "🎵 Music: Off";
-    musicBtn.classList.toggle("active", on);
-  });
+  let currentLevelIdx = 0;
+  let levelScore = 0;
+  let totalRunScore = 0;
+  let cardsRemaining = 4;
+  let picksLeft = 4;
+  let cardPot = 0;
+  let hasShieldActive = false;
+  let cardOver = false;
+  let tilesState = [];
+  let activeTileIdx = -1;
+  let particles = [];
+  let fxAnimating = false;
+  let lastFxTime = 0;
 
   function getCfg() {
     return GAME_CONFIG.levels[currentLevelIdx];
@@ -658,13 +626,11 @@
 
   function updateHud() {
     const cfg = getCfg();
-    targetLabel.textContent = `Level ${cfg.level} Target`;
-    goalScoreVal.textContent = `${levelScore} / ${cfg.target} pts`;
-    goalBar.style.width = `${Math.min(100, (levelScore / cfg.target) * 100)}%`;
-
     levelVal.textContent = `Lvl ${cfg.level}/3`;
     cardsVal.textContent = `Cards: ${cardsRemaining}`;
     picksVal.textContent = `Picks: ${picksLeft}/${cfg.picks}`;
+    goalScoreVal.textContent = `${levelScore} / ${cfg.target} pts`;
+    goalBar.style.width = `${Math.min(100, (levelScore / cfg.target) * 100)}%`;
     shieldBadge.style.display = hasShieldActive ? "inline-block" : "none";
 
     if (!cardOver && cardPot > 0) {
@@ -679,20 +645,20 @@
   }
 
   function spawnConfettiBurst() {
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 45; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 70 + Math.random() * 150;
+      const speed = 70 + Math.random() * 160;
       particles.push({
         x: fxCanvas.width / 2,
         y: fxCanvas.height / 2,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 45,
+        vy: Math.sin(angle) * speed - 50,
         size: 5 + Math.random() * 4,
         color: GAME_CONFIG.confettiColors[Math.floor(Math.random() * GAME_CONFIG.confettiColors.length)],
-        life: 1.0,
-        maxLife: 1.0,
+        life: 1.05,
+        maxLife: 1.05,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 12
+        vrot: (Math.random() - 0.5) * 14
       });
     }
     if (!fxAnimating) {
@@ -711,7 +677,7 @@
       const p = particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 250 * dt;
+      p.vy += 260 * dt;
       p.rot += p.vrot * dt;
       p.life -= dt;
       if (p.life <= 0) {
@@ -738,22 +704,23 @@
     const c = cvs.getContext("2d", { willReadFrequently: true });
     c.globalCompositeOperation = "source-over";
     const grad = c.createLinearGradient(0, 0, cvs.width, cvs.height);
-    grad.addColorStop(0, GAME_CONFIG.foilTop);
-    grad.addColorStop(1, GAME_CONFIG.foilBottom);
+    grad.addColorStop(0, GAME_CONFIG.foilColors[0]);
+    grad.addColorStop(0.5, GAME_CONFIG.foilColors[1]);
+    grad.addColorStop(1, GAME_CONFIG.foilColors[2]);
     c.fillStyle = grad;
     c.fillRect(0, 0, cvs.width, cvs.height);
 
-    c.fillStyle = GAME_CONFIG.foilShine;
+    c.fillStyle = "rgba(255, 255, 255, 0.35)";
     c.beginPath();
-    c.moveTo(12, 0);
-    c.lineTo(30, 0);
-    c.lineTo(0, 44);
-    c.lineTo(0, 24);
+    c.moveTo(10, 0);
+    c.lineTo(26, 0);
+    c.lineTo(0, 40);
+    c.lineTo(0, 22);
     c.closePath();
     c.fill();
 
-    c.fillStyle = GAME_CONFIG.foilText;
-    c.font = "700 15px Georgia, serif";
+    c.fillStyle = "#282c3f";
+    c.font = "800 15px Georgia, serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(`#${index + 1}`, cvs.width / 2, cvs.height / 2);
@@ -794,7 +761,7 @@
       div.innerHTML = `
         <span class="tile-icon">${tile.data.icon}</span>
         <span class="tile-label">${tile.data.label}</span>
-        <canvas width="88" height="68"></canvas>
+        <canvas width="88" height="66"></canvas>
       `;
 
       const cvs = div.querySelector("canvas");
@@ -803,7 +770,6 @@
       paintTileFoil(cvs, tile.idx);
 
       cvs.addEventListener("pointerdown", (e) => {
-        ChillAudio.unlockOnInteraction();
         if (cardOver || tile.revealed) return;
         activeTileIdx = tile.idx;
         scratchTile(tile, e);
@@ -866,34 +832,36 @@
       if (hasShieldActive) {
         hasShieldActive = false;
         tile.el.classList.add("revealed-shield");
-        ChillAudio.playChime("safe");
-        statusMsg.style.color = "var(--blue)";
-        statusMsg.textContent = "🛡️ Shield blocked the 💥! Pot is safe!";
+        playSfx("safe");
+        statusMsg.style.color = "#1d4ed8";
+        statusMsg.textContent = "🛡️ Shield blocked the Bust! Pot safe!";
       } else {
         tile.el.classList.add("revealed-bust");
-        ChillAudio.playChime("bust");
         cardPot = 0;
-        finishCard("💥 Busted! Card pot wiped out!", "var(--red)");
+        playSfx("bust");
+        wrap.classList.add("hurt");
+        setTimeout(() => wrap.classList.remove("hurt"), 320);
+        finishCard("💥 BUSTED! Card pot wiped out!", "#dc2626");
         return;
       }
     } else if (tile.data.type === "shield") {
       hasShieldActive = true;
       tile.el.classList.add("revealed-shield");
-      ChillAudio.playChime("safe");
-      statusMsg.style.color = "var(--blue)";
-      statusMsg.textContent = "🛡️ Shield found! Next 💥 is blocked!";
+      playSfx("safe");
+      statusMsg.style.color = "#1d4ed8";
+      statusMsg.textContent = "🛡️ Shield active! Next 💥 is blocked!";
     } else if (tile.data.type === "multi") {
       tile.el.classList.add("revealed-multi");
-      ChillAudio.playChime("safe");
       cardPot = cardPot > 0 ? cardPot * 2 : 50;
-      statusMsg.style.color = "var(--amber)";
-      statusMsg.textContent = `✨ 2X Pot! Card pot now ${cardPot} pts!`;
+      playSfx("multi");
+      statusMsg.style.color = "#b45309";
+      statusMsg.textContent = `⚡ 2X POT! Card pot now ${cardPot} pts!`;
     } else {
       tile.el.classList.add("revealed-safe");
-      ChillAudio.playChime("safe");
       cardPot += tile.data.value;
-      statusMsg.style.color = "var(--green)";
-      statusMsg.textContent = `+${tile.data.value} pts! Pot: ${cardPot} pts (${picksLeft} picks left)`;
+      playSfx("safe");
+      statusMsg.style.color = "#16a34a";
+      statusMsg.textContent = `+${tile.data.value} pts! Pot: ${cardPot} pts (${picksLeft} left)`;
     }
 
     if (!cardOver && picksLeft <= 0) {
@@ -910,10 +878,10 @@
     levelScore += gained;
     totalRunScore += gained;
     cardPot = 0;
-    ChillAudio.playChime("bank");
+    playSfx("bank");
     finishCard(
-      auto ? `4 safe picks! Auto-banked +${gained} pts!` : `Banked +${gained} pts!`,
-      "var(--navy)"
+      auto ? `All 4 safe! Auto-banked +${gained} pts!` : `💰 Banked +${gained} pts!`,
+      "#282c3f"
     );
   }
 
@@ -944,16 +912,16 @@
       const nextCfg = GAME_CONFIG.levels[currentLevelIdx + 1];
       stageBadge.textContent = `Level ${cfg.level} Cleared!`;
       stageTitle.textContent = `${levelScore} / ${cfg.target} Pts!`;
-      stageDesc.textContent = `Up next: Level ${nextCfg.level} — Reach ${nextCfg.target} pts across ${nextCfg.cards} cards!`;
+      stageRules.innerHTML = `<div class="tip" style="margin-top:0;color:#282c3f;">Up next: <strong>Level ${nextCfg.level}</strong> — Hit <strong>${nextCfg.target} pts</strong> across ${nextCfg.cards} cards!</div>`;
       stageActionBtn.textContent = `Start Level ${nextCfg.level}`;
       stageActionBtn.onclick = () => {
         currentLevelIdx++;
         startLevel();
       };
     } else {
-      stageBadge.textContent = "🏆 All 3 Levels Cleared!";
+      stageBadge.textContent = "🏆 All 3 Levels Beaten!";
       stageTitle.textContent = "Scratch Champion!";
-      stageDesc.textContent = `Amazing run! You beat all 3 levels with ${totalRunScore} total points!`;
+      stageRules.innerHTML = `<div class="tip" style="margin-top:0;color:#282c3f;">You beat all 3 levels with <strong>${totalRunScore} total points</strong>!</div>`;
       stageActionBtn.textContent = "Play Again from Level 1";
       stageActionBtn.onclick = () => {
         currentLevelIdx = 0;
@@ -968,9 +936,7 @@
     const cfg = getCfg();
     stageBadge.textContent = `Level ${cfg.level} — Out of Cards`;
     stageTitle.textContent = `${levelScore} / ${cfg.target} Pts`;
-    stageDesc.textContent = cfg.level > 1
-      ? `You needed ${cfg.target} pts to clear Level ${cfg.level}. Run resets back to Level 1!`
-      : `You needed ${cfg.target} pts to clear Level 1. Give it another go!`;
+    stageRules.innerHTML = `<div class="bad">Out of cards before hitting ${cfg.target} pts!</div><div class="tip">Back to Level 1 — give it another go!</div>`;
     stageActionBtn.textContent = "Restart from Level 1";
     stageActionBtn.onclick = () => {
       currentLevelIdx = 0;
@@ -995,22 +961,21 @@
     hasShieldActive = false;
     cardOver = false;
     activeTileIdx = -1;
-    statusMsg.style.color = "var(--navy)";
-    statusMsg.textContent = `Card ${cfg.cards - cardsRemaining + 1} of ${cfg.cards}: Scratch a tile!`;
+    statusMsg.style.color = "#282c3f";
+    statusMsg.textContent = `Card ${cfg.cards - cardsRemaining + 1} of ${cfg.cards}: Rub a tile!`;
     buildCard();
     updateHud();
   }
 
-  bankBtn.addEventListener("click", () => {
-    ChillAudio.unlockOnInteraction();
-    bankCardPot(false);
-  });
-  nextBtn.addEventListener("click", () => {
-    ChillAudio.unlockOnInteraction();
-    startCard();
-  });
+  stageActionBtn.onclick = () => {
+    currentLevelIdx = 0;
+    totalRunScore = 0;
+    startLevel();
+  };
 
-  startLevel();
+  bankBtn.addEventListener("click", () => bankCardPot(false));
+  nextBtn.addEventListener("click", startCard);
+})();
 </script>
 </body>
 </html>
