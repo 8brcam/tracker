@@ -2552,8 +2552,8 @@
                 renderEditor();
             });
         }
-                function copyProductLink(id, btn) {
-            const fullUrl = window.location.origin + "/#" + id;
+       function copyProductLink(id, btn) {
+            const fullUrl = window.location.origin + "/s/" + STORE_SLUG + "#" + id;
             navigator.clipboard.writeText(fullUrl).then(() => {
                 const origText = btn.innerText;
                 btn.innerText = "✓ Copied Link!";
