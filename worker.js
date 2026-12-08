@@ -581,12 +581,60 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-      if (subPath === "/api/admin/logout" && request.method === "POST") {
+            if (subPath === "/api/admin/logout" && request.method === "POST") {
         const headers = new Headers(jsonHeaders);
         headers.append("Set-Cookie", clearSessionCookie(slug, url.protocol === "https:"));
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
+      if (subPath === "/api/admin/delete" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) {
+            return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          }
+
+          const body = await request.json().catch(() => ({}));
+          const pwd = String(body.password || "");
+          const validPassword =
+            (env.ADMIN_PASSWORD && timingSafeEqual(pwd, env.ADMIN_PASSWORD)) ||
+            (await verifyPassword(pwd, meta.passwordHash));
+
+          if (!validPassword) {
+            return new Response(JSON.stringify({ error: "Incorrect password. Store was not deleted." }), {
+              status: 401,
+              headers: jsonHeaders,
+            });
+          }
+
+          if (meta.stripeSubscriptionId && env.STRIPE_SECRET_KEY) {
+            try {
+              const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+              await fetch(
+                `https://${stripeHost}/v1/subscriptions/${encodeURIComponent(meta.stripeSubscriptionId)}`,
+                {
+                  method: "DELETE",
+                  headers: {
+                    "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+                  },
+                }
+              );
+            } catch (e) {}
+          }
+
+          await env.SHOP_DATA.delete(`store:${slug}:meta`);
+          await env.SHOP_DATA.delete(`store:${slug}:data`);
+          if (meta.stripeCustomerId) {
+            await env.SHOP_DATA.delete(`billing_cust:${meta.stripeCustomerId}`);
+          }
+
+          const headers = new Headers(jsonHeaders);
+          headers.append("Set-Cookie", clearSessionCookie(slug, url.protocol === "https:"));
+          return new Response(JSON.stringify({ success: true }), { headers });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
       // 3. ADMIN LOAD (POST /s/<slug>/api/admin/load)
       if (subPath === "/api/admin/load" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
