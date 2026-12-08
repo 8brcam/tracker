@@ -7,29 +7,29 @@ export default {
     // =========================================================================
      const jsonHeaders = { "Content-Type": "application/json" };
 
-    const GAME_CATALOG = {
+     const GAME_CATALOG = {
       standard: [
-        { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true, pricePence: 0, comingSoon: false },
-        { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true, pricePence: 0, comingSoon: false },
-        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
-        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
-        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: false },
-        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: true },
-        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, pricePence: 700, comingSoon: true }
+        { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true, priceCents: 0, comingSoon: false },
+        { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true, priceCents: 0, comingSoon: false },
+        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
+        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
+        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
+        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: true },
+        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: true }
       ],
       seasonal: [
-        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
-        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
-        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, pricePence: 900, comingSoon: true },
-        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, pricePence: 900, comingSoon: true }
+        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
+        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
+        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
+        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, priceCents: 1200, comingSoon: true }
       ],
       bundles: {
-        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", pricePence: 2500 },
-        seasonal_all: { label: "All-4 Seasonal Bundle", pricePence: 2500 }
+        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 2900 },
+        seasonal_all: { label: "All-4 Seasonal Bundle", priceCents: 2900 }
       },
       custom: {
-        custom_standard: { label: "Custom Branded Game", pricePence: 3500 },
-        custom_seasonal: { label: "Custom Seasonal Game", pricePence: 4500 }
+        custom_standard: { label: "Custom Branded Game", priceCents: 4500 },
+        custom_seasonal: { label: "Custom Seasonal Game", priceCents: 5500 }
       }
     };
 
@@ -666,7 +666,7 @@ export default {
         }
         if (!isStorePlanActive(meta)) {
           return new Response(
-            JSON.stringify({ error: "Your 14-day trial has ended. Subscribe ($30/mo) to publish updates." }),
+            JSON.stringify({ error: "Your 14-day trial has ended. Subscribe ($20/mo) to publish updates." }),
             { status: 402, headers: jsonHeaders }
           );
         }
@@ -886,30 +886,30 @@ export default {
 
           const { purchaseType, targetId, websiteUrl, holiday } = body;
           let itemName = "";
-          let pricePence = 0;
+          let priceCents = 0;
 
           if (purchaseType === "single_standard") {
             const g = GAME_CATALOG.standard.find(x => x.id === targetId && !x.free && !x.comingSoon);
             if (!g) return new Response(JSON.stringify({ error: "Game unavailable." }), { status: 400, headers: jsonHeaders });
             itemName = `Mini-Game Unlock: ${g.label}`;
-            pricePence = g.pricePence;
+            priceCents = g.priceCents;
           } else if (purchaseType === "bundle_standard") {
             itemName = GAME_CATALOG.bundles.standard_all.label;
-            pricePence = GAME_CATALOG.bundles.standard_all.pricePence;
+            priceCents = GAME_CATALOG.bundles.standard_all.priceCents;
           } else if (purchaseType === "single_seasonal") {
             const g = GAME_CATALOG.seasonal.find(x => x.id === targetId && !x.comingSoon);
             if (!g) return new Response(JSON.stringify({ error: "Seasonal game unavailable." }), { status: 400, headers: jsonHeaders });
             itemName = `Seasonal Mini-Game: ${g.label}`;
-            pricePence = g.pricePence;
+            priceCents = g.priceCents;
           } else if (purchaseType === "bundle_seasonal") {
             itemName = GAME_CATALOG.bundles.seasonal_all.label;
-            pricePence = GAME_CATALOG.bundles.seasonal_all.pricePence;
+            priceCents = GAME_CATALOG.bundles.seasonal_all.priceCents;
           } else if (purchaseType === "custom_standard") {
             itemName = GAME_CATALOG.custom.custom_standard.label;
-            pricePence = GAME_CATALOG.custom.custom_standard.pricePence;
+            priceCents = GAME_CATALOG.custom.custom_standard.priceCents;
           } else if (purchaseType === "custom_seasonal") {
             itemName = `${GAME_CATALOG.custom.custom_seasonal.label} (${holiday || "Holiday"})`;
-            pricePence = GAME_CATALOG.custom.custom_seasonal.pricePence;
+            priceCents = GAME_CATALOG.custom.custom_seasonal.priceCents;
           } else {
             return new Response(JSON.stringify({ error: "Invalid selection." }), { status: 400, headers: jsonHeaders });
           }
@@ -917,9 +917,9 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
-          params.append("line_items[0][price_data][currency]", "gbp");
+          params.append("line_items[0][price_data][currency]", "usd");
           params.append("line_items[0][price_data][product_data][name]", itemName);
-          params.append("line_items[0][price_data][unit_amount]", String(pricePence));
+          params.append("line_items[0][price_data][unit_amount]", String(priceCents));
           params.append("line_items[0][quantity]", "1");
           params.append("customer_email", meta.ownerEmail);
           params.append("metadata[store_slug]", slug);
