@@ -203,6 +203,36 @@ export default {
       };
     }
 
+        async function extractImagesToKV(env, slug, obj) {
+      if (!obj || typeof obj !== "object") return obj;
+      if (Array.isArray(obj)) {
+        return Promise.all(obj.map((item) => extractImagesToKV(env, slug, item)));
+      }
+      const out = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (typeof v === "string" && v.startsWith("data:image/")) {
+          const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+          await env.SHOP_DATA.put(`img:${slug}:${id}`, v);
+          out[k] = `/s/${slug}/img/${id}`;
+        } else {
+          out[k] = await extractImagesToKV(env, slug, v);
+        }
+      }
+      return out;
+    }
+
+    const imgMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
+    if (imgMatch && request.method === "GET") {
+      const dataUrl = await env.SHOP_DATA.get(`img:${imgMatch[1]}:${imgMatch[2]}`);
+      if (!dataUrl) return new Response("Not found", { status: 404 });
+      const [header, b64] = dataUrl.split(",");
+      const mime = header.match(/data:(.*?);/)?.[1] || "image/jpeg";
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      return new Response(bytes, {
+        headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable" }
+      });
+    }
+
     // =========================================================================
     // A. SAAS PLATFORM SIGNUP (POST /api/signup)
     // =========================================================================
@@ -743,7 +773,8 @@ export default {
           recentOrders: Array.isArray(body.recentOrders) ? body.recentOrders : (existingData.recentOrders || []),
           shopSettings: normalizedSettings,
         };
-        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(newData));
+        const cleanData = await extractImagesToKV(env, slug, newData);
+        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
 
@@ -821,7 +852,7 @@ export default {
             date: new Date().toISOString(),
           };
 
-          data.pendingReviews.unshift(newReview);
+          data.pendingReviews.unshift(await extractImagesToKV(env, slug, newReview));
           await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
           await env.SHOP_DATA.put(rateKey, "1", { expirationTtl: 300 });
 
@@ -1093,7 +1124,10 @@ export default {
       // 9. STOREFRONT CUSTOMER CHECKOUT (POST /s/<slug>/api/checkout)
       if (subPath === "/api/checkout" && request.method === "POST") {
         try {
-          const meta = await loadStoreMeta(slug);
+          const [meta, rawData] = await Promise.all([
+            loadStoreMeta(slug),
+            env.SHOP_DATA.get(`store:${slug}:data`)
+          ]);
           if (!meta || !isStorePlanActive(meta)) {
             return new Response(
               JSON.stringify({ error: "This storefront is currently unavailable." }),
@@ -1114,8 +1148,6 @@ export default {
               headers: jsonHeaders,
             });
           }
-
-          const rawData = await env.SHOP_DATA.get(`store:${slug}:data`);
           const storeData = rawData ? JSON.parse(rawData) : {};
           const products = Array.isArray(storeData.products) ? storeData.products : [];
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
