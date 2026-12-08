@@ -1351,11 +1351,11 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
   if (!raw) return;
 
   const data = JSON.parse(raw);
-  if (Array.isArray(data.products)) {
+    if (Array.isArray(data.products)) {
     for (const ordered of orderItems) {
       const prod = data.products.find((p) => String(p.id) === String(ordered.id));
-      if (prod && typeof prod.stock === "number") {
-        prod.stock = Math.max(0, prod.stock - Number(ordered.qty || 1));
+      if (prod && prod.stock !== undefined && prod.stock !== "") {
+        prod.stock = Math.max(0, Number(prod.stock) - Number(ordered.qty || 1));
       }
     }
   }
