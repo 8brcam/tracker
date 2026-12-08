@@ -528,11 +528,14 @@ export default {
             gameCatalog: GAME_CATALOG,
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
-            customGameReward: shopSettings.customGameReward || {
-              code: "SAVE15",
-              discountText: "15% OFF",
-              winMessage: "Congrats! Use this code at checkout:"
-            },
+            customGameReward: deliveredCustoms.length > 0
+              ? {
+                  code: shopSettings.customGameReward?.code || "SAVE15",
+                  discountText: shopSettings.customGameReward?.discountText || "15% OFF",
+                  winMessage: shopSettings.customGameReward?.winMessage || "Congrats! Use this code at checkout:",
+                  unlockSeconds: Number(shopSettings.customGameReward?.unlockSeconds) || 15
+                }
+              : null,
             products: planActive ? parsed.products || [] : [],
             approvedReviews: planActive ? parsed.approvedReviews || [] : [],
             categories: planActive ? parsed.categories || [] : [],
@@ -1054,7 +1057,7 @@ export default {
             );
           }
 
-          const { items } = await request.json();
+          const { items, promoCode } = await request.json();
           if (!items || !Array.isArray(items) || items.length === 0) {
             return new Response(JSON.stringify({ error: "Your basket is empty." }), {
               status: 400,
@@ -1066,6 +1069,15 @@ export default {
           const storeData = rawData ? JSON.parse(rawData) : {};
           const products = Array.isArray(storeData.products) ? storeData.products : [];
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
+
+          const hasDeliveredCustom = Array.isArray(meta.customOrders) && meta.customOrders.some(o => o.status === "delivered" && o.file);
+          const reward = settings.customGameReward || { code: "SAVE15", discountText: "15% OFF" };
+          const cleanPromo = String(promoCode || "").trim().toUpperCase();
+          const expectedCode = String(reward.code || "").trim().toUpperCase();
+          const pctMatch = String(reward.discountText || "").match(/(\d+(?:\.\d+)?)/);
+          const discountPct = (hasDeliveredCustom && cleanPromo && expectedCode && cleanPromo === expectedCode && pctMatch)
+            ? Math.min(90, Math.max(1, Number(pctMatch[1])))
+            : 0;
 
           const productMap = new Map(products.map((p) => [String(p.id), p]));
           const validatedItems = [];
@@ -1096,6 +1108,15 @@ export default {
               unitAmountCents,
               image: dbProd.image && dbProd.image.startsWith("http") ? dbProd.image : "",
             });
+          }
+
+                    if (discountPct > 0) {
+            subtotalCents = 0;
+            for (const item of validatedItems) {
+              item.unitAmountCents = Math.max(50, Math.round(item.unitAmountCents * (1 - discountPct / 100)));
+              item.name = `${item.name} (${discountPct}% Off - ${cleanPromo})`;
+              subtotalCents += item.unitAmountCents * item.qty;
+            }
           }
 
           const freeThresholdCents = Math.round(Number(settings.freeShippingThreshold ?? 50) * 100);
