@@ -1813,9 +1813,10 @@
 
             <!-- Sticky Save Footer -->
             <div style="position:sticky; bottom:-12px; background:#fdf6f8; border-top:1.5px solid #f8dce4; padding:14px 10px; margin:0 -24px -24px; border-radius:0 0 18px 18px; text-align:center; z-index:20; box-shadow:0 -4px 14px rgba(216,90,130,0.12);">
-                <button id="publishLiveBtn" class="btn-pink" style="width:100%; max-width:340px; padding:13px 24px; font-size:1.05rem;" onclick="saveLiveStore()">✨ Save &amp; Publish Live</button>
-                <div style="margin-top:8px;">
+                <button id="publishLiveBtn" class="btn-pink" style="width:100%; max-width:340px; padding:13px 24px; font-size:1.05rem;" onclick="saveLiveStore()"> Save &amp; Publish Live</button>
+                <div style="margin-top:8px; display:flex; justify-content:center; gap:14px; flex-wrap:wrap;">
                     <button type="button" onclick="logoutAdmin()" style="background:none; border:none; color:#7a666d; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Lock / Log out of Editor</button>
+                    <button type="button" onclick="openDeleteAccountModal()" style="background:none; border:none; color:#c04055; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Delete Store &amp; Account</button>
                 </div>
             </div>
         </div>
@@ -2903,13 +2904,64 @@
             if (pill) pill.style.display = 'none';
         }
 
-        async function logoutAdmin() {
+                async function logoutAdmin() {
             if (editorHasUnsavedChanges) {
                 pendingLogoutAfterDiscard = true;
                 document.getElementById('unsavedChangesModal').style.display = 'flex';
                 return;
             }
             await performAdminLogout();
+        }
+
+        function openDeleteAccountModal() {
+            document.getElementById('deleteAcctPwdInput').value = '';
+            document.getElementById('deleteAcctError').style.display = 'none';
+            document.getElementById('deleteAccountModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('deleteAcctPwdInput').focus(), 100);
+        }
+
+        function closeDeleteAccountModal() {
+            document.getElementById('deleteAccountModal').style.display = 'none';
+            document.getElementById('deleteAcctPwdInput').value = '';
+            document.getElementById('deleteAcctError').style.display = 'none';
+        }
+
+        async function confirmDeleteAccount(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('deleteAcctPwdInput').value;
+            const btn = document.getElementById('confirmDeleteAcctBtn');
+            const errBox = document.getElementById('deleteAcctError');
+            if (!pwd) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Deleting...';
+            errBox.style.display = 'none';
+
+            try {
+                const res = await fetch(apiUrl('/api/admin/delete'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    editorHasUnsavedChanges = false;
+                    localStorage.removeItem('basket_' + STORE_SLUG);
+                    localStorage.removeItem('promo_' + STORE_SLUG);
+                    localStorage.removeItem('lp_dismissed_' + STORE_SLUG);
+                    window.location.href = '/?deleted=1';
+                } else {
+                    errBox.innerText = data.error || 'Could not delete account.';
+                    errBox.style.display = 'block';
+                    btn.disabled = false;
+                    btn.innerText = 'Yes, Delete Forever';
+                }
+            } catch (err) {
+                errBox.innerText = 'Connection error: ' + err.message;
+                errBox.style.display = 'block';
+                btn.disabled = false;
+                btn.innerText = 'Yes, Delete Forever';
+            }
         }
 
                 function clearCashqueenHash() {
@@ -3046,16 +3098,34 @@
                 </div>
             </div>
 
-                <div class="modal-overlay" id="publishConfirmModal" style="z-index: 2500;" onclick="if(event.target.id==='publishConfirmModal') closePublishConfirm()">
+                                <div class="modal-overlay" id="publishConfirmModal" style="z-index: 2500;" onclick="if(event.target.id==='publishConfirmModal') closePublishConfirm()">
                 <div class="modal-box" style="max-width: 400px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
                     <button type="button" class="modal-close" onclick="closePublishConfirm()">&times;</button>
-                    <div style="font-size: 2.2rem; margin-bottom: 8px;">🔐✨</div>
+                    <div style="font-size: 2.2rem; margin-bottom: 8px;"></div>
                     <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.5rem; margin-bottom: 6px;">Confirm &amp; Publish Live</h3>
-                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">Enter your password to push these changes live to the shop 💕</p>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">Enter your password to push these changes live to the shop </p>
                     <form onsubmit="confirmAndPublish(event)">
                         <input type="password" id="publishPwdInput" class="ed-input" placeholder="Enter password..." required style="text-align: center; font-size: 1rem; padding: 11px; margin-bottom: 10px;">
                         <div id="publishPwdError" style="display: none; color: #c04055; font-size: 0.84rem; font-weight: 500; margin-bottom: 10px;"></div>
-                        <button type="submit" id="confirmPublishBtn" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.98rem;">✨ Confirm &amp; Publish</button>
+                        <button type="submit" id="confirmPublishBtn" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.98rem;"> Confirm &amp; Publish</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="modal-overlay" id="deleteAccountModal" style="z-index: 2750;" onclick="if(event.target.id==='deleteAccountModal') closeDeleteAccountModal()">
+                <div class="modal-box" style="max-width: 410px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
+                    <button type="button" class="modal-close" onclick="closeDeleteAccountModal()">&times;</button>
+                    <h3 style="font-family: 'Playfair Display', serif; color: #c04055; font-size: 1.5rem; margin-bottom: 8px;">Delete Store Permanently?</h3>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.55; margin-bottom: 16px;">
+                        This will cancel any active subscription and <strong>permanently erase</strong> all products, photos, reviews, and order history. This cannot be undone.
+                    </p>
+                    <form onsubmit="confirmDeleteAccount(event)">
+                        <input type="password" id="deleteAcctPwdInput" class="ed-input" placeholder="Enter your password to confirm..." required style="text-align: center; font-size: 1rem; padding: 11px; margin-bottom: 10px;">
+                        <div id="deleteAcctError" style="display: none; color: #c04055; font-size: 0.84rem; font-weight: 500; margin-bottom: 10px;"></div>
+                        <div style="display: flex; gap: 10px; justify-content: center;">
+                            <button type="button" onclick="closeDeleteAccountModal()" style="background: #ffffff; color: var(--text-dark); border: 1.5px solid #e5c5ce; padding: 10px 18px; border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer;">Cancel</button>
+                            <button type="submit" id="confirmDeleteAcctBtn" style="background: #c04055; color: #ffffff; border: none; padding: 10px 20px; border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer;">Yes, Delete Forever</button>
+                        </div>
                     </form>
                 </div>
             </div>
