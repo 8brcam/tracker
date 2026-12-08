@@ -365,11 +365,12 @@ export default {
                 GAME_CATALOG.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
               } else if (purchaseType === "bundle_seasonal") {
                 GAME_CATALOG.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
-              } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
+                } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
                 if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
                 meta.customOrders.push({
                   id: "cust_" + Date.now(),
                   type: purchaseType,
+                  baseGame: obj.metadata?.base_game || "",
                   holiday: obj.metadata?.holiday || "",
                   websiteUrl: obj.metadata?.website_url || "",
                   status: "pending",
@@ -887,7 +888,7 @@ export default {
           const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
-          const { purchaseType, targetId, websiteUrl, holiday } = body;
+                    const { purchaseType, targetId, websiteUrl, holiday, baseGame } = body;
           let itemName = "";
           let priceCents = 0;
 
@@ -908,10 +909,10 @@ export default {
             itemName = GAME_CATALOG.bundles.seasonal_all.label;
             priceCents = GAME_CATALOG.bundles.seasonal_all.priceCents;
           } else if (purchaseType === "custom_standard") {
-            itemName = GAME_CATALOG.custom.custom_standard.label;
+            itemName = `${GAME_CATALOG.custom.custom_standard.label}${baseGame ? ` (${baseGame})` : ""}`;
             priceCents = GAME_CATALOG.custom.custom_standard.priceCents;
           } else if (purchaseType === "custom_seasonal") {
-            itemName = `${GAME_CATALOG.custom.custom_seasonal.label} (${holiday || "Holiday"})`;
+            itemName = `${GAME_CATALOG.custom.custom_seasonal.label}${baseGame ? ` (${baseGame})` : ""} - ${holiday || "Holiday"}`;
             priceCents = GAME_CATALOG.custom.custom_seasonal.priceCents;
           } else {
             return new Response(JSON.stringify({ error: "Invalid selection." }), { status: 400, headers: jsonHeaders });
@@ -928,6 +929,7 @@ export default {
           params.append("metadata[store_slug]", slug);
           params.append("metadata[purchase_type]", purchaseType);
           params.append("metadata[target_id]", targetId || "");
+          params.append("metadata[base_game]", String(baseGame || "").slice(0, 60));
           params.append("metadata[website_url]", String(websiteUrl || "").slice(0, 200));
           params.append("metadata[holiday]", String(holiday || "").slice(0, 50));
           params.append("success_url", `${url.origin}/s/${slug}?game_unlocked=true#admin`);
