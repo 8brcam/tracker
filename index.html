@@ -1766,9 +1766,16 @@
                             </label>
                         </div>
 
-                        <div id="editorMiniGamesList" style="margin-bottom:10px;"></div>
+                    <div id="editorMiniGamesList" style="margin-bottom:10px;"></div>
 
-        
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <strong style="font-size:0.86rem; color:#c04055;">Delete Store &amp; Account</strong>
+                            <div style="font-size:0.75rem; color:#7a666d;">Permanently delete this storefront and cancel any subscription.</div>
+                        </div>
+                        <button type="button" onclick="openDeleteAccountModal()" style="background:#fff; border:1px solid #c04055; color:#c04055; padding:5px 12px; border-radius:20px; font-size:0.76rem; font-weight:600; cursor:pointer;">Delete Store</button>
                     </div>
 
                     </div>
@@ -1814,9 +1821,8 @@
             <!-- Sticky Save Footer -->
             <div style="position:sticky; bottom:-12px; background:#fdf6f8; border-top:1.5px solid #f8dce4; padding:14px 10px; margin:0 -24px -24px; border-radius:0 0 18px 18px; text-align:center; z-index:20; box-shadow:0 -4px 14px rgba(216,90,130,0.12);">
                 <button id="publishLiveBtn" class="btn-pink" style="width:100%; max-width:340px; padding:13px 24px; font-size:1.05rem;" onclick="saveLiveStore()"> Save &amp; Publish Live</button>
-                <div style="margin-top:8px; display:flex; justify-content:center; gap:14px; flex-wrap:wrap;">
-                    <button type="button" onclick="logoutAdmin()" style="background:none; border:none; color:#7a666d; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Lock / Log out of Editor</button>
-                    <button type="button" onclick="openDeleteAccountModal()" style="background:none; border:none; color:#c04055; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Delete Store &amp; Account</button>
+                <div style="margin-top:8px;">
+                <button type="button" onclick="logoutAdmin()" style="background:none; border:none; color:#7a666d; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Lock / Log out of Editor</button>
                 </div>
             </div>
         </div>
