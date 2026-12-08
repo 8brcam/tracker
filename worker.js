@@ -7,29 +7,29 @@ export default {
     // =========================================================================
      const jsonHeaders = { "Content-Type": "application/json" };
 
-     const GAME_CATALOG = {
+      const GAME_CATALOG = {
       standard: [
         { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true, priceCents: 0, comingSoon: false },
         { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true, priceCents: 0, comingSoon: false },
-        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
-        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
-        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: false },
-        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: true },
-        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, priceCents: 900, comingSoon: true }
+        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
+        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
+        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
+        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: true },
+        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: true }
       ],
       seasonal: [
-        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
-        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
-        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, priceCents: 1200, comingSoon: true },
-        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, priceCents: 1200, comingSoon: true }
+        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
+        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
+        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
+        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, priceCents: 900, comingSoon: true }
       ],
       bundles: {
-        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 2900 },
-        seasonal_all: { label: "All-4 Seasonal Bundle", priceCents: 2900 }
+        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 2500 },
+        seasonal_all: { label: "All-4 Seasonal Bundle", priceCents: 2500 }
       },
       custom: {
-        custom_standard: { label: "Custom Branded Game", priceCents: 4500 },
-        custom_seasonal: { label: "Custom Seasonal Game", priceCents: 5500 }
+        custom_standard: { label: "Custom Branded Game", priceCents: 3500 },
+        custom_seasonal: { label: "Custom Seasonal Game", priceCents: 4500 }
       }
     };
 
