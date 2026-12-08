@@ -3922,11 +3922,18 @@
         }
     }
 
-    function openCustomGameOrderModal(isSeasonal) {
+        function openCustomGameOrderModal(isSeasonal) {
         const typeEl = document.getElementById("customOrderType");
         const titleEl = document.getElementById("customOrderModalTitle");
         const holidayWrap = document.getElementById("customOrderHolidayWrap");
+        const baseGameSel = document.getElementById("customOrderBaseGameSelect");
         const urlInput = document.getElementById("customOrderUrlInput");
+
+        if (baseGameSel && adminGameCatalog && Array.isArray(adminGameCatalog.standard)) {
+            baseGameSel.innerHTML = adminGameCatalog.standard
+                .map(g => `<option value="${escapeHtml(g.label)}">${escapeHtml(g.label)}</option>`)
+                .join("");
+        }
 
         typeEl.value = isSeasonal ? "custom_seasonal" : "custom_standard";
         titleEl.textContent = isSeasonal
@@ -3940,9 +3947,10 @@
     function submitCustomGameOrder(e) {
         e.preventDefault();
         const purchaseType = document.getElementById("customOrderType").value;
+        const baseGame = document.getElementById("customOrderBaseGameSelect")?.value || "";
         const websiteUrl = document.getElementById("customOrderUrlInput").value.trim();
         const holiday = document.getElementById("customOrderHolidaySelect").value;
-        buyGameItem(purchaseType, "", { websiteUrl, holiday });
+        buyGameItem(purchaseType, "", { websiteUrl, holiday, baseGame });
     }
     function renderMiniGamesEditor() {
         const list = document.getElementById('editorMiniGamesList');
@@ -3990,10 +3998,10 @@
                 oninput="editorSettings.funSectionSubtitle = this.value; markEditorDirty();">
         </div>
 
-        <div style="background:#fff0f5; border:1.5px solid #d85a82; border-radius:12px; padding:12px; margin-bottom:12px;">
+            <div style="background:#fff0f5; border:1.5px solid #d85a82; border-radius:12px; padding:12px; margin-bottom:12px;">
             <strong style="color:#d85a82; font-size:0.92rem;">Custom Branded Mini-Games</strong>
             <p style="font-size:0.78rem; color:#7a666d; margin:4px 0 10px;">
-                A one-of-a-kind mini-game built exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products to create a custom game complete with your own editable discount code.
+                Pick any of our 7 arcade games to customize exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products, complete with your own editable discount code.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
                 <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
@@ -4837,11 +4845,23 @@ function printPickList() {
     <div class="modal-box" style="max-width: 440px; grid-template-columns: 1fr; padding: 26px 24px; text-align: left;">
         <button type="button" class="modal-close" onclick="document.getElementById('customGameOrderModal').style.display='none'">&times;</button>
         <h3 id="customOrderModalTitle" style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 8px;">Order Custom Game</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px;">
-            I'll visit your website and pull your <strong>brand colors, store theme, and featured products</strong> to create a custom game complete with your own editable discount code. <em>(Delivered ready to play — no revisions.)</em>
+         <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px;">
+            Pick which of our <strong>7 arcade games</strong> you want reskinned — I'll visit your website and pull your <strong>brand colors, store theme, and featured products</strong>, complete with your own editable discount code. <em>(Delivered ready to play — no revisions.)</em>
         </p>
         <form onsubmit="submitCustomGameOrder(event)">
             <input type="hidden" id="customOrderType" value="custom_standard">
+            <div style="margin-bottom:10px;">
+                <label class="ed-label">Choose Which Game to Customize (1 of 7)</label>
+                <select id="customOrderBaseGameSelect" class="ed-input" required>
+                    <option value="Scratch">Scratch</option>
+                    <option value="Cash Catch">Cash Catch</option>
+                    <option value="Queen Match">Queen Match</option>
+                    <option value="Snoopy">Snoopy</option>
+                    <option value="Binder Stacker">Binder Stacker</option>
+                    <option value="Game 6">Game 6</option>
+                    <option value="Game 7">Game 7</option>
+                </select>
+            </div>
             <div id="customOrderHolidayWrap" style="display:none; margin-bottom:10px;">
                 <label class="ed-label">Choose Holiday Theme</label>
                 <select id="customOrderHolidaySelect" class="ed-input">
