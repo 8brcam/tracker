@@ -1,659 +1,875 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>North Country Cash Queen - Cash Catch</title>
-  <style>
-    body {
-      font-family: "Quicksand", "Trebuchet MS", sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      background: transparent;
-      user-select: none;
-      overflow: hidden;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Parcel Drop — Boutique Storefront Game</title>
+<style>
+  :root {
+    --bg-cream: #fdf8f4;
+    --bg-blush: #f7eae2;
+    --card-white: #ffffff;
+    --ink: #2b2220;
+    --muted: #7d6b66;
+    --accent: #d96b52;
+    --accent-dark: #b9513a;
+    --gold: #e5a93c;
+    --sage: #5c8a72;
+    --border: #ecd9cf;
+  }
 
-    .game-wrap {
-      position: relative;
-      width: 310px;
-      height: 430px;
-      border-radius: 26px;
-      overflow: hidden;
-      background: linear-gradient(180deg, #1b4332 0%, #2d6a4f 52%, #d8f3dc 88%, #ffffff 100%);
-      border: 3.5px solid #ffd166;
-      box-shadow: 0 12px 28px rgba(155, 34, 38, 0.3);
-      touch-action: none;
-      transition: box-shadow 0.15s ease;
-      flex-shrink: 0;
-    }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
 
-    .game-wrap.hurt {
-      box-shadow: 0 0 0 4px #e63946, 0 12px 28px rgba(230, 57, 70, 0.55);
-    }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-blush) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(43, 34, 32, 0.12);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+  }
 
-    .hud {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      font-weight: 800;
-      font-size: 12px;
-      color: #9b2226;
-      z-index: 2;
-    }
+  /* Header HUD */
+  .hud {
+    height: 48px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
+  }
 
-    .pill {
-      background: rgba(255, 255, 255, 0.95);
-      padding: 5px 9px;
-      border-radius: 14px;
-      border: 2px solid #ffd166;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-      pointer-events: none;
-      white-space: nowrap;
-    }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
-    .mute-btn {
-      background: rgba(255, 255, 255, 0.95);
-      border: 2px solid #ffd166;
-      border-radius: 50%;
-      width: 30px;
-      height: 30px;
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-      padding: 0;
-      flex-shrink: 0;
-    }
+  .pill {
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(43, 34, 32, 0.04);
+  }
 
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(255, 250, 250, 0.95);
-      backdrop-filter: blur(5px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      color: #9b2226;
-      z-index: 3;
-    }
-    .badge {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #1b4332;
-      background: #d8f3dc;
-      border: 1.5px solid #52b788;
-      padding: 4px 10px;
-      border-radius: 12px;
-      margin-bottom: 8px;
-    }
+  .pill span.val {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
 
-    .overlay h2 {
-      margin: 0 0 10px;
-      font-size: 20px;
-      color: #9b2226;
-    }
+  .lives {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
 
-    .rules {
-      background: #fff;
-      border: 2px solid #ffd166;
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 16px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      font-weight: 700;
-    }
+  .sound-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
 
-    .rules .good { color: #1b4332; }
-    .rules .bonus { color: #b5651d; }
-    .rules .bad  { color: #d90429; }
-    .rules .tip  {
-      color: #2d6a4f;
-      font-size: 13px;
-      line-height: 1.45;
-      margin-top: 6px;
-    }
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
 
-    .btn {
-      background: linear-gradient(135deg, #d90429, #9b2226);
-      color: #fff;
-      border: 2px solid #ffd166;
-      padding: 10px 26px;
-      border-radius: 22px;
-      font-family: inherit;
-      font-weight: 800;
-      font-size: 15px;
-      cursor: pointer;
-      box-shadow: 0 6px 14px rgba(155, 34, 38, 0.35);
-      transition: transform 0.15s ease;
-    }
+  /* Playfield */
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
 
-    .btn:hover {
-      transform: scale(1.05);
-    }
-  </style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    right: 14px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold), var(--accent));
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(253, 248, 244, 0.94);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 22px 20px;
+    z-index: 10;
+    transition: opacity 0.22s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: var(--bg-blush);
+    color: var(--accent-dark);
+    border: 1px solid var(--border);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .title {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 16px;
+    max-width: 245px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(43, 34, 32, 0.04);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--bg-cream);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(217, 107, 82, 0.32);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
 </head>
 <body>
-  <div class="game-wrap" id="wrap">
-    <div class="hud">
-      <div class="pill">💵 $<span id="score">0</span></div>
-      <div class="pill">Lv <span id="levelNum">1</span>/5</div>
-      <div class="pill" id="lives">❤️❤️❤️</div>
-      <button class="mute-btn" id="muteBtn" type="button" title="Toggle Music">🔊</button>
+
+<div class="game-wrap" id="gameWrap">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">LVL <span class="val" id="hudLevel">1</span>/3</div>
+      <div class="pill">GOAL <span class="val" id="hudCaught">0</span>/<span id="hudTarget">10</span></div>
     </div>
-
-    <canvas id="game" width="310" height="430"></canvas>
-
-    <div class="overlay" id="overlay">
-      <div class="badge">👑 North Country Cash Queen 💵</div>
-      <h2>💰 Cash Catch</h2>
-      <div class="rules">
-        <div class="good">✅ Catch every 💵 $10 Note</div>
-        <div class="bonus">✨ Rare 👑 $50 Queen Crown</div>
-        <div class="bad">❌ Dodge the 🚫 Debt</div>
-        <div class="tip">Save $500 per level across 5 challenges!</div>
-      </div>
-      <button class="btn" id="startBtn" type="button">Play Level 1</button>
+    <div class="hud-group">
+      <div class="lives" id="hudLives">❤️❤️❤️</div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">🔊</button>
     </div>
   </div>
-  <script>
-    (function () {
-      const canvas = document.getElementById("game");
-      const ctx = canvas.getContext("2d");
-      const wrap = document.getElementById("wrap");
-      const overlay = document.getElementById("overlay");
-      const scoreEl = document.getElementById("score");
-      const levelEl = document.getElementById("levelNum");
-      const livesEl = document.getElementById("lives");
-      const startBtn = document.getElementById("startBtn");
-      const muteBtn = document.getElementById("muteBtn");
 
-      function fitFrame() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        if (vw > 0 && vh > 0 && (vw < 320 || vh < 440)) {
-          const s = Math.min((vw - 8) / 310, (vh - 8) / 430, 1);
-          wrap.style.transform = "scale(" + s + ")";
-          wrap.style.transformOrigin = "center center";
-        } else {
-          wrap.style.transform = "";
-        }
-      }
-      fitFrame();
-      window.addEventListener("resize", fitFrame);
-      let running = false;
-      let muted = false;
-      let score = 0;
-      let level = 1;
-      const maxLevels = 5;
-      const goalPerLevel = 500;
-      let items = [];
-      let popups = [];
-      let spawnTimer = 0;
-      let playerX = 155;
-      const playerW = 86;
-      const playerH = 32;
-      let audioCtx = null;
-      let songTimer = null;
-      let noteIndex = 0;
+  <!-- Game Stage -->
+  <div class="stage" id="stage">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <canvas id="gameCanvas" width="310" height="382"></canvas>
 
-      const levelMessages = {
-        1: {
-          title: "Level 1 Complete! 🎉",
-          msg: "First $500 stuffed! Small daily deposits turn into big peace of mind."
-        },
-        2: {
-          title: "Level 2 Complete! 🌟",
-          msg: "$1,000 saved! Every envelope you fill brings you closer to a debt-free life."
-        },
-        3: {
-          title: "Level 3 Complete! 💵",
-          msg: "$1,500 stashed! Consistency beats perfection—your future self is cheering you on!"
-        },
-        4: {
-          title: "Level 4 Complete! 👑",
-          msg: "$2,000 banked! One final stretch to hit your ultimate $2,500 Cash Queen goal!"
-        }
-      };
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">Boutique Mini-Game</div>
+      <div class="title">Parcel Drop</div>
+      <div class="subtitle">Slide your boutique tote to catch fresh orders across 3 lively levels!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">🛍️</div>
+          <div>Drag or move cursor to slide your <b>Tote</b></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">📦</div>
+          <div>Catch parcels &amp; VIP gold boxes (<b>+2</b>)</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">🏷️</div>
+          <div>Dodge damaged return tags or lose a heart</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn">Start Catching</button>
+    </div>
 
-      const N = {
-        C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.00, C6: 1046.50
-      };
-      const cashGroove = [
-        [N.C5, 1], [N.E5, 1], [N.G5, 1], [N.A5, 1],
-        [N.G5, 1.5], [N.E5, 0.5], [N.C5, 2],
-        [N.D5, 1], [N.E5, 1], [N.G5, 1], [N.E5, 1],
-        [N.D5, 2], [N.G5, 2],
-        [N.C5, 1], [N.E5, 1], [N.G5, 1], [N.A5, 1],
-        [N.C6, 1.5], [N.A5, 0.5], [N.G5, 2],
-        [N.E5, 1], [N.G5, 1], [N.E5, 1], [N.D5, 1],
-        [N.C5, 4]
-      ];
+    <!-- Level Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Level 1 Complete</div>
+      <div class="title" id="levelTitle">Order Packed!</div>
+      <div class="subtitle" id="levelSub">Ready for faster deliveries in Level 2?</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlScoreVal">0</div>
+          <div class="stat-lbl">Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlStreakVal">0</div>
+          <div class="stat-lbl">Best Streak</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn">Next Level</button>
+    </div>
 
-      function ensureAudio() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx && AC) audioCtx = new AC();
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      }
+    <!-- Game Over / Victory Overlay (No Promo Code) -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">All Levels Cleared</div>
+      <div class="title" id="endTitle">Boutique Champion!</div>
+      <div class="subtitle" id="endSub">Every single parcel landed safely in your tote.</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalScoreVal">0</div>
+          <div class="stat-lbl">Final Score</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalCaughtVal">0</div>
+          <div class="stat-lbl">Parcels Caught</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn">Play Again</button>
+    </div>
+  </div>
+</div>
 
-      function startMusic() {
-        stopMusic();
-        ensureAudio();
-        noteIndex = 0;
+<script>
+(function() {
+  const wrap = document.getElementById('gameWrap');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
 
-        function playNextNote() {
-          if (!running) return;
-          const [freq, beats] = cashGroove[noteIndex];
-          const sec = beats * 0.22;
+  const hudLevel = document.getElementById('hudLevel');
+  const hudCaught = document.getElementById('hudCaught');
+  const hudTarget = document.getElementById('hudTarget');
+  const hudLives = document.getElementById('hudLives');
+  const progressFill = document.getElementById('progressFill');
+  const soundBtn = document.getElementById('soundBtn');
 
-          if (!muted && freq > 0 && audioCtx) {
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now);
+  const startOverlay = document.getElementById('startOverlay');
+  const levelOverlay = document.getElementById('levelOverlay');
+  const endOverlay = document.getElementById('endOverlay');
 
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.065, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0008, now + sec * 0.92);
+  const startBtn = document.getElementById('startBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const restartBtn = document.getElementById('restartBtn');
 
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + sec);
-          }
+  // Auto-Fit Scaler for 310x430 Storefront Container
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const scale = Math.min(ww / 310, wh / 430, 1);
+    wrap.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitFrame);
+  fitFrame();
 
-          noteIndex = (noteIndex + 1) % cashGroove.length;
-          songTimer = setTimeout(playNextNote, sec * 1000);
-        }
+  // Balanced Medium-Volume Groovy Marimba & Warm Bass Audio Engine
+  let audioCtx = null;
+  let soundOn = true;
+  let bgmTimer = null;
+  let stepIndex = 0;
 
-        playNextNote();
-      }
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
 
-      function stopMusic() {
-        if (songTimer) {
-          clearTimeout(songTimer);
-          songTimer = null;
-        }
-      }
+  function playMarimbaNote(freq, duration, volume = 0.085, type = 'triangle') {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const overtone = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const overGain = audioCtx.createGain();
 
-      muteBtn.addEventListener("click", () => {
-        muted = !muted;
-        muteBtn.textContent = muted ? "🔇" : "🔊";
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Subtle wooden marimba harmonic
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 4, now);
+    overGain.gain.setValueAtTime(volume * 0.22, now);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    overtone.connect(overGain);
+    overGain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + duration + 0.02);
+    overtone.stop(now + 0.06);
+  }
+
+  // Cheerful 116 BPM Marimba & Bass Groove (Medium Volume, No Harsh Percussion)
+  const melodySeq = [
+    523.25, 0, 659.25, 783.99,
+    659.25, 0, 587.33, 659.25,
+    523.25, 0, 392.00, 440.00,
+    523.25, 587.33, 659.25, 0
+  ];
+  const bassSeq = [
+    130.81, 0, 196.00, 0,
+    146.83, 0, 220.00, 0,
+    130.81, 0, 164.81, 0,
+    196.00, 0, 146.83, 0
+  ];
+
+  function startMusic() {
+    stopMusic();
+    if (!soundOn) return;
+    initAudio();
+    stepIndex = 0;
+    bgmTimer = setInterval(() => {
+      if (!soundOn || !playing) return;
+      const mFreq = melodySeq[stepIndex % melodySeq.length];
+      const bFreq = bassSeq[stepIndex % bassSeq.length];
+      if (mFreq > 0) playMarimbaNote(mFreq, 0.24, 0.08, 'triangle');
+      if (bFreq > 0) playMarimbaNote(bFreq, 0.32, 0.065, 'sine');
+      stepIndex++;
+    }, 255); // ~116 BPM eighth-note bounce
+  }
+
+  function stopMusic() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (kind === 'catch') {
+      playMarimbaNote(587.33, 0.14, 0.11, 'triangle');
+      setTimeout(() => playMarimbaNote(880.00, 0.18, 0.11, 'triangle'), 55);
+    } else if (kind === 'vip') {
+      playMarimbaNote(659.25, 0.14, 0.12, 'triangle');
+      setTimeout(() => playMarimbaNote(830.61, 0.14, 0.12, 'triangle'), 55);
+      setTimeout(() => playMarimbaNote(1046.50, 0.24, 0.13, 'triangle'), 110);
+    } else if (kind === 'bad') {
+      playMarimbaNote(220.00, 0.18, 0.12, 'sawtooth');
+      setTimeout(() => playMarimbaNote(164.81, 0.24, 0.12, 'sawtooth'), 70);
+    } else if (kind === 'win') {
+      [523.25, 659.25, 783.99, 1046.50].forEach((n, idx) => {
+        setTimeout(() => playMarimbaNote(n, 0.26, 0.12, 'triangle'), idx * 85);
       });
-      function playChime(type) {
-        if (muted) return;
-        ensureAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
+    }
+  }
 
-        if (type === "bad") {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(150, now);
-          osc.frequency.exponentialRampToValueAtTime(95, now + 0.24);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.25);
-        } else if (type === "crown") {
-          const notes = [1046.5, 1318.51, 1567.98, 2093.0];
-          notes.forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            const t = now + idx * 0.055;
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.001, t);
-            gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(t);
-            osc.stop(t + 0.3);
-          });
-        } else if (type === "levelup") {
-          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
-          notes.forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            const t = now + idx * 0.07;
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.001, t);
-            gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(t);
-            osc.stop(t + 0.36);
-          });
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn && playing) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+
+  // 3-Level Configuration
+  const LEVELS = [
+    { level: 1, target: 10, spawnMs: 920, speedMin: 1.8, speedMax: 2.6, badChance: 0.18, vipChance: 0.16 },
+    { level: 2, target: 15, spawnMs: 740, speedMin: 2.4, speedMax: 3.4, badChance: 0.24, vipChance: 0.18 },
+    { level: 3, target: 20, spawnMs: 600, speedMin: 3.0, speedMax: 4.2, badChance: 0.28, vipChance: 0.20 }
+  ];
+
+  let currentLevelIdx = 0;
+  let caughtInLevel = 0;
+  let totalCaught = 0;
+  let score = 0;
+  let streak = 0;
+  let bestStreak = 0;
+  let lives = 3;
+  let playing = false;
+  let lastTime = 0;
+  let spawnTimer = 0;
+  let items = [];
+  let popups = [];
+
+  const tote = {
+    x: 155,
+    y: 334,
+    w: 76,
+    h: 44
+  };
+
+  function updateHUD() {
+    const cfg = LEVELS[currentLevelIdx];
+    hudLevel.textContent = cfg.level;
+    hudCaught.textContent = caughtInLevel;
+    hudTarget.textContent = cfg.target;
+    hudLives.textContent = '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives));
+    const pct = Math.min(100, (caughtInLevel / cfg.target) * 100);
+    progressFill.style.width = `${pct}%`;
+  }
+
+  function spawnItem() {
+    const cfg = LEVELS[currentLevelIdx];
+    const r = Math.random();
+    let type = 'parcel';
+    if (r < cfg.badChance) type = 'bad';
+    else if (r < cfg.badChance + cfg.vipChance) type = 'vip';
+
+    const radius = 19;
+    const x = radius + 12 + Math.random() * (canvas.width - (radius + 12) * 2);
+    const speed = cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin);
+
+    items.push({
+      x,
+      y: -24,
+      r: radius,
+      speed,
+      type,
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function addPopup(x, y, text, color) {
+    popups.push({ x, y, text, color, alpha: 1, vy: -1.1 });
+  }
+
+  function startLevel(idx) {
+    currentLevelIdx = idx;
+    caughtInLevel = 0;
+    items = [];
+    popups = [];
+    spawnTimer = 0;
+    playing = true;
+    lastTime = performance.now();
+
+    startOverlay.classList.add('hidden');
+    levelOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  function resetFullGame() {
+    score = 0;
+    totalCaught = 0;
+    streak = 0;
+    bestStreak = 0;
+    lives = 3;
+    tote.x = canvas.width / 2;
+    startLevel(0);
+  }
+
+  function handleLevelClear() {
+    playing = false;
+    stopMusic();
+    playSfx('win');
+
+    if (currentLevelIdx < LEVELS.length - 1) {
+      const clearedNum = LEVELS[currentLevelIdx].level;
+      document.getElementById('levelBadge').textContent = `Level ${clearedNum} Complete`;
+      document.getElementById('levelTitle').textContent = clearedNum === 1 ? 'Order Packed!' : 'Express Rush Cleared!';
+      document.getElementById('levelSub').textContent = `Get ready for Level ${clearedNum + 1} — faster drops ahead!`;
+      document.getElementById('lvlScoreVal').textContent = score;
+      document.getElementById('lvlStreakVal').textContent = bestStreak;
+      levelOverlay.classList.remove('hidden');
+    } else {
+      document.getElementById('endBadge').textContent = 'All 3 Levels Cleared';
+      document.getElementById('endTitle').textContent = 'Boutique Champion!';
+      document.getElementById('endSub').textContent = 'Every single parcel landed safely in your tote.';
+      document.getElementById('finalScoreVal').textContent = score;
+      document.getElementById('finalCaughtVal').textContent = totalCaught;
+      endOverlay.classList.remove('hidden');
+    }
+  }
+
+  function handleGameOver() {
+    playing = false;
+    stopMusic();
+    document.getElementById('endBadge').textContent = 'Shift Over';
+    document.getElementById('endTitle').textContent = 'Out of Hearts!';
+    document.getElementById('endSub').textContent = 'Watch out for those red return tags next run.';
+    document.getElementById('finalScoreVal').textContent = score;
+    document.getElementById('finalCaughtVal').textContent = totalCaught;
+    endOverlay.classList.remove('hidden');
+  }
+
+  // Pointer & Touch Controls
+  function moveToteFromClientX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const relX = ((clientX - rect.left) / rect.width) * canvas.width;
+    const halfW = tote.w / 2;
+    tote.x = Math.max(halfW + 6, Math.min(canvas.width - halfW - 6, relX));
+  }
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!playing) return;
+    moveToteFromClientX(e.clientX);
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (!playing) return;
+    moveToteFromClientX(e.clientX);
+  });
+
+  // Drawing Helpers
+  function drawTote() {
+    const x = tote.x - tote.w / 2;
+    const y = tote.y;
+    const w = tote.w;
+    const h = tote.h;
+
+    ctx.save();
+    // Tote handles
+    ctx.strokeStyle = '#b9513a';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(tote.x - 15, y + 2, 11, Math.PI, 0, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(tote.x + 15, y + 2, 11, Math.PI, 0, false);
+    ctx.stroke();
+
+    // Tote bag body
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#d96b52';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, [6, 6, 14, 14]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Accent stripe
+    ctx.fillStyle = '#f7eae2';
+    ctx.fillRect(x + 3, y + 8, w - 6, 8);
+
+    // "TOTE" label
+    ctx.fillStyle = '#2b2220';
+    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TOTE', tote.x, y + 28);
+    ctx.restore();
+  }
+
+  function drawItem(it) {
+    ctx.save();
+    ctx.translate(it.x, it.y);
+    ctx.rotate(Math.sin(it.wobble) * 0.08);
+
+    if (it.type === 'parcel') {
+      // Kraft boutique box
+      ctx.fillStyle = '#e7b98a';
+      ctx.strokeStyle = '#9e6b3b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-16, -15, 32, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ribbon
+      ctx.fillStyle = '#d96b52';
+      ctx.fillRect(-3, -15, 6, 30);
+      ctx.fillRect(-16, -3, 32, 6);
+    } else if (it.type === 'vip') {
+      // Gold VIP gift box
+      ctx.fillStyle = '#f7cf68';
+      ctx.strokeStyle = '#b88214';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-17, -16, 34, 32, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-3, -16, 6, 32);
+      ctx.fillStyle = '#7a5200';
+      ctx.font = '800 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VIP', 0, 1);
+    } else {
+      // Return tag hazard
+      ctx.fillStyle = '#e04f4f';
+      ctx.strokeStyle = '#8f1d1d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✕', 0, 1);
+    }
+
+    ctx.restore();
+  }
+
+  function drawPopups() {
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y += p.vy;
+      p.alpha -= 0.025;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    if (!playing) return;
+    const dt = Math.min(40, now - lastTime);
+    lastTime = now;
+
+    const cfg = LEVELS[currentLevelIdx];
+    spawnTimer += dt;
+    if (spawnTimer >= cfg.spawnMs) {
+      spawnTimer = 0;
+      spawnItem();
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle floor shelf line
+    ctx.strokeStyle = 'rgba(217, 107, 82, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, tote.y + tote.h + 2);
+    ctx.lineTo(canvas.width - 16, tote.y + tote.h + 2);
+    ctx.stroke();
+
+    // Update & draw falling items
+    const toteLeft = tote.x - tote.w / 2 - 6;
+    const toteRight = tote.x + tote.w / 2 + 6;
+    const toteTop = tote.y - 6;
+    const toteBottom = tote.y + tote.h;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.speed * (dt / 16.67);
+      it.wobble += 0.08;
+
+      // Check catch collision
+      const caught =
+        it.y + it.r >= toteTop &&
+        it.y - it.r <= toteBottom &&
+        it.x >= toteLeft &&
+        it.x <= toteRight;
+
+      if (caught) {
+        items.splice(i, 1);
+        if (it.type === 'bad') {
+          lives--;
+          streak = 0;
+          playSfx('bad');
+          addPopup(it.x, tote.y - 10, '-1 ❤️', '#d93838');
+          updateHUD();
+          if (lives <= 0) {
+            handleGameOver();
+            return;
+          }
         } else {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(1046.5, now);
-          osc.frequency.setValueAtTime(1318.5, now + 0.05);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.16);
-        }
-      }
+          const gain = it.type === 'vip' ? 2 : 1;
+          caughtInLevel += gain;
+          totalCaught += gain;
+          streak++;
+          if (streak > bestStreak) bestStreak = streak;
+          score += (it.type === 'vip' ? 25 : 10) + Math.min(streak * 2, 20);
+          playSfx(it.type === 'vip' ? 'vip' : 'catch');
+          addPopup(
+            it.x,
+            tote.y - 10,
+            it.type === 'vip' ? '+2 VIP!' : '+1',
+            it.type === 'vip' ? '#b88214' : '#5c8a72'
+          );
+          updateHUD();
 
-      wrap.addEventListener("pointermove", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        playerX = Math.max(playerW / 2, Math.min(canvas.width - playerW / 2, x));
-      });
-
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft") playerX = Math.max(playerW / 2, playerX - 28);
-        if (e.key === "ArrowRight") playerX = Math.min(canvas.width - playerW / 2, playerX + 28);
-      });
-
-      function updateLivesUI() {
-        livesEl.textContent = "❤️".repeat(Math.max(0, lives)) || "💔";
-      }
-
-      function addPopup(text, x, y, color) {
-        popups.push({ text, x, y, color, alpha: 1 });
-      }
-
-      function handleLevelProgress() {
-        const target = level * goalPerLevel;
-        if (score < target) return;
-
-        running = false;
-        stopMusic();
-        items = [];
-        popups = [];
-        playChime("levelup");
-
-        if (level >= maxLevels) {
-          overlay.innerHTML = `
-            <div class="badge">👑 Cash Queen Champion 💵</div>
-            <h2>You Did It! $2,500 Saved!</h2>
-            <div class="rules">
-              <div class="good">🎉 All 5 Levels Completed!</div>
-              <div class="tip">You dodged the debt, stuffed every envelope, and proved that small, steady steps build real financial freedom!</div>
-            </div>
-            <button class="btn" id="restartBtn" type="button">Play Again</button>
-          `;
-          overlay.style.display = "flex";
-          document.getElementById("restartBtn").addEventListener("click", startNewGame);
-        } else {
-          const info = levelMessages[level];
-          const nextLv = level + 1;
-          const bonusHeart = lives < 3 ? " (+1 ❤️ Restored!)" : "";
-          if (lives < 3) {
-            lives++;
-            updateLivesUI();
-          }
-
-          overlay.innerHTML = `
-            <div class="badge">👑 North Country Cash Queen 💵</div>
-            <h2>${info.title}</h2>
-            <div class="rules">
-              <div class="good">Savings: $${score} / $${nextLv * goalPerLevel} Goal${bonusHeart}</div>
-              <div class="tip">${info.msg}</div>
-            </div>
-            <button class="btn" id="nextLevelBtn" type="button">Start Level ${nextLv}</button>
-          `;
-          overlay.style.display = "flex";
-          document.getElementById("nextLevelBtn").addEventListener("click", () => {
-            level = nextLv;
-            levelEl.textContent = level;
-            resumeLevel();
-          });
-        }
-      }
-
-      function loseLife(reason, x, y) {
-        lives--;
-        playChime("bad");
-        updateLivesUI();
-        addPopup(reason, Math.max(58, Math.min(canvas.width - 58, x)), y, "#ffd166");
-
-        wrap.classList.add("hurt");
-        setTimeout(() => wrap.classList.remove("hurt"), 180);
-
-        if (lives <= 0) {
-          running = false;
-          stopMusic();
-          overlay.innerHTML = `
-            <div class="badge">👑 North Country Cash Queen 💵</div>
-            <h2>Game Over!</h2>
-            <div class="rules">
-              <div>${reason} (Reached Level ${level})</div>
-              <div style="margin-top:6px; font-size:15px;">Total Savings: <span class="good">$${score}</span></div>
-            </div>
-            <button class="btn" id="restartBtn" type="button">Try Again</button>
-          `;
-          overlay.style.display = "flex";
-          document.getElementById("restartBtn").addEventListener("click", startNewGame);
-        }
-      }
-
-      function resumeLevel() {
-        items = [];
-        popups = [];
-        spawnTimer = 0;
-        running = true;
-        overlay.style.display = "none";
-        startMusic();
-        requestAnimationFrame(loop);
-      }
-
-      function startNewGame() {
-        score = 0;
-        level = 1;
-        lives = 3;
-        scoreEl.textContent = "0";
-        levelEl.textContent = "1";
-        updateLivesUI();
-        resumeLevel();
-      }
-
-      startBtn.addEventListener("click", startNewGame);
-
-      function spawnItem() {
-        const levelBoost = (level - 1) * 0.25;
-        const debtChance = 0.24 + (level - 1) * 0.025;
-        const roll = Math.random();
-
-        if (roll < debtChance) {
-          items.push({
-            type: "debt",
-            x: 28 + Math.random() * (canvas.width - 56),
-            y: -20,
-            speed: 1.65 + Math.random() * 0.75 + levelBoost
-          });
-        } else if (roll < debtChance + 0.11) {
-          items.push({
-            type: "crown",
-            icon: "👑",
-            value: 50,
-            x: 28 + Math.random() * (canvas.width - 56),
-            y: -20,
-            speed: 2.0 + Math.random() * 0.7 + levelBoost
-          });
-        } else {
-          items.push({
-            type: "cash",
-            icon: "💵",
-            value: 10,
-            x: 28 + Math.random() * (canvas.width - 56),
-            y: -20,
-            speed: 1.65 + Math.random() * 0.75 + levelBoost
-          });
-        }
-      }
-
-      function drawBackground() {
-        ctx.fillStyle = "rgba(255, 209, 102, 0.75)";
-        ctx.font = "11px sans-serif";
-        ctx.fillText("✨", 35, 58);
-        ctx.fillText("✨", 265, 72);
-        ctx.fillText("✨", 150, 48);
-      }
-      function drawRoundedBox(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-      }
-
-      function drawBinder(x, y) {
-        ctx.save();
-        ctx.translate(x - playerW / 2, y);
-        ctx.fillStyle = "#c1121f";
-        ctx.strokeStyle = "#ffd166";
-        ctx.lineWidth = 2.5;
-        drawRoundedBox(0, 0, playerW, playerH, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 12px Quicksand, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("👑 BINDER 💵", playerW / 2, 20);
-        ctx.restore();
-      }
-
-      function loop() {
-        if (!running) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawBackground();
-
-        const spawnRate = Math.max(36, 48 - (level - 1) * 3);
-        spawnTimer++;
-        if (spawnTimer > spawnRate) {
-          spawnItem();
-          spawnTimer = 0;
-        }
-
-        const catchY = canvas.height - 56;
-        drawBinder(playerX, catchY);
-
-        ctx.textAlign = "center";
-
-        for (let i = items.length - 1; i >= 0; i--) {
-          const it = items[i];
-          it.y += it.speed;
-
-          if (it.type === "debt") {
-            ctx.save();
-            ctx.fillStyle = "#d90429";
-            ctx.strokeStyle = "#ffd166";
-            ctx.lineWidth = 2;
-            drawRoundedBox(it.x - 24, it.y - 16, 48, 22, 11);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 11px Quicksand, sans-serif";
-            ctx.fillText("DEBT", it.x, it.y - 1);
-            ctx.restore();
-          } else if (it.type === "crown") {
-            ctx.save();
-            ctx.shadowColor = "#ffd166";
-            ctx.shadowBlur = 14;
-            ctx.font = "28px sans-serif";
-            ctx.fillText(it.icon, it.x, it.y);
-            ctx.restore();
-          } else {
-            ctx.font = "26px sans-serif";
-            ctx.fillText(it.icon, it.x, it.y);
-          }
-
-          if (
-            it.y >= catchY &&
-            it.y <= catchY + playerH + 10 &&
-            Math.abs(it.x - playerX) < playerW / 2 + 12
-          ) {
-            items.splice(i, 1);
-            if (it.type === "debt") {
-              loseLife("Hit Debt! -1❤️", it.x, catchY - 10);
-            } else if (it.type === "crown") {
-              score += 50;
-              scoreEl.textContent = score;
-              playChime("crown");
-              addPopup("+$50 QUEEN! 👑", it.x, catchY - 10, "#ffd166");
-              handleLevelProgress();
-            } else {
-              score += 10;
-              scoreEl.textContent = score;
-              playChime("cash");
-              addPopup("+$10 💵", it.x, catchY - 10, "#ffd166");
-              handleLevelProgress();
-            }
-            if (!running) return;
-            continue;
-          }
-
-          if (it.y > canvas.height - 15) {
-            items.splice(i, 1);
-            if (it.type === "cash") {
-              loseLife("Missed a Note! -1❤️", it.x, canvas.height - 35);
-              if (!running) return;
-            }
+          if (caughtInLevel >= cfg.target) {
+            handleLevelClear();
+            return;
           }
         }
-
-        for (let i = popups.length - 1; i >= 0; i--) {
-          const p = popups[i];
-          p.y -= 0.9;
-          p.alpha -= 0.022;
-          if (p.alpha <= 0) {
-            popups.splice(i, 1);
-            continue;
-          }
-          ctx.save();
-          ctx.globalAlpha = p.alpha;
-          ctx.font = "bold 13px Quicksand, sans-serif";
-          ctx.fillStyle = p.color;
-          ctx.fillText(p.text, p.x, p.y);
-          ctx.restore();
-        }
-
-        requestAnimationFrame(loop);
+        continue;
       }
-    })();
-  </script>
+
+      // Missed bottom
+      if (it.y - it.r > canvas.height) {
+        items.splice(i, 1);
+        if (it.type !== 'bad') {
+          streak = 0;
+        }
+        continue;
+      }
+
+      drawItem(it);
+    }
+
+    drawTote();
+    drawPopups();
+
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', resetFullGame);
+  nextLevelBtn.addEventListener('click', () => startLevel(currentLevelIdx + 1));
+  restartBtn.addEventListener('click', resetFullGame);
+})();
+</script>
 </body>
 </html>
