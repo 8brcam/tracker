@@ -1077,13 +1077,35 @@
             </button>
         </section>
 
-                <!-- Mini-Games Pop-up Modal (Mobile-Optimized Edge-to-Edge Arcade) -->
+        <!-- Mini-Games Pop-up Modal (Mobile-Optimized Edge-to-Edge Arcade) -->
         <style>
+            .game-select-wrap {
+                position: relative;
+                width: 100%;
+            }
+            .game-select-wrap::after {
+                content: "▼";
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                background: var(--soft-pink);
+                color: var(--primary-pink);
+                font-size: 11px;
+                font-weight: 800;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: none;
+            }
             #gameSelectDropdown {
                 width: 100%;
-                padding: 9px 36px 9px 14px;
+                padding: 10px 44px 10px 14px;
                 border-radius: 14px;
-                border: 1.5px solid var(--rose-gold);
+                border: 2px solid var(--primary-pink);
                 background-color: var(--card-bg);
                 color: var(--text-dark);
                 font-family: 'Poppins', sans-serif;
@@ -1093,15 +1115,11 @@
                 box-shadow: 0 3px 0 var(--soft-pink);
                 appearance: none;
                 -webkit-appearance: none;
-                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d85a82' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-                background-repeat: no-repeat;
-                background-position: right 12px center;
-                background-size: 16px;
                 transition: border-color 0.15s ease;
             }
             #gameSelectDropdown:focus {
                 outline: none;
-                border-color: var(--primary-pink);
+                border-color: var(--rose-gold);
             }
         </style>
 
@@ -1122,7 +1140,12 @@
                             <button type="button" onclick="closeGamesModal()" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: var(--card-bg); border: 1.5px solid var(--rose-gold); font-size: 1.25rem; line-height: 1; color: var(--primary-pink); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); flex-shrink: 0;">&times;</button>
                         </div>
 
-                        <select id="gameSelectDropdown" aria-label="Switch Mini-Game" onchange="switchGameFromDropdown(this)"></select>
+                        <div style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-align: left; margin: 0 0 4px 4px;">
+                            Switch Game (<span id="activeGamesCountLabel">2</span> available):
+                        </div>
+                        <div class="game-select-wrap">
+                            <select id="gameSelectDropdown" aria-label="Switch Mini-Game" onchange="switchGameFromDropdown(this)"></select>
+                        </div>
                     </div>
 
                     <!-- Large Responsive Game Screen -->
@@ -1200,6 +1223,9 @@
 
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
+
+                                const countLabel = document.getElementById('activeGamesCountLabel');
+                if (countLabel) countLabel.textContent = activeGames.length;
 
                 const dropdown = document.getElementById('gameSelectDropdown');
                 if (dropdown) {
