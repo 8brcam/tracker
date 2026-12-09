@@ -4092,24 +4092,31 @@
                     ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
                     : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('${buyType}', '${g.id}')">Unlock ${priceLabel}</button>`);
 
-                        const isPaidUnlocked = unlocked && !(isStd && g.free);
+            const isPaidUnlocked = unlocked && !(isStd && g.free);
+            const customTitle = (editorSettings.gameNames[g.id] || '').trim();
             const displayNameVal = editorSettings.gameNames[g.id] !== undefined ? editorSettings.gameNames[g.id] : g.label;
 
             return `<div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                         ${toggleHtml}
-                        <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
+                        <span style="font-size:0.85rem; font-weight:600; color:#3a2e32; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            ${escapeHtml(customTitle || g.label)}
+                        </span>
                         ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
                     </div>
-                    <div>${actionHtml}</div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                        ${isPaidUnlocked ? `<button type="button" onclick="const box = document.getElementById('rename-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">Rename</button>` : ''}
+                        ${actionHtml}
+                    </div>
                 </div>
                 ${isPaidUnlocked ? `
-                <div style="margin-top:6px;">
-                    <input class="ed-input" type="text" placeholder="Custom game display name..."
+                <div id="rename-game-${g.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce;">
+                    <label class="ed-label" style="margin:0 0 3px; font-size:0.74rem;">Display Name on Shop:</label>
+                    <input class="ed-input" type="text" placeholder="Enter custom game name..."
                         value="${escapeHtml(displayNameVal)}"
                         oninput="editorSettings.gameNames['${g.id}'] = this.value; markEditorDirty();"
-                        style="padding:5px 9px; font-size:0.8rem; margin:0;">
+                        style="padding:5px 9px; font-size:0.82rem; margin:0;">
                 </div>` : ''}
             </div>`;
         };
