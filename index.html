@@ -2378,7 +2378,7 @@
                             dlBox.style.display = 'block';
                             dlBox.innerHTML = `<div style="font-weight:700; color:var(--primary-pink); margin-bottom:8px;">Your Digital Downloads Are Ready:</div>` +
                                 resData.downloads.map(d => `
-                                    <a href="${d.url}" download class="btn-pink" style="display:block; text-decoration:none; margin-bottom:8px; padding:10px 16px;">
+                                    <a href="${d.url}" download class="btn-pink" style="display:block; text-decoration:none; margin-bottom:8px; padding:10px 14px; overflow-wrap:anywhere; word-break:break-word; line-height:1.35;">
                                         Download ${escapeHtml(d.name)}
                                     </a>
                                 `).join('');
