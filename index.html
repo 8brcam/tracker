@@ -4044,12 +4044,12 @@
         document.getElementById("customGameOrderModal").style.display = "flex";
     }
 
-    function submitCustomGameOrder(e) {
+        function submitCustomGameOrder(e) {
         e.preventDefault();
         const purchaseType = document.getElementById("customOrderType").value;
         const baseGame = document.getElementById("customOrderBaseGameSelect")?.value || "";
         const websiteUrl = document.getElementById("customOrderUrlInput").value.trim();
-        const holiday = document.getElementById("customOrderHolidaySelect").value;
+        const holiday = purchaseType === "custom_seasonal" ? document.getElementById("customOrderHolidaySelect").value : "";
         buyGameItem(purchaseType, "", { websiteUrl, holiday, baseGame });
     }
        function renderMiniGamesEditor() {
