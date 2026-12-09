@@ -4196,39 +4196,7 @@
             </details>`;
         });
 
-        list.innerHTML = html;
-    }
-
-        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
-            <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions</strong>
-            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-4 Seasonal Bundle — $25 (Save $11)</button>` : ''}
-        </div>`;
-
-        html += adminGameCatalog.seasonal.map(g => {
-            const unlocked = unlockedSet.has(g.id);
-            const toggleHtml = unlocked
-                ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
-                    <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
-                        onchange="editorSettings.gameToggles['${g.id}'] = this.checked; markEditorDirty();">
-                    <span class="ed-toggle-slider"></span>
-                   </label>`
-                : `<span>&#128274;</span>`;
-            const actionHtml = unlocked
-                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
-                : (g.comingSoon
-                    ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
-                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('single_seasonal', '${g.id}')">Unlock $9</button>`);
-
-            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    ${toggleHtml}
-                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
-                </div>
-                <div>${actionHtml}</div>
-            </div>`;
-        }).join('');
-
-        list.innerHTML = html;
+         list.innerHTML = html;
     }
 
 
