@@ -560,7 +560,7 @@ export default {
                 <div><strong>Email:</strong> \${o.ownerEmail} &bull; <strong>Order ID:</strong> \${o.id}</div>
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-                <div><small>Button Label</small><input id="lbl-\${o.id}" value="\${o.label || (o.holiday ? o.holiday + ' ' + o.baseGame : 'Custom ' + o.baseGame)}"></div>
+                <div><small>Button Label</small><input id="lbl-\${o.id}" value="\${o.label || (o.type === 'custom_seasonal' && o.holiday ? o.holiday + ' ' + o.baseGame : 'Custom ' + o.baseGame)}"></div>
                 <div><small>Game File (e.g. /cashcatch.html)</small><input id="file-\${o.id}" value="\${o.file || '/cashcatch.html'}"></div>
               </div>
               <button onclick="deliver('\${o.slug}','\${o.id}')">\${o.status==='delivered'?'Update Delivery':'Deliver Game to Store'}</button>
