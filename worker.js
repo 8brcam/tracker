@@ -1541,7 +1541,25 @@ export default {
         }
       }
 
-            // 9B. UPLOAD PRIVATE DIGITAL FILE TO KV (POST /s/<slug>/api/admin/upload-digital)
+                  // 9A. ADMIN FETCH PRIVATE DIGITAL FILE FOR MULTI-PAGE PREVIEW (POST /s/<slug>/api/admin/get-digital)
+      if (subPath === "/api/admin/get-digital" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          const body = await request.json().catch(() => ({}));
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const fileId = String(body.fileId || "");
+          const fileRaw = await env.SHOP_DATA.get(`digital:${slug}:${fileId}`);
+          if (!fileRaw) return new Response(JSON.stringify({ error: "File not found." }), { status: 404, headers: jsonHeaders });
+          return new Response(fileRaw, { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+      // 9B. UPLOAD PRIVATE DIGITAL FILE TO KV (POST /s/<slug>/api/admin/upload-digital)
       if (subPath === "/api/admin/upload-digital" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
