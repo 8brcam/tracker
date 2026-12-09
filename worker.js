@@ -1325,13 +1325,14 @@ export default {
             );
           }
 
-          const { items, promoCode } = await request.json();
+          const { items, promoCode, orderNote } = await request.json();
           if (!items || !Array.isArray(items) || items.length === 0) {
             return new Response(JSON.stringify({ error: "Your basket is empty." }), {
               status: 400,
               headers: jsonHeaders,
             });
           }
+          const cleanOrderNote = String(orderNote || "").trim().slice(0, 300);
           const storeData = rawData ? JSON.parse(rawData) : {};
           const products = Array.isArray(storeData.products) ? storeData.products : [];
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
@@ -1423,7 +1424,23 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
-          params.append("shipping_address_collection[allowed_countries][0]", settings.shippingCountry || "US");
+
+          const homeCountry = (settings.shippingCountry || "US").toUpperCase();
+          if (settings.internationalShipping) {
+            const WORLD_COUNTRIES = [
+              "US", "GB", "CA", "AU", "NZ", "IE", "FR", "DE", "ES", "IT",
+              "NL", "BE", "AT", "PT", "SE", "NO", "DK", "FI", "CH", "PL",
+              "CZ", "GR", "HU", "RO", "BG", "HR", "SK", "SI", "EE", "LV",
+              "LT", "LU", "MT", "CY", "GI", "JP", "SG", "HK", "MY", "TH",
+              "AE", "MX"
+            ];
+            const orderedCountries = [homeCountry, ...WORLD_COUNTRIES.filter(c => c !== homeCountry)];
+            orderedCountries.forEach((code, idx) => {
+              params.append(`shipping_address_collection[allowed_countries][${idx}]`, code);
+            });
+          } else {
+            params.append("shipping_address_collection[allowed_countries][0]", homeCountry);
+          }
 
           validatedItems.forEach((item, index) => {
             params.append("line_items[" + index + "][price_data][currency]", storeCurrency);
@@ -1444,11 +1461,14 @@ export default {
           params.append(`line_items[${shipIndex}][price_data][unit_amount]`, String(shippingCents));
           params.append(`line_items[${shipIndex}][quantity]`, "1");
 
-                    params.append(
+          params.append(
             "metadata[order_items]",
             JSON.stringify(validatedItems.map((i) => ({ id: i.id, name: i.name, qty: i.qty })))
           );
           params.append("metadata[store_slug]", slug);
+          if (cleanOrderNote) {
+            params.append("metadata[order_note]", cleanOrderNote);
+          }
           if (activeTokenRecord && cleanPromo) {
             params.append("metadata[promo_token]", cleanPromo);
             params.append("metadata[promo_base_code]", activeTokenRecord.baseCode);
@@ -1586,12 +1606,13 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
     addr.country,
   ].filter(Boolean).join("\n");
 
-  data.recentOrders.unshift({
+    data.recentOrders.unshift({
     id: sessionId,
     date: new Date((session.created || Math.floor(Date.now() / 1000)) * 1000).toISOString(),
     customerName: shipping.name || session.customer_details?.name || "Customer",
     customerEmail: session.customer_details?.email || "",
     shippingAddress: addrLines,
+    orderNote: session.metadata?.order_note || "",
     total: (session.amount_total || 0) / 100,
     items: orderItems.map((i) => `${i.qty}x ${i.name || i.id}`),
     packed: false,
