@@ -605,7 +605,8 @@
     startLevel(0);
   }
 
-  function handleLevelClear() {
+    function handleLevelClear() {
+    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
     playing = false;
     stopMusic();
     playSfx('win');
