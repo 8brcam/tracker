@@ -2000,13 +2000,15 @@
                 ? publicProducts
                 : publicProducts.filter(p => (p.category || '').trim() === activeCategory);
 
-            grid.innerHTML = visibleProducts.map(item => {
-                const stock = item.stock !== undefined ? Number(item.stock) : 99;
-                const isOut = stock <= 0;
-                const stockLabel = isOut 
-                    ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
-                    : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`;
-
+                grid.innerHTML = visibleProducts.map(item => {
+                const isDigital = item.productType === 'digital';
+                const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
+                const isOut = !isDigital && stock <= 0;
+                const stockLabel = isDigital
+                    ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Digital Download</span>`
+                    : (isOut 
+                        ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
+                        : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`);
                 return `
                 <div class="product-card" id="${item.id}" style="${isOut ? 'opacity:0.75;' : ''}">
                     <div class="clickable-area" onclick="openModal('${item.id}')">
@@ -2087,8 +2089,9 @@
             const item = productDetails[id];
             if (!item || (item.category || '').trim().toUpperCase() === 'HIDE') return;
 
-            const stock = item.stock !== undefined ? Number(item.stock) : 99;
-            const isOut = stock <= 0;
+            const isDigital = item.productType === 'digital';
+            const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
+            const isOut = !isDigital && stock <= 0;
 
             const photos = (item.images && item.images.length > 0) ? item.images : [item.image];
             document.getElementById('modalImg').src = photos[0];
@@ -2104,7 +2107,8 @@
             }
 
             document.getElementById('modalTitle').innerText = item.name;
-            document.getElementById('modalPrice').innerHTML = `${getCurrencySymbol()}${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${isOut ? 'Sold Out' : stock + ' available'})</span>`;
+            const availBadge = isDigital ? 'Instant Digital Download' : (isOut ? 'Sold Out' : stock + ' available');
+            document.getElementById('modalPrice').innerHTML = `${getCurrencySymbol()}${Number(item.price).toFixed(2)} <span style="font-size:0.9rem; font-weight:500; color:${isOut ? '#c04055' : 'var(--rose-gold)'}; margin-left:8px;">(${availBadge})</span>`;
             document.getElementById('modalDesc').innerText = item.fullDesc;
 
             const ytWrap = document.getElementById('modalYoutubeWrap');
@@ -2155,17 +2159,22 @@
             const item = productDetails[id];
             if (!item || (item.category || '').trim().toUpperCase() === 'HIDE') return;
 
-            const maxStock = item.stock !== undefined ? Number(item.stock) : 99;
-            if (maxStock <= 0) return alert("Sorry, this item is sold out!");
+            const isDigital = item.productType === 'digital';
+            const maxStock = isDigital ? 1 : (item.stock !== undefined ? Number(item.stock) : 99);
+            if (!isDigital && maxStock <= 0) return alert("Sorry, this item is sold out!");
 
             const existing = basket.find(b => b.id === id);
             if (existing) {
+                if (isDigital) {
+                    document.getElementById('basketDrawer').classList.add('open');
+                    return;
+                }
                 if (existing.qty >= maxStock) {
                     return alert(`Sorry, only ${maxStock} left in stock!`);
                 }
                 existing.qty += 1;
             } else {
-                basket.push({ id: item.id, name: item.name, price: Number(item.price), qty: 1 });
+                basket.push({ id: item.id, name: item.name, price: Number(item.price), qty: 1, isDigital });
             }
             updateBasketUI();
             document.getElementById('basketDrawer').classList.add('open');
@@ -2350,14 +2359,26 @@
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
 
-            if (sessionId) {
+                 if (sessionId) {
                 fetch(apiUrl("/api/confirm-order"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ sessionId })
                 })
                 .then(res => res.json())
-                .then(() => loadLiveStore())
+                .then((resData) => {
+                    loadLiveStore();
+                    const dlBox = document.getElementById('orderDigitalDownloadsBox');
+                    if (dlBox && Array.isArray(resData.downloads) && resData.downloads.length > 0) {
+                        dlBox.style.display = 'block';
+                        dlBox.innerHTML = `<div style="font-weight:700; color:var(--primary-pink); margin-bottom:8px;">Your Digital Downloads Are Ready:</div>` +
+                            resData.downloads.map(d => `
+                                <a href="${d.url}" download class="btn-pink" style="display:block; text-decoration:none; margin-bottom:8px; padding:10px 16px;">
+                                    Download ${escapeHtml(d.name)}
+                                </a>
+                            `).join('');
+                    }
+                })
                 .catch(err => console.warn("Order sync:", err));
             }
             alert("Thank you for your order! Your payment was successful.");
@@ -2729,6 +2750,200 @@
             editorItems[idx].image = editorItems[idx].images[0] || "";
             renderEditor();
         }
+
+        function setProductType(idx, type) {
+            editorItems[idx].productType = type;
+            if (type === 'digital' && !editorItems[idx].watermark) {
+                editorItems[idx].watermark = {
+                    enabled: true,
+                    text: editorSettings.storeName || shopSettings.storeName || 'Sample Preview',
+                    style: 'tiled',
+                    opacity: 0.35,
+                    color: '#d85a82'
+                };
+            }
+            markEditorDirty();
+            renderEditor();
+        }
+
+        async function loadPdfJsLib() {
+            if (window.pdfjsLib) return window.pdfjsLib;
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cloudflare.com';
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+            return window.pdfjsLib;
+        }
+
+        async function renderPdfFirstPageToDataUrl(arrayBuffer) {
+            const pdfjs = await loadPdfJsLib();
+            const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            return canvas.toDataURL('image/jpeg', 0.88);
+        }
+
+        function applyWatermarkToBaseImage(idx) {
+            const item = editorItems[idx];
+            if (!item) return;
+            const baseSrc = item.cleanPreview || (item.images && item.images[0]) || item.image;
+            if (!baseSrc) return;
+
+            const wm = item.watermark || { enabled: true, text: 'Preview', style: 'tiled', opacity: 0.35, color: '#d85a82' };
+            if (wm.enabled === false) {
+                item.image = baseSrc;
+                item.images = [baseSrc];
+                const prev = document.getElementById(`wmPreviewImg-${idx}`);
+                if (prev) prev.src = baseSrc;
+                return;
+            }
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                const text = (wm.text || 'Preview').trim();
+                if (text) {
+                    ctx.save();
+                    ctx.globalAlpha = wm.opacity ?? 0.35;
+                    ctx.fillStyle = wm.color || '#d85a82';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    if ((wm.style || 'tiled') === 'center') {
+                        const fontSize = Math.max(24, Math.round(canvas.width * 0.075));
+                        ctx.font = `bold ${fontSize}px Poppins, sans-serif`;
+                        ctx.translate(canvas.width / 2, canvas.height / 2);
+                        ctx.rotate(-Math.PI / 6);
+                        ctx.fillText(text, 0, 0);
+                    } else {
+                        const fontSize = Math.max(18, Math.round(canvas.width * 0.042));
+                        ctx.font = `bold ${fontSize}px Poppins, sans-serif`;
+                        ctx.translate(canvas.width / 2, canvas.height / 2);
+                        ctx.rotate(-Math.PI / 5);
+                        const stepX = Math.max(180, ctx.measureText(text).width + 70);
+                        const stepY = fontSize * 3.2;
+                        const diag = Math.hypot(canvas.width, canvas.height);
+                        for (let y = -diag; y <= diag; y += stepY) {
+                            for (let x = -diag; x <= diag; x += stepX) {
+                                ctx.fillText(text, x, y);
+                            }
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                const finalUrl = canvas.toDataURL('image/jpeg', 0.86);
+                item.image = finalUrl;
+                item.images = [finalUrl];
+                const prev = document.getElementById(`wmPreviewImg-${idx}`);
+                if (prev) prev.src = finalUrl;
+            };
+            img.src = baseSrc;
+        }
+
+        function updateDigitalWatermark(idx, key, val) {
+            if (!editorItems[idx].watermark) {
+                editorItems[idx].watermark = {
+                    enabled: true,
+                    text: editorSettings.storeName || shopSettings.storeName || 'Sample Preview',
+                    style: 'tiled',
+                    opacity: 0.35,
+                    color: '#d85a82'
+                };
+            }
+            editorItems[idx].watermark[key] = val;
+            markEditorDirty();
+            if (key === 'enabled' || key === 'style' || key === 'color') {
+                renderEditor();
+            }
+            applyWatermarkToBaseImage(idx);
+        }
+
+        async function handleDigitalBasePreviewUpload(event, idx) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 1000;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
+                    else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    editorItems[idx].cleanPreview = canvas.toDataURL('image/jpeg', 0.88);
+                    markEditorDirty();
+                    applyWatermarkToBaseImage(idx);
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleDigitalProductUpload(event, idx) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 20 * 1024 * 1024) {
+                return alert("Please keep digital files under 20MB.");
+            }
+            const statusEl = document.getElementById(`digUploadStatus-${idx}`);
+            if (statusEl) statusEl.textContent = "Uploading & generating preview...";
+
+            try {
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+
+                const res = await fetch(apiUrl('/api/admin/upload-digital'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fileName: file.name, mime: file.type, dataUrl })
+                });
+                const result = await res.json();
+                if (!res.ok || !result.fileId) {
+                    if (statusEl) statusEl.textContent = result.error || "Upload failed.";
+                    return;
+                }
+
+                editorItems[idx].digitalFileId = result.fileId;
+                editorItems[idx].digitalFileName = file.name;
+                if (editorItems[idx].name === "New Product") {
+                    editorItems[idx].name = file.name.replace(/\.[^/.]+$/, "");
+                }
+
+                if (file.type === 'application/pdf') {
+                    const buf = await file.arrayBuffer();
+                    editorItems[idx].cleanPreview = await renderPdfFirstPageToDataUrl(buf);
+                } else if (file.type.startsWith('image/')) {
+                    editorItems[idx].cleanPreview = dataUrl;
+                }
+
+                markEditorDirty();
+                renderEditor();
+                setTimeout(() => applyWatermarkToBaseImage(idx), 50);
+            } catch (err) {
+                if (statusEl) statusEl.textContent = "Error: " + err.message;
+            }
+        }
                 function renderEditor() {
             const list = document.getElementById('editorList');
             const countEl = document.getElementById('editorProductCount');
@@ -2803,6 +3018,107 @@
                             <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.78rem;">Remove</button>
                         </div>
 
+                                                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                            <button type="button" class="category-pill ${(item.productType || 'physical') !== 'digital' ? 'active' : ''}"
+                                style="flex:1; padding:7px 12px; font-size:0.82rem;"
+                                onclick="setProductType(${idx}, 'physical')">Physical Item</button>
+                            <button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
+                                style="flex:1; padding:7px 12px; font-size:0.82rem;"
+                                onclick="setProductType(${idx}, 'digital')">Digital Download</button>
+                        </div>
+
+                        ${item.productType === 'digital' ? `
+                        <div class="ed-row-2" style="align-items:start; margin-bottom:12px;">
+                            <!-- LEFT SIDE: Live Preview & Watermark Editor -->
+                            <div style="background:#fdf6f8; border:1.5px solid #e5c5ce; border-radius:12px; padding:10px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                    <strong style="font-size:0.8rem; color:#d85a82;">Live Storefront Preview</strong>
+                                    <label style="font-size:0.76rem; font-weight:600; color:#3a2e32; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                                        <input type="checkbox" ${(item.watermark?.enabled !== false) ? 'checked' : ''}
+                                            onchange="updateDigitalWatermark(${idx}, 'enabled', this.checked)"> Watermark
+                                    </label>
+                                </div>
+                                <div style="background:#fff; border:1px solid #f8dce4; border-radius:8px; padding:6px; text-align:center; margin-bottom:8px;">
+                                    <img id="wmPreviewImg-${idx}" src="${item.images[0] || item.image || 'https://placehold.co'}"
+                                        style="max-width:100%; max-height:190px; object-fit:contain; border-radius:6px; display:block; margin:0 auto;">
+                                </div>
+
+                                ${(item.watermark?.enabled !== false) ? `
+                                <div style="background:#fff; border:1px dashed #e5c5ce; border-radius:8px; padding:8px;">
+                                    <label class="ed-label" style="margin-top:0;">Watermark Text</label>
+                                    <input class="ed-input" type="text"
+                                        value="${escapeHtml(item.watermark?.text ?? (editorSettings.storeName || shopSettings.storeName || 'Sample Preview'))}"
+                                        oninput="updateDigitalWatermark(${idx}, 'text', this.value)" style="padding:5px 8px; font-size:0.8rem; margin-bottom:6px;">
+
+                                    <div style="display:flex; gap:6px; margin-bottom:6px;">
+                                        <button type="button" class="category-pill ${(item.watermark?.style || 'tiled') === 'center' ? 'active' : ''}"
+                                            style="flex:1; padding:4px 8px; font-size:0.74rem;"
+                                            onclick="updateDigitalWatermark(${idx}, 'style', 'center')">Center</button>
+                                        <button type="button" class="category-pill ${(item.watermark?.style || 'tiled') === 'tiled' ? 'active' : ''}"
+                                            style="flex:1; padding:4px 8px; font-size:0.74rem;"
+                                            onclick="updateDigitalWatermark(${idx}, 'style', 'tiled')">Tiled</button>
+                                    </div>
+
+                                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                        <div style="flex:1;">
+                                            <label class="ed-label" style="margin:0; font-size:0.72rem;">Fade (${Math.round((item.watermark?.opacity ?? 0.35) * 100)}%)</label>
+                                            <input type="range" min="0.15" max="0.75" step="0.05" value="${item.watermark?.opacity ?? 0.35}"
+                                                oninput="updateDigitalWatermark(${idx}, 'opacity', parseFloat(this.value))" style="width:100%; margin:0; padding:0;">
+                                        </div>
+                                        <div style="display:flex; gap:5px; align-items:center; padding-top:10px;">
+                                            ${['#ffffff', '#1e293b', '#d85a82'].map(col => `
+                                                <button type="button" onclick="updateDigitalWatermark(${idx}, 'color', '${col}')"
+                                                    style="width:20px; height:20px; border-radius:50%; background:${col}; border:${(item.watermark?.color || '#d85a82') === col ? '2.5px solid #000' : '1px solid #ccc'}; cursor:pointer;"></button>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                </div>
+                                ` : ''}
+
+                                <div style="margin-top:8px; text-align:center;">
+                                    <label style="font-size:0.74rem; color:#b76e79; font-weight:600; text-decoration:underline; cursor:pointer;">
+                                        Upload Custom Preview Picture
+                                        <input type="file" accept="image/*" style="display:none;" onchange="handleDigitalBasePreviewUpload(event, ${idx})">
+                                    </label>
+                                </div>
+                            </div>
+                            <!-- RIGHT SIDE: Upload Digital Product & Core Fields -->
+                            <div style="background:#fff; border:1.5px solid #e5c5ce; border-radius:12px; padding:10px;">
+                                <div style="background:#fff0f5; border:1.5px dashed #d85a82; border-radius:10px; padding:10px; text-align:center; margin-bottom:8px;">
+                                    <strong style="display:block; font-size:0.82rem; color:#d85a82; margin-bottom:4px;">Upload Digital Product</strong>
+                                    <div id="digFileLabel-${idx}" style="font-size:0.75rem; color:#3a2e32; margin-bottom:6px; word-break:break-all;">
+                                        ${item.digitalFileName ? 'File: ' + escapeHtml(item.digitalFileName) : 'PDF, PNG, JPG, or ZIP (Max 20MB)'}
+                                    </div>
+                                    <label class="btn-pink" style="display:inline-block; padding:5px 14px; font-size:0.78rem; cursor:pointer;">
+                                        ${item.digitalFileId ? 'Replace Digital File' : 'Choose Digital File'}
+                                        <input type="file" accept=".pdf,.zip,.png,.jpg,.jpeg" style="display:none;" onchange="handleDigitalProductUpload(event, ${idx})">
+                                    </label>
+                                    <div id="digUploadStatus-${idx}" style="font-size:0.72rem; color:#16a34a; font-weight:600; margin-top:4px;"></div>
+                                </div>
+
+                                <div class="ed-row-2">
+                                    <div>
+                                        <label class="ed-label">Product Name</label>
+                                        <input class="ed-input" type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].name = this.value; const t = document.getElementById('edCardTitle-${idx}'); if(t) t.textContent = this.value || 'Untitled Product';">
+                                    </div>
+                                    <div>
+                                        <label class="ed-label">Price ($)</label>
+                                        <input class="ed-input" type="number" step="0.01" value="${item.price}" oninput="editorItems[${idx}].price = parseFloat(this.value) || 0; const p = document.getElementById('edCardPrice-${idx}'); if(p) p.textContent = getCurrencySymbol() + (parseFloat(this.value) || 0).toFixed(2);">
+                                    </div>
+                                </div>
+
+                                <label class="ed-label">Category</label>
+                                <select class="ed-input" onchange="editorItems[${idx}].category = this.value; renderEditor();">
+                                    <option value="">-- Uncategorized (Shows in "All") --</option>
+                                    <option value="HIDE" ${(item.category || '').trim().toUpperCase() === 'HIDE' ? 'selected' : ''}>HIDE (Hidden from Home Page)</option>
+                                    ${editorCategories
+                                        .filter(cat => cat.trim().toUpperCase() !== 'HIDE')
+                                        .map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`)
+                                        .join('')}
+                                </select>
+                            </div>
+                        </div>
+                        ` : `
                         <div class="ed-row-3">
                             <div>
                                 <label class="ed-label">Product Name</label>
@@ -2850,6 +3166,8 @@
                                 `;
                             }).join('')}
                         </div>
+                        `}
+
 
                         <label class="ed-label">Short Card Description (1-2 lines)</label>
                         <input class="ed-input" type="text" value="${item.shortDesc.replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].shortDesc = this.value">
@@ -3081,9 +3399,10 @@
                 <div class="modal-box" style="max-width: 420px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
                     <button type="button" class="modal-close" onclick="document.getElementById('orderThankYouModal').style.display='none'">&times;</button>
                     <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.65rem; margin-bottom: 10px;">Thank You for Your Order!</h3>
-                    <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 20px;">
-                        Your payment was successful! Each item is handmade to order (3–5 business days processing). We appreciate your support so much!
+                    <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 16px;">
+                        Your payment was successful! We appreciate your support so much!
                     </p>
+                    <div id="orderDigitalDownloadsBox" style="display:none; background:var(--bg-color); border:1.5px dashed var(--primary-pink); border-radius:14px; padding:12px; margin-bottom:18px;"></div>
                     <button type="button" class="btn-pink" style="padding: 11px 24px; font-size: 0.95rem;" onclick="document.getElementById('orderThankYouModal').style.display='none'">Back to Shop</button>
                 </div>
             </div>
@@ -3903,7 +4222,19 @@
                         <div style="font-size:0.82rem; color:#3a2e32; font-weight:500; margin-top:3px;"> ${escapeHtml(itemsText)}</div>
                         ${order.orderNote ? `<div style="font-size:0.8rem; color:#880e4f; background:#fff0f5; border:1px solid #f8dce4; border-radius:6px; padding:4px 8px; margin-top:4px;"><strong>Note:</strong> ${escapeHtml(order.orderNote)}</div>` : ''}
                         ${order.customerEmail ? `<div style="font-size:0.76rem; color:#7a666d; margin-top:2px;"> ${escapeHtml(order.customerEmail)}</div>` : ''}
-                        ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;">📍 ${escapeHtml(order.shippingAddress)}</div>` : ''}
+                        ${Array.isArray(order.downloads) && order.downloads.length > 0 ? `
+                            <div style="background:#fff0f5; border:1px dashed #d85a82; border-radius:8px; padding:6px 8px; margin-top:6px;">
+                                <div style="font-size:0.72rem; font-weight:700; color:#d85a82; margin-bottom:4px;">Digital Download Links (7-Day):</div>
+                                ${order.downloads.map((d, dIdx) => `
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.75rem; margin-bottom:3px;">
+                                        <span style="color:#3a2e32; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(d.name)}</span>
+                                        <button type="button" onclick="copyDigitalLink(${idx}, ${dIdx}, this)" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:2px 8px; border-radius:12px; font-size:0.7rem; font-weight:600; cursor:pointer; flex-shrink:0;">Copy Link</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;"> ${escapeHtml(order.shippingAddress)}</div>` : ''}
+
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
@@ -3918,7 +4249,7 @@
         }).join('');
     }
 
-    function copyOrderAddress(idx, btn) {
+        function copyOrderAddress(idx, btn) {
         const order = editorRecentOrders[idx];
         if (!order) return;
         const fullLabel = [order.customerName, order.shippingAddress].filter(Boolean).join('\n');
@@ -3927,6 +4258,18 @@
             setTimeout(() => { btn.innerText = 'Copy Address'; }, 1500);
         }).catch(() => {
             prompt('Copy shipping address:', fullLabel);
+        });
+    }
+
+    function copyDigitalLink(orderIdx, dlIdx, btn) {
+        const dl = editorRecentOrders[orderIdx]?.downloads?.[dlIdx];
+        if (!dl || !dl.url) return;
+        const fullUrl = window.location.origin + dl.url;
+        navigator.clipboard.writeText(fullUrl).then(() => {
+            btn.innerText = 'Copied!';
+            setTimeout(() => { btn.innerText = 'Copy Link'; }, 1500);
+        }).catch(() => {
+            prompt('Copy digital download link:', fullUrl);
         });
     }
         function toggleOrderPacked(idx) {
