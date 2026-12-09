@@ -1190,16 +1190,20 @@
                         { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true }
                       ];
 
+                                const customNames = shopSettings.gameNames || {};
+
                 const ownedStandardAndSeasonal = allCatalogGames
                     .filter(g => g.free || unlockedSet.has(g.id))
                     .map(g => ({
                         ...g,
+                        label: (!g.free && customNames[g.id] && customNames[g.id].trim()) ? customNames[g.id].trim() : g.label,
                         badge: "",
                         enabled: toggles[g.id] !== false
                     }));
 
                 const customs = (liveDeliveredCustoms || []).map(c => ({
                     ...c,
+                    label: (customNames[c.id] && customNames[c.id].trim()) ? customNames[c.id].trim() : c.label,
                     badge: "",
                     enabled: toggles[c.id] !== false
                 }));
@@ -4057,6 +4061,7 @@
         if (!list || !adminGameCatalog) return;
 
         if (!editorSettings.gameToggles) editorSettings.gameToggles = {};
+        if (!editorSettings.gameNames) editorSettings.gameNames = {};
         if (!editorSettings.customGameRewards) editorSettings.customGameRewards = {};
 
         const unlockedSet = new Set([
@@ -4087,13 +4092,25 @@
                     ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
                     : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('${buyType}', '${g.id}')">Unlock ${priceLabel}</button>`);
 
-            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    ${toggleHtml}
-                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
-                    ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
+                        const isPaidUnlocked = unlocked && !(isStd && g.free);
+            const displayNameVal = editorSettings.gameNames[g.id] !== undefined ? editorSettings.gameNames[g.id] : g.label;
+
+            return `<div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        ${toggleHtml}
+                        <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
+                        ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
+                    </div>
+                    <div>${actionHtml}</div>
                 </div>
-                <div>${actionHtml}</div>
+                ${isPaidUnlocked ? `
+                <div style="margin-top:6px;">
+                    <input class="ed-input" type="text" placeholder="Custom game display name..."
+                        value="${escapeHtml(displayNameVal)}"
+                        oninput="editorSettings.gameNames['${g.id}'] = this.value; markEditorDirty();"
+                        style="padding:5px 9px; font-size:0.8rem; margin:0;">
+                </div>` : ''}
             </div>`;
         };
 
@@ -4142,6 +4159,7 @@
                 }
                 const cr = editorSettings.customGameRewards[c.id];
                 const curPct = pctOptions.includes(cr.discountText) ? cr.discountText : "15% OFF";
+                const customDisplayName = editorSettings.gameNames[c.id] !== undefined ? editorSettings.gameNames[c.id] : (c.label || 'Custom Branded Game');
                 return `
                 <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-top:10px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -4151,6 +4169,11 @@
                                 onchange="editorSettings.gameToggles['${c.id}'] = this.checked; markEditorDirty();">
                             <span class="ed-toggle-slider"></span>
                         </label>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label class="ed-label" style="margin-top:0;">Game Display Name</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(customDisplayName)}"
+                            oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();">
                     </div>
                     <div class="ed-row-2" style="margin-bottom:6px;">
                         <div>
