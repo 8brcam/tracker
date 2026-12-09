@@ -652,6 +652,7 @@ export default {
           ...GAME_CATALOG.standard.filter(g => g.free).map(g => g.id),
           ...(meta.unlockedGames || [])
         ]);
+                const gameToggles = shopSettings.gameToggles || {};
         const deliveredCustoms = (meta.customOrders || [])
           .filter(o => o.status === "delivered" && o.file)
           .map(o => ({
@@ -663,6 +664,19 @@ export default {
             isCustom: true
           }));
 
+        const activeDeliveredCustoms = deliveredCustoms.filter(c => gameToggles[c.id] !== false);
+        const activeRewardsMap = {};
+        for (const c of activeDeliveredCustoms) {
+          const rw = (shopSettings.customGameRewards && shopSettings.customGameRewards[c.id]) || shopSettings.customGameReward;
+          if (rw && rw.code) {
+            activeRewardsMap[c.id] = {
+              discountText: rw.discountText || "15% OFF",
+              winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
+              unlockLevel: Number(rw.unlockLevel) || 1
+            };
+          }
+        }
+
         return new Response(
           JSON.stringify({
             storeMeta: {
@@ -673,11 +687,10 @@ export default {
             },
             gameCatalog: GAME_CATALOG,
             unlockedGames: [...unlockedSet],
-                        deliveredCustoms,
-            customGameRewards: shopSettings.customGameRewards || {},
-            customGameReward: deliveredCustoms.length > 0
+            deliveredCustoms,
+            customGameRewards: activeRewardsMap,
+            customGameReward: activeDeliveredCustoms.length > 0
               ? {
-                  code: shopSettings.customGameReward?.code || "SAVE15",
                   discountText: shopSettings.customGameReward?.discountText || "15% OFF",
                   winMessage: shopSettings.customGameReward?.winMessage || "Congrats! Use this code at checkout:",
                   unlockLevel: Number(shopSettings.customGameReward?.unlockLevel) || 1
@@ -1233,6 +1246,65 @@ export default {
         }
       }
 
+            // 8B. CLAIM SINGLE-USE 48-HOUR GAME REWARD TOKEN (POST /s/<slug>/api/games/claim-reward)
+      if (subPath === "/api/games/claim-reward" && request.method === "POST") {
+        try {
+          const [meta, rawData] = await Promise.all([
+            loadStoreMeta(slug),
+            env.SHOP_DATA.get(`store:${slug}:data`)
+          ]);
+          if (!meta || !isStorePlanActive(meta)) {
+            return new Response(JSON.stringify({ error: "Store unavailable." }), { status: 403, headers: jsonHeaders });
+          }
+          const body = await request.json().catch(() => ({}));
+          const gameId = String(body.gameId || "");
+          const beatenLevel = Number(body.beatenLevel) || 0;
+
+          const storeData = rawData ? JSON.parse(rawData) : {};
+          const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
+          const toggles = settings.gameToggles || {};
+
+          const order = (meta.customOrders || []).find(o => o.id === gameId && o.status === "delivered" && o.file && toggles[o.id] !== false);
+          if (!order) {
+            return new Response(JSON.stringify({ error: "This game promotion is no longer active." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const rw = (settings.customGameRewards && settings.customGameRewards[gameId]) || settings.customGameReward || { code: "SAVE15", discountText: "15% OFF", winMessage: "Congrats! Use this code at checkout:", unlockLevel: 1 };
+          const reqLevel = Math.min(3, Math.max(1, Number(rw.unlockLevel) || 1));
+          if (beatenLevel < reqLevel) {
+            return new Response(JSON.stringify({ error: `Beat Level ${reqLevel} to unlock this discount!` }), { status: 400, headers: jsonHeaders });
+          }
+
+          const baseCode = String(rw.code || "SAVE15").trim().toUpperCase();
+          const randSuffix = Math.floor(1000 + Math.random() * 9000);
+          const tokenCode = `${baseCode}-${randSuffix}`;
+
+          await env.SHOP_DATA.put(
+            `reward_token:${slug}:${tokenCode}`,
+            JSON.stringify({
+              gameId,
+              baseCode,
+              discountText: rw.discountText || "15% OFF",
+              winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
+              createdAt: Date.now()
+            }),
+            { expirationTtl: 172800 }
+          );
+
+          return new Response(
+            JSON.stringify({
+              code: tokenCode,
+              baseCode,
+              discountText: rw.discountText || "15% OFF",
+              winMessage: rw.winMessage || "Congrats! Use this code at checkout:"
+            }),
+            { headers: jsonHeaders }
+          );
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
       // 9. STOREFRONT CUSTOMER CHECKOUT (POST /s/<slug>/api/checkout)
       if (subPath === "/api/checkout" && request.method === "POST") {
         try {
@@ -1264,17 +1336,32 @@ export default {
           const products = Array.isArray(storeData.products) ? storeData.products : [];
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
 
-          const deliveredList = Array.isArray(meta.customOrders) ? meta.customOrders.filter(o => o.status === "delivered" && o.file) : [];
+                    const toggles = settings.gameToggles || {};
           const cleanPromo = String(promoCode || "").trim().toUpperCase();
-          const allRewards = [
-            ...deliveredList.map(o => (settings.customGameRewards && settings.customGameRewards[o.id]) || settings.customGameReward || { code: "SAVE15", discountText: "15% OFF" }),
-            ...(deliveredList.length > 0 && settings.customGameReward ? [settings.customGameReward] : [])
-          ];
-          const matchedReward = cleanPromo ? allRewards.find(r => String(r.code || "").trim().toUpperCase() === cleanPromo) : null;
-          const pctMatch = matchedReward ? String(matchedReward.discountText || "").match(/(\d+(?:\.\d+)?)/) : null;
-          const discountPct = (deliveredList.length > 0 && matchedReward && pctMatch)
-            ? Math.min(90, Math.max(1, Number(pctMatch[1])))
-            : 0;
+          let discountPct = 0;
+          let activeTokenRecord = null;
+
+          if (cleanPromo) {
+            const rawToken = await env.SHOP_DATA.get(`reward_token:${slug}:${cleanPromo}`);
+            if (rawToken) {
+              const tok = JSON.parse(rawToken);
+              const stillActiveOrder = Array.isArray(meta.customOrders)
+                ? meta.customOrders.find(o => o.id === tok.gameId && o.status === "delivered" && o.file && toggles[o.id] !== false)
+                : null;
+              const currentRw = stillActiveOrder
+                ? ((settings.customGameRewards && settings.customGameRewards[tok.gameId]) || settings.customGameReward || {})
+                : null;
+              const currentBaseCode = currentRw ? String(currentRw.code || "").trim().toUpperCase() : "";
+
+              if (stillActiveOrder && currentBaseCode === tok.baseCode) {
+                const pctMatch = String(currentRw.discountText || tok.discountText || "").match(/(\d+(?:\.\d+)?)/);
+                if (pctMatch) {
+                  discountPct = Math.min(90, Math.max(1, Number(pctMatch[1])));
+                  activeTokenRecord = tok;
+                }
+              }
+            }
+          }
 
           const productMap = new Map(products.map((p) => [String(p.id), p]));
           const validatedItems = [];
@@ -1357,11 +1444,15 @@ export default {
           params.append(`line_items[${shipIndex}][price_data][unit_amount]`, String(shippingCents));
           params.append(`line_items[${shipIndex}][quantity]`, "1");
 
-          params.append(
+                    params.append(
             "metadata[order_items]",
             JSON.stringify(validatedItems.map((i) => ({ id: i.id, name: i.name, qty: i.qty })))
           );
           params.append("metadata[store_slug]", slug);
+          if (activeTokenRecord && cleanPromo) {
+            params.append("metadata[promo_token]", cleanPromo);
+            params.append("metadata[promo_base_code]", activeTokenRecord.baseCode);
+          }
           params.append(
             "success_url",
             `${url.origin}/s/${slug}?success=true&session_id={CHECKOUT_SESSION_ID}`
@@ -1464,6 +1555,16 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
 
   const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
   if (!raw) return;
+
+    const usedToken = session.metadata?.promo_token;
+  const usedBaseCode = session.metadata?.promo_base_code;
+  const buyerEmail = String(session.customer_details?.email || "").trim().toLowerCase();
+  if (usedToken) {
+    await env.SHOP_DATA.delete(`reward_token:${slug}:${usedToken}`);
+  }
+  if (usedBaseCode && buyerEmail) {
+    await env.SHOP_DATA.put(`used_promo:${slug}:${usedBaseCode}:${buyerEmail}`, "1", { expirationTtl: 7776000 });
+  }
 
   const data = JSON.parse(raw);
     if (Array.isArray(data.products)) {
