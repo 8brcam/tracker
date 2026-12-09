@@ -1250,7 +1250,9 @@
             }
 
             let activeCustomReward = null;
+            let activeCustomGameId = '';
             let cgHighestLevel = 0;
+            let cgClaiming = false;
 
             function getCustomRewardForId(gameId) {
                 if (liveCustomGameRewards && gameId && liveCustomGameRewards[gameId]) {
@@ -1259,22 +1261,56 @@
                 return liveCustomGameReward;
             }
 
-            function revealCustomGameReward() {
+            async function revealCustomGameReward() {
+                if (cgClaiming || !activeCustomReward || !activeCustomGameId) return;
+                cgClaiming = true;
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
-                if (progWrap) progWrap.style.display = 'none';
-                if (!activeCustomReward || !activeCustomReward.code || !banner) return;
+                const labelEl = document.getElementById('cgProgressLabel');
+                if (labelEl) labelEl.textContent = 'Unlocking your mystery discount...';
 
-                const code = String(activeCustomReward.code).trim().toUpperCase();
-                document.getElementById('cgPromoMsg').textContent = activeCustomReward.winMessage || 'Congrats! Use this code at checkout:';
-                document.getElementById('cgPromoCode').textContent = `${code} (${activeCustomReward.discountText || '15% OFF'})`;
-                banner.style.display = 'block';
+                try {
+                    const res = await fetch(apiUrl('/api/games/claim-reward'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ gameId: activeCustomGameId, beatenLevel: cgHighestLevel })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.code) {
+                        if (labelEl) labelEl.textContent = data.error || 'Could not unlock discount.';
+                        return;
+                    }
 
-                appliedPromoCode = code;
-                localStorage.setItem('promo_' + STORE_SLUG, code);
-                const input = document.getElementById('basketPromoInput');
-                if (input) input.value = code;
-                updateBasketUI();
+                    const code = String(data.code).trim().toUpperCase();
+                    const discountText = data.discountText || activeCustomReward.discountText || '15% OFF';
+                    const winMessage = data.winMessage || activeCustomReward.winMessage || 'Congrats! Use this code at checkout:';
+
+                    const claimedMap = JSON.parse(localStorage.getItem('claimed_promos_' + STORE_SLUG) || '{}');
+                    claimedMap[activeCustomGameId] = {
+                        baseCode: data.baseCode || code.split('-')[0],
+                        token: code,
+                        discountText,
+                        winMessage,
+                        expiresAt: Date.now() + 48 * 3600 * 1000
+                    };
+                    localStorage.setItem('claimed_promos_' + STORE_SLUG, JSON.stringify(claimedMap));
+
+                    appliedPromoCode = code;
+                    localStorage.setItem('promo_' + STORE_SLUG, code);
+                    localStorage.setItem('promo_meta_' + STORE_SLUG, JSON.stringify(claimedMap[activeCustomGameId]));
+
+                    if (progWrap) progWrap.style.display = 'none';
+                    if (banner) {
+                        document.getElementById('cgPromoMsg').textContent = winMessage;
+                        document.getElementById('cgPromoCode').textContent = `${code} (${discountText})`;
+                        banner.style.display = 'block';
+                    }
+                    updateBasketUI();
+                } catch (err) {
+                    if (labelEl) labelEl.textContent = 'Connection error unlocking discount.';
+                } finally {
+                    cgClaiming = false;
+                }
             }
 
             window.addEventListener('message', function(e) {
@@ -1312,10 +1348,11 @@
                 document.getElementById('activeGameFrame').src = '';
             }
 
-            function loadGame(file, w, h, isCustom = false, gameId = '') {
+             function loadGame(file, w, h, isCustom = false, gameId = '') {
                 cgHighestLevel = 0;
+                activeCustomGameId = isCustom ? gameId : '';
                 const reward = isCustom ? getCustomRewardForId(gameId) : null;
-                activeCustomReward = (reward && reward.code) ? reward : null;
+                activeCustomReward = reward || null;
 
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
@@ -1328,10 +1365,17 @@
                 if (banner) banner.style.display = 'none';
                 if (progWrap) {
                     if (activeCustomReward) {
-                        const expected = String(activeCustomReward.code).trim().toUpperCase();
+                        const claimedMap = JSON.parse(localStorage.getItem('claimed_promos_' + STORE_SLUG) || '{}');
+                        const savedClaim = claimedMap[gameId];
                         const reqLevel = Math.min(3, Math.max(1, Number(activeCustomReward.unlockLevel) || 1));
-                        if (appliedPromoCode && appliedPromoCode === expected) {
-                            revealCustomGameReward();
+
+                        if (savedClaim && appliedPromoCode && appliedPromoCode === savedClaim.token && Date.now() < savedClaim.expiresAt) {
+                            progWrap.style.display = 'none';
+                            if (banner) {
+                                document.getElementById('cgPromoMsg').textContent = savedClaim.winMessage;
+                                document.getElementById('cgPromoCode').textContent = `${savedClaim.token} (${savedClaim.discountText})`;
+                                banner.style.display = 'block';
+                            }
                         } else {
                             if (barEl) barEl.style.width = '0%';
                             if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock your ${activeCustomReward.discountText || 'mystery'} discount!`;
@@ -1341,8 +1385,7 @@
                         progWrap.style.display = 'none';
                     }
                 }
-
-                            }
+            }
 
 
             document.getElementById('gamesModal').addEventListener('click', function(e) {
@@ -1461,13 +1504,7 @@
                 </div>
             </div>
 
-                        <div id="basketPromoWrap" style="display:none; margin-bottom:12px;">
-                <div style="display:flex; gap:6px;">
-                    <input type="text" id="basketPromoInput" class="ed-input" placeholder="Won a game code? Enter here..." style="margin:0; padding:8px 10px; font-size:0.84rem; text-transform:uppercase;">
-                    <button type="button" class="btn-pink" style="padding:8px 14px; font-size:0.82rem; white-space:nowrap;" onclick="applyBasketPromo()">Apply</button>
-                </div>
-                <div id="basketPromoStatus" style="font-size:0.78rem; margin-top:4px; font-weight:600;"></div>
-            </div>
+            <div id="basketPromoStatus" style="display:none; font-size:0.8rem; margin-bottom:8px; font-weight:600; color:#16a34a; text-align:center;"></div>
 
             <div id="basketDiscountRow" style="display:none; justify-content:space-between; font-size:0.95rem; font-weight:600; color:#16a34a; margin-bottom:6px;">
                 <span id="basketDiscountLabel">Game Discount:</span>
@@ -2167,37 +2204,36 @@
                     </div>
                 `;
             }).join('');
-                        const promoWrap = document.getElementById('basketPromoWrap');
-            const discRow = document.getElementById('basketDiscountRow');
+                                    const discRow = document.getElementById('basketDiscountRow');
             const statusEl = document.getElementById('basketPromoStatus');
             const sym = getCurrencySymbol();
 
-            if (promoWrap) {
-                promoWrap.style.display = liveCustomGameReward ? 'block' : 'none';
-            }
-
             let finalTotal = total;
-                        const matchedReward = findMatchedPromoReward(appliedPromoCode);
-            const expectedCode = String(matchedReward?.code || '').trim().toUpperCase();
-            const pctMatch = String(matchedReward?.discountText || '').match(/(\d+(?:\.\d+)?)/);
+            const savedMeta = JSON.parse(localStorage.getItem('promo_meta_' + STORE_SLUG) || 'null');
+            const isValidSaved = savedMeta && appliedPromoCode && savedMeta.token === appliedPromoCode && Date.now() < savedMeta.expiresAt;
+            const pctMatch = isValidSaved ? String(savedMeta.discountText || '').match(/(\d+(?:\.\d+)?)/) : null;
             const pct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
 
-            if (matchedReward && appliedPromoCode && appliedPromoCode === expectedCode && pct > 0) {
+            if (isValidSaved && pct > 0) {
                 const savings = total * (pct / 100);
                 finalTotal = Math.max(0, total - savings);
                 if (discRow) {
                     discRow.style.display = 'flex';
-                    document.getElementById('basketDiscountLabel').innerText = `Code ${expectedCode} (${pct}% Off):`;
+                    document.getElementById('basketDiscountLabel').innerText = `Game Reward (${pct}% Off):`;
                     document.getElementById('basketDiscountAmount').innerText = `-${sym}${savings.toFixed(2)}`;
                 }
                 if (statusEl) {
-                    statusEl.style.color = '#16a34a';
-                    statusEl.innerText = `Applied ${expectedCode} (${pct}% off)!`;
+                    statusEl.style.display = 'block';
+                    statusEl.innerText = `✓ Game reward ${appliedPromoCode} (${pct}% off) active!`;
                 }
-                const input = document.getElementById('basketPromoInput');
-                if (input && !input.value) input.value = expectedCode;
             } else {
+                if (appliedPromoCode) {
+                    appliedPromoCode = '';
+                    localStorage.removeItem('promo_' + STORE_SLUG);
+                    localStorage.removeItem('promo_meta_' + STORE_SLUG);
+                }
                 if (discRow) discRow.style.display = 'none';
+                if (statusEl) statusEl.style.display = 'none';
             }
 
             document.getElementById('basketTotal').innerText = sym + finalTotal.toFixed(2);
@@ -2207,37 +2243,6 @@
         let liveCustomGameReward = null;
         let liveCustomGameRewards = {};
         let appliedPromoCode = localStorage.getItem('promo_' + STORE_SLUG) || '';
-
-        function findMatchedPromoReward(codeStr) {
-            const clean = String(codeStr || '').trim().toUpperCase();
-            if (!clean) return null;
-            const list = [
-                ...Object.values(liveCustomGameRewards || {}),
-                ...(liveCustomGameReward ? [liveCustomGameReward] : [])
-            ];
-            return list.find(r => r && String(r.code || '').trim().toUpperCase() === clean) || null;
-        }
-
-        function applyBasketPromo() {
-            const input = document.getElementById('basketPromoInput');
-            const statusEl = document.getElementById('basketPromoStatus');
-            const entered = String(input?.value || '').trim().toUpperCase();
-            const matched = findMatchedPromoReward(entered);
-
-            if (!entered || !matched) {
-                appliedPromoCode = '';
-                localStorage.removeItem('promo_' + STORE_SLUG);
-                if (statusEl) {
-                    statusEl.style.color = '#c04055';
-                    statusEl.innerText = 'Invalid code. Play our Custom Game to win a valid code!';
-                }
-                updateBasketUI();
-                return;
-            }
-            appliedPromoCode = entered;
-            localStorage.setItem('promo_' + STORE_SLUG, entered);
-            updateBasketUI();
-        }
 
         function updateShippingBanner(cartSubtotal) {
             const FREE_SHIPPING_THRESHOLD = 50.00;
@@ -2314,6 +2319,7 @@
             appliedPromoCode = '';
             localStorage.removeItem('basket_' + STORE_SLUG);
             localStorage.removeItem('promo_' + STORE_SLUG);
+            localStorage.removeItem('promo_meta_' + STORE_SLUG);
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
@@ -4187,6 +4193,7 @@
                             <label class="ed-label" style="margin-top:0;">Discount Code</label>
                             <input class="ed-input" type="text" value="${escapeHtml(cr.code)}"
                                 oninput="editorSettings.customGameRewards['${c.id}'].code = this.value; markEditorDirty();">
+                            <div style="font-size:0.72rem; color:#7a666d; margin-top:3px;">One use per customer. Change the code anytime to let customers win again!</div>
                         </div>
                         <div>
                             <label class="ed-label" style="margin-top:0;">Discount % Off</label>
