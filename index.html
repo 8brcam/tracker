@@ -1077,68 +1077,58 @@
             </button>
         </section>
 
-        <!-- Mini-Games Pop-up Modal -->
+                <!-- Mini-Games Pop-up Modal (Mobile-Optimized Edge-to-Edge Arcade) -->
         <style>
-            #gamesModal .game-tab {
-                padding: 8px 14px;
-                border-radius: 999px;
+            #gameSelectDropdown {
+                width: 100%;
+                padding: 9px 36px 9px 14px;
+                border-radius: 14px;
                 border: 1.5px solid var(--rose-gold);
-                background: var(--card-bg);
+                background-color: var(--card-bg);
                 color: var(--text-dark);
-                cursor: pointer;
+                font-family: 'Poppins', sans-serif;
+                font-size: 16px;
                 font-weight: 700;
-                font-size: 0.85rem;
+                cursor: pointer;
                 box-shadow: 0 3px 0 var(--soft-pink);
-                transition: all 0.15s ease;
+                appearance: none;
+                -webkit-appearance: none;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d85a82' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 12px center;
+                background-size: 16px;
+                transition: border-color 0.15s ease;
             }
-            #gamesModal .game-tab:hover {
-                transform: translateY(-1px);
-                background: var(--soft-pink) !important;
-                color: var(--text-dark) !important;
-            }
-            #gamesModal .game-tab.active {
-                background: linear-gradient(135deg, var(--primary-pink), var(--rose-gold)) !important;
-                color: #ffffff !important;
-                border-color: var(--primary-pink) !important;
-                box-shadow: 0 3px 0 var(--soft-pink) !important;
+            #gameSelectDropdown:focus {
+                outline: none;
+                border-color: var(--primary-pink);
             }
         </style>
 
-            <div id="gamesModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 12px;">
+        <div id="gamesModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 6px;">
             
             <!-- Outer Cash Envelope Card -->
-            <div style="background: var(--card-bg); border: 3px solid var(--primary-pink); border-radius: 28px; width: 380px; max-width: 100%; max-height: 94vh; overflow-y: auto; padding: 8px; position: relative; text-align: center; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25); box-sizing: border-box;">
+            <div style="background: var(--card-bg); border: 2.5px solid var(--primary-pink); border-radius: 24px; width: 430px; max-width: 100%; max-height: 96dvh; overflow-y: auto; padding: 5px; position: relative; text-align: center; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28); box-sizing: border-box;">
                 
                 <!-- Inner Stitched Border -->
-                <div style="border: 2px dashed var(--soft-pink); border-radius: 22px; overflow: hidden; position: relative; background: var(--card-bg);">
+                <div style="border: 1.5px dashed var(--soft-pink); border-radius: 19px; overflow: hidden; position: relative; background: var(--card-bg);">
                     
-                    <!-- Decorative Envelope Flap Header -->
-                    <div style="background: var(--bg-color); padding: 18px 16px 14px; border-bottom: 1.5px dashed var(--soft-pink); position: relative;">
-                        
-                        <!-- Cute Pill Close Button -->
-                        <button type="button" onclick="closeGamesModal()" aria-label="Close" style="position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; background: var(--card-bg); border: 1.5px solid var(--rose-gold); font-size: 1.25rem; line-height: 1; color: var(--primary-pink); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);">&times;</button>
-                        
-                        <!-- Crown & Arcade Badge -->
-                        <div style="display: inline-flex; align-items: center; gap: 5px; background: var(--card-bg); color: var(--primary-pink); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--soft-pink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); margin-bottom: 8px;">
-                            <span></span>
-                            <span id="arcadeBadgeTitle">Mini-Game Arcade</span>
+                    <!-- Compact Single-Header + Switch Game Dropdown -->
+                    <div style="background: var(--bg-color); padding: 10px 12px; border-bottom: 1.5px dashed var(--soft-pink);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+                            <div style="display: inline-flex; align-items: center; gap: 5px; background: var(--card-bg); color: var(--primary-pink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--soft-pink); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);">
+                                <span id="arcadeBadgeTitle">Mini-Game Arcade</span>
+                            </div>
+                            <button type="button" onclick="closeGamesModal()" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: var(--card-bg); border: 1.5px solid var(--rose-gold); font-size: 1.25rem; line-height: 1; color: var(--primary-pink); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); flex-shrink: 0;">&times;</button>
                         </div>
 
-                        <!-- Styled Title with Sparkles -->
-                        <h3 style="margin: 0 0 14px; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; color: var(--primary-pink); display: flex; align-items: center; justify-content: center; gap: 8px;">
-                            <span style="color: var(--rose-gold); font-size: 1.1rem;"></span>
-                            <span>Pick a Mini-Game</span>
-                            <span style="color: var(--rose-gold); font-size: 1.1rem;"></span>
-                        </h3>
-                        
-                        <!-- 3D Binder-Tab Game Selector -->
-                        <div id="gameTabs" style="display: flex; gap: 7px; justify-content: center; flex-wrap: wrap;"></div>
+                        <select id="gameSelectDropdown" aria-label="Switch Mini-Game" onchange="switchGameFromDropdown(this)"></select>
                     </div>
 
-                     <!-- Fixed-Size Framed Game Screen -->
-                    <div style="padding: 12px;">
-                        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: 445px; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 18px; padding: 6px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08); box-sizing: border-box; overflow: hidden;">
-                            <iframe id="activeGameFrame" src="" width="280" height="220" scrolling="no" style="border: none; border-radius: 10px; display: block; max-width: 100%; overflow: hidden;"></iframe>
+                    <!-- Large Responsive Game Screen -->
+                    <div style="padding: 8px;">
+                        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: min(515px, 72dvh); background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
+                            <iframe id="activeGameFrame" src="" scrolling="no" style="width: 100%; height: 100%; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
                         </div>
 
                         <!-- Play-to-Reveal Progress Bar (Shown on Custom Games) -->
@@ -1211,14 +1201,21 @@
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
 
-               if (tabsContainer) {
-                    tabsContainer.innerHTML = activeGames.map((g, idx) => `
-                        <button type="button" class="game-tab ${idx === 0 ? 'active' : ''}"
-                            onclick="loadGame('${g.file.replace(/'/g, "")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this, ${Boolean(g.isCustom)}, '${String(g.id || '').replace(/'/g, "")}')">
-                            ${escapeHtml(g.label)}
-                            ${g.badge ? `<span style="font-size:1.15rem; margin-left:4px; vertical-align:middle; line-height:1;">${escapeHtml(g.badge)}</span>` : ''}
-                        </button>
-                    `).join('');
+                const dropdown = document.getElementById('gameSelectDropdown');
+                if (dropdown) {
+                    dropdown.innerHTML = activeGames.map((g, idx) => {
+                        const prefix = g.isCustom ? '★ ' : '';
+                        return `<option value="${idx}">${prefix}${escapeHtml(g.label)}</option>`;
+                    }).join('');
+                }
+            }
+
+            function switchGameFromDropdown(sel) {
+                const activeGames = getActiveMiniGames();
+                const idx = Number(sel.value) || 0;
+                const chosen = activeGames[idx];
+                if (chosen) {
+                    loadGame(chosen.file, Number(chosen.width) || 315, Number(chosen.height) || 435, Boolean(chosen.isCustom), chosen.id || '');
                 }
             }
 
@@ -1272,9 +1269,10 @@
                 const activeGames = getActiveMiniGames();
                 if (activeGames.length === 0) return;
                 document.getElementById('gamesModal').style.display = 'flex';
+                const dropdown = document.getElementById('gameSelectDropdown');
+                if (dropdown) dropdown.value = '0';
                 const firstGame = activeGames[0];
-                const firstTab = document.querySelector('#gameTabs .game-tab');
-                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab, Boolean(firstGame.isCustom), firstGame.id || '');
+                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, Boolean(firstGame.isCustom), firstGame.id || '');
             }
 
             function closeGamesModal() {
@@ -1284,15 +1282,13 @@
                 document.getElementById('activeGameFrame').src = '';
             }
 
-            function loadGame(file, w, h, btn, isCustom = false, gameId = '') {
+            function loadGame(file, w, h, isCustom = false, gameId = '') {
                 cgHighestLevel = 0;
                 const reward = isCustom ? getCustomRewardForId(gameId) : null;
                 activeCustomReward = (reward && reward.code) ? reward : null;
 
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
-                frame.width = 315;
-                frame.height = 435;
 
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
