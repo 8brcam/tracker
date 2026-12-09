@@ -240,7 +240,7 @@ export default {
       return out;
     }
 
-    const imgMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
+        const imgMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
     if (imgMatch && request.method === "GET") {
       const dataUrl = await env.SHOP_DATA.get(`img:${imgMatch[1]}:${imgMatch[2]}`);
       if (!dataUrl) return new Response("Not found", { status: 404 });
@@ -249,6 +249,27 @@ export default {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       return new Response(bytes, {
         headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable" }
+      });
+    }
+
+    const dlMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/download\/([a-zA-Z0-9_-]+)$/);
+    if (dlMatch && request.method === "GET") {
+      const [, dlSlug, dlToken] = dlMatch;
+      const grantRaw = await env.SHOP_DATA.get(`dl_token:${dlSlug}:${dlToken}`);
+      if (!grantRaw) return new Response("Download link expired or invalid.", { status: 404 });
+      const grant = JSON.parse(grantRaw);
+      const fileRaw = await env.SHOP_DATA.get(`digital:${dlSlug}:${grant.fileId}`);
+      if (!fileRaw) return new Response("Digital file not found.", { status: 404 });
+      const fileObj = JSON.parse(fileRaw);
+      const b64 = fileObj.dataUrl.split(",")[1] || "";
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const safeName = (fileObj.fileName || "download").replace(/[^a-zA-Z0-9._-]/g, "_");
+      return new Response(bytes, {
+        headers: {
+          "Content-Type": fileObj.mime || "application/octet-stream",
+          "Content-Disposition": `attachment; filename="${safeName}"`,
+          "Cache-Control": "no-store"
+        }
       });
     }
 
@@ -1376,13 +1397,16 @@ export default {
                 { status: 400, headers: jsonHeaders }
               );
             }
-            const qty = Math.max(1, Math.floor(Number(reqItem.qty) || 1));
-            const availableStock = Number(dbProd.stock) || 0;
-            if (qty > availableStock) {
-              return new Response(
-                JSON.stringify({ error: `Only ${availableStock} left in stock for "${dbProd.name}".` }),
-                { status: 400, headers: jsonHeaders }
-              );
+                        const isDigital = dbProd.productType === "digital";
+            const qty = isDigital ? 1 : Math.max(1, Math.floor(Number(reqItem.qty) || 1));
+            if (!isDigital) {
+              const availableStock = Number(dbProd.stock) || 0;
+              if (qty > availableStock) {
+                return new Response(
+                  JSON.stringify({ error: `Only ${availableStock} left in stock for "${dbProd.name}".` }),
+                  { status: 400, headers: jsonHeaders }
+                );
+              }
             }
             const unitAmountCents = Math.round(Math.max(0.5, Number(dbProd.price) || 0) * 100);
             subtotalCents += unitAmountCents * qty;
@@ -1390,12 +1414,15 @@ export default {
               id: String(dbProd.id),
               name: dbProd.name,
               qty,
+              isDigital,
+              digitalFileId: isDigital ? (dbProd.digitalFileId || "") : "",
+              digitalFileName: isDigital ? (dbProd.digitalFileName || dbProd.name) : "",
               unitAmountCents,
               image: dbProd.image && dbProd.image.startsWith("http") ? dbProd.image : "",
             });
           }
 
-                    if (discountPct > 0) {
+          if (discountPct > 0) {
             subtotalCents = 0;
             for (const item of validatedItems) {
               item.unitAmountCents = Math.max(50, Math.round(item.unitAmountCents * (1 - discountPct / 100)));
@@ -1404,9 +1431,11 @@ export default {
             }
           }
 
+          const hasPhysicalItems = validatedItems.some(i => !i.isDigital);
+          const physicalSubtotalCents = validatedItems.filter(i => !i.isDigital).reduce((s, i) => s + i.unitAmountCents * i.qty, 0);
           const freeThresholdCents = Math.round(Number(settings.freeShippingThreshold ?? 50) * 100);
           const flatRateCents = Math.round(Number(settings.flatShippingRate ?? 6) * 100);
-          const shippingCents = freeThresholdCents === 0 || subtotalCents >= freeThresholdCents ? 0 : flatRateCents;
+          const shippingCents = (!hasPhysicalItems || freeThresholdCents === 0 || physicalSubtotalCents >= freeThresholdCents) ? 0 : flatRateCents;
 
           const CURRENCY_BY_COUNTRY = {
             GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
@@ -1426,20 +1455,22 @@ export default {
           params.append("mode", "payment");
 
           const homeCountry = (settings.shippingCountry || "US").toUpperCase();
-          if (settings.internationalShipping) {
-            const WORLD_COUNTRIES = [
-              "US", "GB", "CA", "AU", "NZ", "IE", "FR", "DE", "ES", "IT",
-              "NL", "BE", "AT", "PT", "SE", "NO", "DK", "FI", "CH", "PL",
-              "CZ", "GR", "HU", "RO", "BG", "HR", "SK", "SI", "EE", "LV",
-              "LT", "LU", "MT", "CY", "GI", "JP", "SG", "HK", "MY", "TH",
-              "AE", "MX"
-            ];
-            const orderedCountries = [homeCountry, ...WORLD_COUNTRIES.filter(c => c !== homeCountry)];
-            orderedCountries.forEach((code, idx) => {
-              params.append(`shipping_address_collection[allowed_countries][${idx}]`, code);
-            });
-          } else {
-            params.append("shipping_address_collection[allowed_countries][0]", homeCountry);
+          if (hasPhysicalItems) {
+            if (settings.internationalShipping) {
+              const WORLD_COUNTRIES = [
+                "US", "GB", "CA", "AU", "NZ", "IE", "FR", "DE", "ES", "IT",
+                "NL", "BE", "AT", "PT", "SE", "NO", "DK", "FI", "CH", "PL",
+                "CZ", "GR", "HU", "RO", "BG", "HR", "SK", "SI", "EE", "LV",
+                "LT", "LU", "MT", "CY", "GI", "JP", "SG", "HK", "MY", "TH",
+                "AE", "MX"
+              ];
+              const orderedCountries = [homeCountry, ...WORLD_COUNTRIES.filter(c => c !== homeCountry)];
+              orderedCountries.forEach((code, idx) => {
+                params.append(`shipping_address_collection[allowed_countries][${idx}]`, code);
+              });
+            } else {
+              params.append("shipping_address_collection[allowed_countries][0]", homeCountry);
+            }
           }
 
           validatedItems.forEach((item, index) => {
@@ -1463,7 +1494,14 @@ export default {
 
           params.append(
             "metadata[order_items]",
-            JSON.stringify(validatedItems.map((i) => ({ id: i.id, name: i.name, qty: i.qty })))
+            JSON.stringify(validatedItems.map((i) => ({
+              id: i.id,
+              name: i.name,
+              qty: i.qty,
+              isDigital: i.isDigital,
+              digitalFileId: i.digitalFileId,
+              digitalFileName: i.digitalFileName
+            })))
           );
           params.append("metadata[store_slug]", slug);
           if (cleanOrderNote) {
@@ -1503,6 +1541,31 @@ export default {
         }
       }
 
+            // 9B. UPLOAD PRIVATE DIGITAL FILE TO KV (POST /s/<slug>/api/admin/upload-digital)
+      if (subPath === "/api/admin/upload-digital" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          const body = await request.json();
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const { fileName, mime, dataUrl } = body;
+          if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+            return new Response(JSON.stringify({ error: "Invalid file data." }), { status: 400, headers: jsonHeaders });
+          }
+          const fileId = `dig_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+          await env.SHOP_DATA.put(`digital:${slug}:${fileId}`, JSON.stringify({
+            fileName: String(fileName || "digital-product").slice(0, 120),
+            mime: String(mime || "application/octet-stream").slice(0, 80),
+            dataUrl
+          }));
+          return new Response(JSON.stringify({ success: true, fileId, fileName }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
       // 10. CONFIRM ORDER STOCK DEDUCTION & RECENT ORDERS LOG (POST /s/<slug>/api/confirm-order)
       if (subPath === "/api/confirm-order" && request.method === "POST") {
         try {
@@ -1518,7 +1581,8 @@ export default {
 
           const alreadyProcessed = await env.SHOP_DATA.get(`processed_order:${slug}:${sessionId}`);
           if (alreadyProcessed) {
-            return new Response(JSON.stringify({ ok: true, alreadyProcessed: true }), { headers: jsonHeaders });
+            const cached = alreadyProcessed !== "1" ? JSON.parse(alreadyProcessed) : {};
+            return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, downloads: cached.downloads || [] }), { headers: jsonHeaders });
           }
 
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
@@ -1535,8 +1599,8 @@ export default {
 
           if (stripeRes.ok && session.payment_status === "paid" && session.metadata?.order_items) {
             const orderItems = JSON.parse(session.metadata.order_items);
-            await recordAndDeductOrderOnce(env, slug, session, orderItems);
-            return new Response(JSON.stringify({ ok: true, updated: true }), { headers: jsonHeaders });
+            const downloads = await recordAndDeductOrderOnce(env, slug, session, orderItems);
+            return new Response(JSON.stringify({ ok: true, updated: true, downloads }), { headers: jsonHeaders });
           }
 
           return new Response(JSON.stringify({ ok: false }), { headers: jsonHeaders });
@@ -1569,14 +1633,14 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
   const sessionId = session.id;
   const lockKey = `processed_order:${slug}:${sessionId}`;
   const existing = await env.SHOP_DATA.get(lockKey);
-  if (existing) return;
-
-  await env.SHOP_DATA.put(lockKey, "1", { expirationTtl: 2592000 });
+  if (existing) {
+    return existing !== "1" ? (JSON.parse(existing).downloads || []) : [];
+  }
 
   const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
-  if (!raw) return;
+  if (!raw) return [];
 
-    const usedToken = session.metadata?.promo_token;
+  const usedToken = session.metadata?.promo_token;
   const usedBaseCode = session.metadata?.promo_base_code;
   const buyerEmail = String(session.customer_details?.email || "").trim().toLowerCase();
   if (usedToken) {
@@ -1587,11 +1651,25 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
   }
 
   const data = JSON.parse(raw);
-    if (Array.isArray(data.products)) {
+  const downloads = [];
+  if (Array.isArray(data.products)) {
     for (const ordered of orderItems) {
       const prod = data.products.find((p) => String(p.id) === String(ordered.id));
-      if (prod && prod.stock !== undefined && prod.stock !== "") {
+      if (prod && prod.productType !== "digital" && prod.stock !== undefined && prod.stock !== "") {
         prod.stock = Math.max(0, Number(prod.stock) - Number(ordered.qty || 1));
+      }
+      const fileId = ordered.digitalFileId || (prod && prod.digitalFileId);
+      if ((ordered.isDigital || (prod && prod.productType === "digital")) && fileId) {
+        const token = `${Date.now()}_${crypto.randomUUID().slice(0, 12)}`;
+        await env.SHOP_DATA.put(
+          `dl_token:${slug}:${token}`,
+          JSON.stringify({ fileId, sessionId }),
+          { expirationTtl: 604800 }
+        );
+        downloads.push({
+          name: ordered.digitalFileName || ordered.name,
+          url: `/s/${slug}/download/${token}`
+        });
       }
     }
   }
@@ -1606,7 +1684,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
     addr.country,
   ].filter(Boolean).join("\n");
 
-    data.recentOrders.unshift({
+  data.recentOrders.unshift({
     id: sessionId,
     date: new Date((session.created || Math.floor(Date.now() / 1000)) * 1000).toISOString(),
     customerName: shipping.name || session.customer_details?.name || "Customer",
@@ -1615,8 +1693,11 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
     orderNote: session.metadata?.order_note || "",
     total: (session.amount_total || 0) / 100,
     items: orderItems.map((i) => `${i.qty}x ${i.name || i.id}`),
-    packed: false,
+    downloads,
+    packed: downloads.length > 0 && orderItems.every(i => i.isDigital),
   });
 
+  await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
   await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
+  return downloads;
 }
