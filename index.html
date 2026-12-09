@@ -1211,10 +1211,10 @@
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
 
-                                if (tabsContainer) {
+               if (tabsContainer) {
                     tabsContainer.innerHTML = activeGames.map((g, idx) => `
                         <button type="button" class="game-tab ${idx === 0 ? 'active' : ''}"
-                            onclick="loadGame('${g.file.replace(/'/g, "")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this, ${Boolean(g.isCustom)})">
+                            onclick="loadGame('${g.file.replace(/'/g, "")}', ${Number(g.width) || 315}, ${Number(g.height) || 435}, this, ${Boolean(g.isCustom)}, '${String(g.id || '').replace(/'/g, "")}')">
                             ${escapeHtml(g.label)}
                             ${g.badge ? `<span style="font-size:1.15rem; margin-left:4px; vertical-align:middle; line-height:1;">${escapeHtml(g.badge)}</span>` : ''}
                         </button>
@@ -1222,27 +1222,25 @@
                 }
             }
 
-            let cgTimerInterval = null;
-            let cgElapsedSec = 0;
-            let cgGameActive = false;
+            let activeCustomReward = null;
+            let cgHighestLevel = 0;
 
-            function stopCustomGameTimer() {
-                if (cgTimerInterval) {
-                    clearInterval(cgTimerInterval);
-                    cgTimerInterval = null;
+            function getCustomRewardForId(gameId) {
+                if (liveCustomGameRewards && gameId && liveCustomGameRewards[gameId]) {
+                    return liveCustomGameRewards[gameId];
                 }
+                return liveCustomGameReward;
             }
 
             function revealCustomGameReward() {
-                stopCustomGameTimer();
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
                 if (progWrap) progWrap.style.display = 'none';
-                if (!liveCustomGameReward || !liveCustomGameReward.code || !banner) return;
+                if (!activeCustomReward || !activeCustomReward.code || !banner) return;
 
-                const code = String(liveCustomGameReward.code).trim().toUpperCase();
-                document.getElementById('cgPromoMsg').textContent = liveCustomGameReward.winMessage || 'Congrats! Use this code at checkout:';
-                document.getElementById('cgPromoCode').textContent = `${code} (${liveCustomGameReward.discountText || '15% OFF'})`;
+                const code = String(activeCustomReward.code).trim().toUpperCase();
+                document.getElementById('cgPromoMsg').textContent = activeCustomReward.winMessage || 'Congrats! Use this code at checkout:';
+                document.getElementById('cgPromoCode').textContent = `${code} (${activeCustomReward.discountText || '15% OFF'})`;
                 banner.style.display = 'block';
 
                 appliedPromoCode = code;
@@ -1252,27 +1250,20 @@
                 updateBasketUI();
             }
 
-            function startCustomGameCountdown() {
-                if (cgTimerInterval || !cgGameActive || !liveCustomGameReward) return;
-                const totalSec = Math.max(5, Number(liveCustomGameReward.unlockSeconds) || 15);
-                const labelEl = document.getElementById('cgProgressLabel');
+            window.addEventListener('message', function(e) {
+                if (!activeCustomReward || !e.data || e.data.type !== 'GAME_LEVEL_COMPLETE') return;
+                const beaten = Number(e.data.level) || 1;
+                if (beaten > cgHighestLevel) cgHighestLevel = beaten;
+                const reqLevel = Math.min(3, Math.max(1, Number(activeCustomReward.unlockLevel) || 1));
                 const barEl = document.getElementById('cgProgressBar');
+                const labelEl = document.getElementById('cgProgressLabel');
 
-                cgTimerInterval = setInterval(() => {
-                    cgElapsedSec += 0.25;
-                    const pct = Math.min(100, (cgElapsedSec / totalSec) * 100);
-                    const left = Math.max(0, Math.ceil(totalSec - cgElapsedSec));
+                if (cgHighestLevel >= reqLevel) {
+                    revealCustomGameReward();
+                } else {
+                    const pct = Math.min(100, Math.round((cgHighestLevel / reqLevel) * 100));
                     if (barEl) barEl.style.width = pct + '%';
-                    if (labelEl) labelEl.textContent = `Keep playing! Unlocking discount in ${left}s...`;
-                    if (cgElapsedSec >= totalSec) {
-                        revealCustomGameReward();
-                    }
-                }, 250);
-            }
-
-            window.addEventListener('blur', function() {
-                if (cgGameActive && document.activeElement === document.getElementById('activeGameFrame')) {
-                    startCustomGameCountdown();
+                    if (labelEl) labelEl.textContent = `Level ${cgHighestLevel} complete! Beat Level ${reqLevel} to unlock ${activeCustomReward.discountText || 'your discount'}!`;
                 }
             });
 
@@ -1283,20 +1274,20 @@
                 document.getElementById('gamesModal').style.display = 'flex';
                 const firstGame = activeGames[0];
                 const firstTab = document.querySelector('#gameTabs .game-tab');
-                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab, Boolean(firstGame.isCustom));
+                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, firstTab, Boolean(firstGame.isCustom), firstGame.id || '');
             }
 
             function closeGamesModal() {
-                stopCustomGameTimer();
-                cgGameActive = false;
+                activeCustomReward = null;
+                cgHighestLevel = 0;
                 document.getElementById('gamesModal').style.display = 'none';
                 document.getElementById('activeGameFrame').src = '';
             }
 
-            function loadGame(file, w, h, btn, isCustom = false) {
-                stopCustomGameTimer();
-                cgElapsedSec = 0;
-                cgGameActive = Boolean(isCustom && liveCustomGameReward && liveCustomGameReward.code);
+            function loadGame(file, w, h, btn, isCustom = false, gameId = '') {
+                cgHighestLevel = 0;
+                const reward = isCustom ? getCustomRewardForId(gameId) : null;
+                activeCustomReward = (reward && reward.code) ? reward : null;
 
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
@@ -1310,13 +1301,14 @@
 
                 if (banner) banner.style.display = 'none';
                 if (progWrap) {
-                    if (cgGameActive) {
-                        const expected = String(liveCustomGameReward.code).trim().toUpperCase();
+                    if (activeCustomReward) {
+                        const expected = String(activeCustomReward.code).trim().toUpperCase();
+                        const reqLevel = Math.min(3, Math.max(1, Number(activeCustomReward.unlockLevel) || 1));
                         if (appliedPromoCode && appliedPromoCode === expected) {
                             revealCustomGameReward();
                         } else {
                             if (barEl) barEl.style.width = '0%';
-                            if (labelEl) labelEl.textContent = `Tap the game above to unlock your ${liveCustomGameReward.discountText || 'mystery'} discount!`;
+                            if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock your ${activeCustomReward.discountText || 'mystery'} discount!`;
                             progWrap.style.display = 'block';
                         }
                     } else {
@@ -1331,6 +1323,7 @@
                     btn.classList.add('active');
                 }
             }
+
 
             document.getElementById('gamesModal').addEventListener('click', function(e) {
                 if (e.target === this) closeGamesModal();
@@ -2164,11 +2157,12 @@
             }
 
             let finalTotal = total;
-            const expectedCode = String(liveCustomGameReward?.code || '').trim().toUpperCase();
-            const pctMatch = String(liveCustomGameReward?.discountText || '').match(/(\d+(?:\.\d+)?)/);
+                        const matchedReward = findMatchedPromoReward(appliedPromoCode);
+            const expectedCode = String(matchedReward?.code || '').trim().toUpperCase();
+            const pctMatch = String(matchedReward?.discountText || '').match(/(\d+(?:\.\d+)?)/);
             const pct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
 
-            if (liveCustomGameReward && appliedPromoCode && appliedPromoCode === expectedCode && pct > 0) {
+            if (matchedReward && appliedPromoCode && appliedPromoCode === expectedCode && pct > 0) {
                 const savings = total * (pct / 100);
                 finalTotal = Math.max(0, total - savings);
                 if (discRow) {
@@ -2191,15 +2185,26 @@
         }
 
         let liveCustomGameReward = null;
+        let liveCustomGameRewards = {};
         let appliedPromoCode = localStorage.getItem('promo_' + STORE_SLUG) || '';
+
+        function findMatchedPromoReward(codeStr) {
+            const clean = String(codeStr || '').trim().toUpperCase();
+            if (!clean) return null;
+            const list = [
+                ...Object.values(liveCustomGameRewards || {}),
+                ...(liveCustomGameReward ? [liveCustomGameReward] : [])
+            ];
+            return list.find(r => r && String(r.code || '').trim().toUpperCase() === clean) || null;
+        }
 
         function applyBasketPromo() {
             const input = document.getElementById('basketPromoInput');
             const statusEl = document.getElementById('basketPromoStatus');
             const entered = String(input?.value || '').trim().toUpperCase();
-            const expected = String(liveCustomGameReward?.code || '').trim().toUpperCase();
+            const matched = findMatchedPromoReward(entered);
 
-            if (!entered || !expected || entered !== expected) {
+            if (!entered || !matched) {
                 appliedPromoCode = '';
                 localStorage.removeItem('promo_' + STORE_SLUG);
                 if (statusEl) {
@@ -2213,6 +2218,7 @@
             localStorage.setItem('promo_' + STORE_SLUG, entered);
             updateBasketUI();
         }
+
         function updateShippingBanner(cartSubtotal) {
             const FREE_SHIPPING_THRESHOLD = 50.00;
             const STANDARD_SHIPPING_COST = 6.00;
@@ -2333,6 +2339,8 @@
                     if (Array.isArray(data.unlockedGames)) liveUnlockedGames = data.unlockedGames;
                     if (Array.isArray(data.deliveredCustoms)) liveDeliveredCustoms = data.deliveredCustoms;
                     liveCustomGameReward = data.customGameReward || null;
+                    liveCustomGameRewards = data.customGameRewards || {};
+
                     if (data.shopSettings) {
                         shopSettings = { ...shopSettings, ...data.shopSettings };
                     }
@@ -4028,18 +4036,12 @@
         const holiday = document.getElementById("customOrderHolidaySelect").value;
         buyGameItem(purchaseType, "", { websiteUrl, holiday, baseGame });
     }
-    function renderMiniGamesEditor() {
+       function renderMiniGamesEditor() {
         const list = document.getElementById('editorMiniGamesList');
         if (!list || !adminGameCatalog) return;
 
         if (!editorSettings.gameToggles) editorSettings.gameToggles = {};
-        if (!editorSettings.customGameReward) {
-            editorSettings.customGameReward = {
-                code: "SAVE15",
-                discountText: "15% OFF",
-                winMessage: "Congrats! Use this code at checkout:"
-            };
-        }
+        if (!editorSettings.customGameRewards) editorSettings.customGameRewards = {};
 
         const unlockedSet = new Set([
             ...adminGameCatalog.standard.filter(g => g.free).map(g => g.id),
@@ -4050,7 +4052,34 @@
         const lockedSea = adminGameCatalog.seasonal.filter(g => !unlockedSet.has(g.id) && !g.comingSoon);
         const delivered = adminCustomOrders.filter(o => o.status === "delivered");
         const pending = adminCustomOrders.filter(o => o.status !== "delivered");
-        const r = editorSettings.customGameReward;
+        const pctOptions = ["5% OFF", "10% OFF", "15% OFF", "20% OFF", "25% OFF", "30% OFF", "40% OFF", "50% OFF"];
+
+        const renderGameRow = (g, isStd) => {
+            const unlocked = (isStd && g.free) || unlockedSet.has(g.id);
+            const buyType = isStd ? "single_standard" : "single_seasonal";
+            const priceLabel = `$${(Number(g.priceCents || 0) / 100).toFixed(0)}`;
+            const toggleHtml = unlocked
+                ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
+                    <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
+                        onchange="editorSettings.gameToggles['${g.id}'] = this.checked; markEditorDirty();">
+                    <span class="ed-toggle-slider"></span>
+                   </label>`
+                : `<span>&#128274;</span>`;
+            const actionHtml = unlocked
+                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
+                : (g.comingSoon
+                    ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
+                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('${buyType}', '${g.id}')">Unlock ${priceLabel}</button>`);
+
+            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    ${toggleHtml}
+                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
+                    ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
+                </div>
+                <div>${actionHtml}</div>
+            </div>`;
+        };
 
         let html = `
         <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-bottom:12px;">
@@ -4074,10 +4103,10 @@
                 oninput="editorSettings.funSectionSubtitle = this.value; markEditorDirty();">
         </div>
 
-            <div style="background:#fff0f5; border:1.5px solid #d85a82; border-radius:12px; padding:12px; margin-bottom:12px;">
+        <div style="background:#fff0f5; border:1.5px solid #d85a82; border-radius:12px; padding:12px; margin-bottom:12px;">
             <strong style="color:#d85a82; font-size:0.92rem;">Custom Branded Mini-Games</strong>
             <p style="font-size:0.78rem; color:#7a666d; margin:4px 0 10px;">
-                Pick any of our 7 arcade games to customize exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products, complete with your own editable discount code.
+                Pick any of our 5 arcade games to customize exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products, complete with your own editable discount code.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
                 <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
@@ -4086,68 +4115,89 @@
                     onclick="openCustomGameOrderModal(true)">Order Custom Seasonal ($45)</button>
             </div>
             ${pending.length > 0 ? `<div style="font-size:0.78rem; color:#b76e79; font-weight:600; margin-top:6px;">In Progress: ${pending.length} custom game order(s) being built for you!</div>` : ''}
-            ${delivered.length > 0 ? `
-            <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-top:10px;">
-                <strong style="font-size:0.84rem; color:#3a2e32; display:block; margin-bottom:6px;">
-                    Custom Game Discount Settings (Edit Anytime)
-                </strong>
-                <div class="ed-row-2" style="margin-bottom:6px;">
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Discount Code</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(r.code)}"
-                            oninput="editorSettings.customGameReward.code = this.value; markEditorDirty();">
+            ${delivered.map((c, idx) => {
+                if (!editorSettings.customGameRewards[c.id]) {
+                    editorSettings.customGameRewards[c.id] = {
+                        code: idx === 0 ? "SAVE15" : `SAVE15_${idx + 1}`,
+                        discountText: "15% OFF",
+                        winMessage: "Congrats! Use this code at checkout:",
+                        unlockLevel: 1
+                    };
+                }
+                const cr = editorSettings.customGameRewards[c.id];
+                const curPct = pctOptions.includes(cr.discountText) ? cr.discountText : "15% OFF";
+                return `
+                <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-top:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="font-size:0.86rem; color:#d85a82;">${escapeHtml(c.label || 'Custom Branded Game')}</strong>
+                        <label class="ed-toggle-switch" style="width:40px; height:22px;" title="Show/Hide this Custom Game">
+                            <input type="checkbox" ${editorSettings.gameToggles[c.id] !== false ? 'checked' : ''}
+                                onchange="editorSettings.gameToggles['${c.id}'] = this.checked; markEditorDirty();">
+                            <span class="ed-toggle-slider"></span>
+                        </label>
                     </div>
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Discount % Off</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(r.discountText)}"
-                            oninput="editorSettings.customGameReward.discountText = this.value; markEditorDirty();">
+                    <div class="ed-row-2" style="margin-bottom:6px;">
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Discount Code</label>
+                            <input class="ed-input" type="text" value="${escapeHtml(cr.code)}"
+                                oninput="editorSettings.customGameRewards['${c.id}'].code = this.value; markEditorDirty();">
+                        </div>
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Discount % Off</label>
+                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].discountText = this.value; markEditorDirty();">
+                                ${pctOptions.map(opt => `<option value="${opt}" ${curPct === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                            </select>
+                        </div>
                     </div>
-                </div>
-                                <div class="ed-row-2" style="margin-top:6px;">
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Win Message</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(r.winMessage)}"
-                            oninput="editorSettings.customGameReward.winMessage = this.value; markEditorDirty();">
+                    <div class="ed-row-2" style="margin-top:6px;">
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Win Message</label>
+                            <input class="ed-input" type="text" value="${escapeHtml(cr.winMessage)}"
+                                oninput="editorSettings.customGameRewards['${c.id}'].winMessage = this.value; markEditorDirty();">
+                        </div>
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Level Required to Unlock</label>
+                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].unlockLevel = Number(this.value) || 1; markEditorDirty();">
+                                <option value="1" ${(Number(cr.unlockLevel) || 1) === 1 ? 'selected' : ''}>Beat Level 1 (Easy)</option>
+                                <option value="2" ${Number(cr.unlockLevel) === 2 ? 'selected' : ''}>Beat Level 2 (Medium)</option>
+                                <option value="3" ${Number(cr.unlockLevel) === 3 ? 'selected' : ''}>Beat Level 3 (Hard)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="ed-label" style="margin-top:0;">Play Time to Unlock</label>
-                        <select class="ed-input" onchange="editorSettings.customGameReward.unlockSeconds = Number(this.value) || 15; markEditorDirty();">
-                            ${[10, 15, 20, 30].map(sec => `<option value="${sec}" ${(Number(r.unlockSeconds) || 15) === sec ? 'selected' : ''}>${sec} seconds</option>`).join('')}
-                        </select>
-                    </div>
-                </div>
-            </div>` : ''}
+                </div>`;
+            }).join('')}
         </div>
-
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
             <strong style="font-size:0.88rem; color:#3a2e32;">Standard Arcade Games (2 Starter Games Included)</strong>
-            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $25 (Save $10)</button>` : ''}
+            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $15 (Save $6)</button>` : ''}
         </div>`;
 
-        html += adminGameCatalog.standard.map(g => {
-            const unlocked = g.free || unlockedSet.has(g.id);
-            const toggleHtml = unlocked
-                ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
-                    <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
-                        onchange="editorSettings.gameToggles['${g.id}'] = this.checked; markEditorDirty();">
-                    <span class="ed-toggle-slider"></span>
-                   </label>`
-                : `<span>&#128274;</span>`;
-            const actionHtml = unlocked
-                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
-                : (g.comingSoon
-                    ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
-                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('single_standard', '${g.id}')">Unlock $7</button>`);
+        html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
 
-            return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    ${toggleHtml}
-                    <span style="font-size:0.85rem; font-weight:600; color:#3a2e32;">${escapeHtml(g.label)}</span>
-                    ${g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
+            <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions (20 Holiday Games)</strong>
+            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-Seasons VIP Bundle — $45</button>` : ''}
+        </div>`;
+
+        const holidays = ["Halloween", "Christmas", "Valentine's", "Easter"];
+        holidays.forEach(hol => {
+            const holGames = adminGameCatalog.seasonal.filter(g => (g.holiday || "").toLowerCase() === hol.toLowerCase());
+            if (holGames.length === 0) return;
+            const unlockedCount = holGames.filter(g => unlockedSet.has(g.id)).length;
+            html += `
+            <details style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; margin-bottom:8px; overflow:hidden;">
+                <summary style="padding:9px 12px; font-size:0.85rem; font-weight:700; color:#3a2e32; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#fff9fb;">
+                    <span>${escapeHtml(hol)} Edition (${unlockedCount}/${holGames.length} Unlocked)</span>
+                    <span style="font-size:0.75rem; font-weight:500; color:#7a666d;">Tap to expand</span>
+                </summary>
+                <div style="padding:8px 10px 4px; border-top:1px solid #f8dce4;">
+                    ${holGames.map(g => renderGameRow(g, false)).join('')}
                 </div>
-                <div>${actionHtml}</div>
-            </div>`;
-        }).join('');
+            </details>`;
+        });
+
+        list.innerHTML = html;
+    }
 
         html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
             <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions</strong>
@@ -4922,20 +4972,18 @@ function printPickList() {
         <button type="button" class="modal-close" onclick="document.getElementById('customGameOrderModal').style.display='none'">&times;</button>
         <h3 id="customOrderModalTitle" style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 8px;">Order Custom Game</h3>
          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px;">
-            Pick which of our <strong>7 arcade games</strong> you want reskinned — I'll visit your website and pull your <strong>brand colors, store theme, and featured products</strong>, complete with your own editable discount code. <em>(Delivered ready to play — no revisions.)</em>
+            Pick which of our <strong>5 arcade games</strong> you want reskinned — I'll visit your website and pull your <strong>brand colors, store theme, and featured products</strong>, complete with your own editable discount code. <em>(Delivered ready to play — no revisions.)</em>
         </p>
         <form onsubmit="submitCustomGameOrder(event)">
             <input type="hidden" id="customOrderType" value="custom_standard">
             <div style="margin-bottom:10px;">
-                <label class="ed-label">Choose Which Game to Customize (1 of 7)</label>
+                <label class="ed-label">Choose Which Game to Customize (1 of 5)</label>
                 <select id="customOrderBaseGameSelect" class="ed-input" required>
                     <option value="Scratch">Scratch</option>
                     <option value="Cash Catch">Cash Catch</option>
                     <option value="Queen Match">Queen Match</option>
                     <option value="Snoopy">Snoopy</option>
                     <option value="Binder Stacker">Binder Stacker</option>
-                    <option value="Game 6">Game 6</option>
-                    <option value="Game 7">Game 7</option>
                 </select>
             </div>
             <div id="customOrderHolidayWrap" style="display:none; margin-bottom:10px;">
