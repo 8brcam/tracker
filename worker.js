@@ -7,25 +7,47 @@ export default {
     // =========================================================================
      const jsonHeaders = { "Content-Type": "application/json" };
 
-      const GAME_CATALOG = {
+          // All games point to /cashcatch.html for testing — swap each file beside its TODO comment when ready!
+    const GAME_CATALOG = {
       standard: [
-        { id: "game-scratch", label: "Scratch", file: "/scratch.html", width: 280, height: 220, free: true, priceCents: 0, comingSoon: false },
-        { id: "game-cashcatch", label: "Cash Catch", file: "/cashcatch.html", width: 315, height: 435, free: true, priceCents: 0, comingSoon: false },
-        { id: "game-queenmatch", label: "Queen Match", file: "/queenmatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
-        { id: "game-snoopy", label: "Snoopy", file: "/Snoopy.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
-        { id: "game-binder", label: "Binder Stacker", file: "/BinderStacker.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
-        { id: "game-std-6", label: "Game 6", file: "/game6.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: true },
-        { id: "game-std-7", label: "Game 7", file: "/game7.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: true }
+        { id: "game-scratch",    label: "Scratch",        file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false }, // TODO: swap to /scratch.html
+        { id: "game-cashcatch",  label: "Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false }, // REAL FILE: /cashcatch.html
+        { id: "game-queenmatch", label: "Queen Match",    file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }, // TODO: swap to /queenmatch.html
+        { id: "game-snoopy",     label: "Snoopy",         file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }, // TODO: swap to /Snoopy.html
+        { id: "game-binder",     label: "Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }  // TODO: swap to /BinderStacker.html
       ],
       seasonal: [
-        { id: "season-halloween", label: "Halloween Edition", file: "/halloween.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
-        { id: "season-christmas", label: "Christmas Edition", file: "/christmas.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
-        { id: "season-valentine", label: "Valentine's Edition", file: "/valentine.html", width: 315, height: 435, priceCents: 900, comingSoon: true },
-        { id: "season-easter", label: "Easter Edition", file: "/easter.html", width: 315, height: 435, priceCents: 900, comingSoon: true }
+        // --- HALLOWEEN EDITION (5 Games) ---
+        { id: "halloween-scratch",    holiday: "Halloween",   label: "Halloween Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-scratch.html
+        { id: "halloween-cashcatch",  holiday: "Halloween",   label: "Halloween Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-cashcatch.html
+        { id: "halloween-queenmatch", holiday: "Halloween",   label: "Halloween Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-queenmatch.html
+        { id: "halloween-snoopy",     holiday: "Halloween",   label: "Halloween Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-snoopy.html
+        { id: "halloween-binder",     holiday: "Halloween",   label: "Halloween Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-binder.html
+
+        // --- CHRISTMAS EDITION (5 Games) ---
+        { id: "christmas-scratch",    holiday: "Christmas",   label: "Christmas Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-scratch.html
+        { id: "christmas-cashcatch",  holiday: "Christmas",   label: "Christmas Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-cashcatch.html
+        { id: "christmas-queenmatch", holiday: "Christmas",   label: "Christmas Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-queenmatch.html
+        { id: "christmas-snoopy",     holiday: "Christmas",   label: "Christmas Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-snoopy.html
+        { id: "christmas-binder",     holiday: "Christmas",   label: "Christmas Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-binder.html
+
+        // --- VALENTINE'S EDITION (5 Games) ---
+        { id: "valentine-scratch",    holiday: "Valentine's", label: "Valentine's Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-scratch.html
+        { id: "valentine-cashcatch",  holiday: "Valentine's", label: "Valentine's Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-cashcatch.html
+        { id: "valentine-queenmatch", holiday: "Valentine's", label: "Valentine's Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-queenmatch.html
+        { id: "valentine-snoopy",     holiday: "Valentine's", label: "Valentine's Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-snoopy.html
+        { id: "valentine-binder",     holiday: "Valentine's", label: "Valentine's Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-binder.html
+
+        // --- EASTER EDITION (5 Games) ---
+        { id: "easter-scratch",       holiday: "Easter",      label: "Easter Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-scratch.html
+        { id: "easter-cashcatch",     holiday: "Easter",      label: "Easter Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-cashcatch.html
+        { id: "easter-queenmatch",    holiday: "Easter",      label: "Easter Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-queenmatch.html
+        { id: "easter-snoopy",        holiday: "Easter",      label: "Easter Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-snoopy.html
+        { id: "easter-binder",        holiday: "Easter",      label: "Easter Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }  // TODO: swap to /easter-binder.html
       ],
       bundles: {
-        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 2500 },
-        seasonal_all: { label: "All-4 Seasonal Bundle", priceCents: 2500 }
+        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 1500 },
+        seasonal_all: { label: "All-Seasons VIP Bundle (All 20 Holiday Games)", priceCents: 4500 }
       },
       custom: {
         custom_standard: { label: "Custom Branded Game", priceCents: 3500 },
@@ -122,8 +144,8 @@ export default {
         .slice(0, 40);
     }
 
-    const RESERVED_SLUGS = new Set([
-      "api", "admin", "login", "signup", "billing", "stripe",
+        const RESERVED_SLUGS = new Set([
+      "api", "admin", "platform-admin", "login", "signup", "billing", "stripe",
       "assets", "static", "landing", "index", "app", "www", "support", "help"
     ]);
 
@@ -149,9 +171,6 @@ export default {
         if (ok) return true;
       }
       if (typeof bodyPassword === "string" && bodyPassword.length > 0) {
-        if (env.ADMIN_PASSWORD && timingSafeEqual(bodyPassword, env.ADMIN_PASSWORD)) {
-          return true;
-        }
         return verifyPassword(bodyPassword, meta.passwordHash);
       }
       return false;
@@ -395,18 +414,27 @@ export default {
                 GAME_CATALOG.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
               } else if (purchaseType === "bundle_seasonal") {
                 GAME_CATALOG.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
-                } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
+               } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
                 if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
-                meta.customOrders.push({
+                const newCustomOrder = {
                   id: "cust_" + Date.now(),
+                  slug,
+                  storeName: meta.storeName || slug,
+                  ownerEmail: meta.ownerEmail || "",
                   type: purchaseType,
                   baseGame: obj.metadata?.base_game || "",
                   holiday: obj.metadata?.holiday || "",
                   websiteUrl: obj.metadata?.website_url || "",
                   status: "pending",
                   file: "",
+                  label: "",
                   createdAt: new Date().toISOString()
-                });
+                };
+                meta.customOrders.push(newCustomOrder);
+                const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+                const queue = queueRaw ? JSON.parse(queueRaw) : [];
+                queue.unshift(newCustomOrder);
+                await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue.slice(0, 200)));
               }
               await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
             }
@@ -485,9 +513,84 @@ export default {
       }
     }
 
-        // =========================================================================
-    // PLATFORM ADMIN: DELIVER CUSTOM GAME (POST /api/platform/deliver-custom)
     // =========================================================================
+    // PLATFORM ADMIN: CUSTOM GAME DELIVERY DASHBOARD (/platform-admin)
+    // =========================================================================
+    if (url.pathname === "/platform-admin" && request.method === "GET") {
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Platform Admin — Custom Game Delivery</title>
+      <style>
+        body{font-family:system-ui,sans-serif;background:#fdf6f8;color:#3a2e32;max-width:760px;margin:30px auto;padding:0 16px}
+        .card{background:#fff;border:1.5px solid #f8dce4;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+        input{padding:9px 12px;border:1px solid #e5c5ce;border-radius:10px;font-size:14px;width:100%;box-sizing:border-box;margin-top:4px}
+        button{background:#d85a82;color:#fff;border:none;padding:10px 18px;border-radius:99px;font-weight:700;cursor:pointer}
+        .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+      </style></head><body>
+      <h1 style="color:#d85a82;">Custom Game Delivery Dashboard</h1>
+      <div id="loginBox" class="card">
+        <label><strong>Master Admin Password</strong></label>
+        <input type="password" id="pwd" placeholder="Enter ADMIN_PASSWORD...">
+        <button style="margin-top:10px;" onclick="loadOrders()">Load Custom Orders</button>
+        <p id="err" style="color:#c04055;font-size:13px;"></p>
+      </div>
+      <div id="ordersArea" style="display:none;"></div>
+      <script>
+        let savedPwd = "";
+        async function loadOrders() {
+          savedPwd = document.getElementById("pwd").value;
+          const res = await fetch("/api/platform/custom-orders", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd })
+          });
+          if (!res.ok) { document.getElementById("err").textContent = "Wrong password."; return; }
+          const data = await res.json();
+          document.getElementById("loginBox").style.display = "none";
+          const area = document.getElementById("ordersArea");
+          area.style.display = "block";
+          if (!data.orders.length) { area.innerHTML = "<div class='card'>No custom game orders yet!</div>"; return; }
+          area.innerHTML = data.orders.map(o => \`
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong>\${o.storeName} (<a href="/s/\${o.slug}" target="_blank">/s/\${o.slug}</a>)</strong>
+                <span class="badge" style="background:\${o.status==='delivered'?'#dcfce7':'#fef3c7'};color:\${o.status==='delivered'?'#166534':'#92400e'};">\${o.status.toUpperCase()}</span>
+              </div>
+              <div style="font-size:13px;line-height:1.6;margin-bottom:10px;">
+                <div><strong>Game:</strong> \${o.baseGame} (\${o.type === 'custom_seasonal' ? 'Seasonal: ' + o.holiday : 'Standard'})</div>
+                <div><strong>Website:</strong> <a href="\${o.websiteUrl}" target="_blank">\${o.websiteUrl}</a></div>
+                <div><strong>Email:</strong> \${o.ownerEmail} &bull; <strong>Order ID:</strong> \${o.id}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div><small>Button Label</small><input id="lbl-\${o.id}" value="\${o.label || (o.holiday ? o.holiday + ' ' + o.baseGame : 'Custom ' + o.baseGame)}"></div>
+                <div><small>Game File (e.g. /cashcatch.html)</small><input id="file-\${o.id}" value="\${o.file || '/cashcatch.html'}"></div>
+              </div>
+              <button onclick="deliver('\${o.slug}','\${o.id}')">\${o.status==='delivered'?'Update Delivery':'Deliver Game to Store'}</button>
+            </div>
+          \`).join("");
+        }
+        async function deliver(slug, orderId) {
+          const label = document.getElementById("lbl-" + orderId).value;
+          const file = document.getElementById("file-" + orderId).value;
+          const res = await fetch("/api/platform/deliver-custom", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, slug, orderId, label, file })
+          });
+          if (res.ok) { alert("Delivered to store!"); loadOrders(); }
+          else alert("Error delivering game.");
+        }
+      <\/script></body></html>`;
+      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+
+    if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+      const orders = queueRaw ? JSON.parse(queueRaw) : [];
+      return new Response(JSON.stringify({ orders }), { headers: jsonHeaders });
+    }
+
     if (url.pathname === "/api/platform/deliver-custom" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
@@ -507,7 +610,19 @@ export default {
       order.status = "delivered";
       order.file = file.startsWith("/") ? file : "/" + file;
       order.label = label;
-            await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+
+      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+      if (queueRaw) {
+        const queue = JSON.parse(queueRaw);
+        const qItem = queue.find(x => x.id === orderId);
+        if (qItem) {
+          qItem.status = "delivered";
+          qItem.file = order.file;
+          qItem.label = label;
+          await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue));
+        }
+      }
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
@@ -558,13 +673,14 @@ export default {
             },
             gameCatalog: GAME_CATALOG,
             unlockedGames: [...unlockedSet],
-            deliveredCustoms,
+                        deliveredCustoms,
+            customGameRewards: shopSettings.customGameRewards || {},
             customGameReward: deliveredCustoms.length > 0
               ? {
                   code: shopSettings.customGameReward?.code || "SAVE15",
                   discountText: shopSettings.customGameReward?.discountText || "15% OFF",
                   winMessage: shopSettings.customGameReward?.winMessage || "Congrats! Use this code at checkout:",
-                  unlockSeconds: Number(shopSettings.customGameReward?.unlockSeconds) || 15
+                  unlockLevel: Number(shopSettings.customGameReward?.unlockLevel) || 1
                 }
               : null,
             products: planActive ? parsed.products || [] : [],
@@ -594,9 +710,7 @@ export default {
         }
         const body = await request.json().catch(() => ({}));
         const attempt = String(body.password || "");
-        const ok =
-          (env.ADMIN_PASSWORD && timingSafeEqual(attempt, env.ADMIN_PASSWORD)) ||
-          (await verifyPassword(attempt, meta.passwordHash));
+        const ok = await verifyPassword(attempt, meta.passwordHash);
         if (!ok) {
           await env.SHOP_DATA.put(loginFailKey, String(fails + 1), { expirationTtl: 900 });
           return new Response(JSON.stringify({ error: "Incorrect store password." }), { status: 401, headers: jsonHeaders });
@@ -626,9 +740,7 @@ export default {
 
           const body = await request.json().catch(() => ({}));
           const pwd = String(body.password || "");
-          const validPassword =
-            (env.ADMIN_PASSWORD && timingSafeEqual(pwd, env.ADMIN_PASSWORD)) ||
-            (await verifyPassword(pwd, meta.passwordHash));
+          const validPassword = await verifyPassword(pwd, meta.passwordHash);
 
           if (!validPassword) {
             return new Response(JSON.stringify({ error: "Incorrect password. Store was not deleted." }), {
@@ -1152,12 +1264,15 @@ export default {
           const products = Array.isArray(storeData.products) ? storeData.products : [];
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
 
-          const hasDeliveredCustom = Array.isArray(meta.customOrders) && meta.customOrders.some(o => o.status === "delivered" && o.file);
-          const reward = settings.customGameReward || { code: "SAVE15", discountText: "15% OFF" };
+          const deliveredList = Array.isArray(meta.customOrders) ? meta.customOrders.filter(o => o.status === "delivered" && o.file) : [];
           const cleanPromo = String(promoCode || "").trim().toUpperCase();
-          const expectedCode = String(reward.code || "").trim().toUpperCase();
-          const pctMatch = String(reward.discountText || "").match(/(\d+(?:\.\d+)?)/);
-          const discountPct = (hasDeliveredCustom && cleanPromo && expectedCode && cleanPromo === expectedCode && pctMatch)
+          const allRewards = [
+            ...deliveredList.map(o => (settings.customGameRewards && settings.customGameRewards[o.id]) || settings.customGameReward || { code: "SAVE15", discountText: "15% OFF" }),
+            ...(deliveredList.length > 0 && settings.customGameReward ? [settings.customGameReward] : [])
+          ];
+          const matchedReward = cleanPromo ? allRewards.find(r => String(r.code || "").trim().toUpperCase() === cleanPromo) : null;
+          const pctMatch = matchedReward ? String(matchedReward.discountText || "").match(/(\d+(?:\.\d+)?)/) : null;
+          const discountPct = (deliveredList.length > 0 && matchedReward && pctMatch)
             ? Math.min(90, Math.max(1, Number(pctMatch[1])))
             : 0;
 
