@@ -391,11 +391,11 @@
   const nextLevelBtn = document.getElementById('nextLevelBtn');
   const restartBtn = document.getElementById('restartBtn');
 
-  // Auto-Fit Scaler for 310x430 Storefront Container
+  // Auto-Fit Scaler for Responsive Storefront Container
   function fitFrame() {
     const ww = window.innerWidth;
     const wh = window.innerHeight;
-    const scale = Math.min(ww / 310, wh / 430, 1);
+    const scale = Math.min(ww / 310, wh / 430, 1.45);
     wrap.style.transform = `scale(${scale})`;
   }
   window.addEventListener('resize', fitFrame);
