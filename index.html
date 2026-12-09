@@ -2784,16 +2784,83 @@
             return window.pdfjsLib;
         }
 
-        async function renderPdfFirstPageToDataUrl(arrayBuffer) {
+                window._pdfDocCache = window._pdfDocCache || {};
+
+        async function renderPdfPageToDataUrl(arrayBuffer, pageNum = 1, cacheKey = '') {
             const pdfjs = await loadPdfJsLib();
-            const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
-            const page = await pdf.getPage(1);
+            let pdf = cacheKey && window._pdfDocCache[cacheKey];
+            if (!pdf) {
+                pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+                if (cacheKey) window._pdfDocCache[cacheKey] = pdf;
+            }
+            const safePage = Math.min(Math.max(1, pageNum), pdf.numPages);
+            const page = await pdf.getPage(safePage);
             const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-            return canvas.toDataURL('image/jpeg', 0.88);
+            return { dataUrl: canvas.toDataURL('image/jpeg', 0.88), numPages: pdf.numPages, pageNum: safePage };
+        }
+
+        async function changeDigitalPdfPage(idx, delta) {
+            const item = editorItems[idx];
+            if (!item || !item.digitalFileId) return;
+            const total = item.pdfNumPages || 1;
+            const targetPage = Math.min(Math.max(1, (item.pdfCurrentPage || 1) + delta), total);
+            if (targetPage === (item.pdfCurrentPage || 1) && window._pdfDocCache[item.digitalFileId]) return;
+
+            const labelEl = document.getElementById(`pdfPageLabel-${idx}`);
+            if (labelEl) labelEl.textContent = `Loading p.${targetPage}...`;
+
+            try {
+                let buf = null;
+                if (!window._pdfDocCache[item.digitalFileId]) {
+                    const res = await fetch(apiUrl('/api/admin/get-digital'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ fileId: item.digitalFileId })
+                    });
+                    const fileObj = await res.json();
+                    if (!res.ok || !fileObj.dataUrl) throw new Error(fileObj.error || 'Could not load PDF');
+                    const b64 = fileObj.dataUrl.split(',')[1] || '';
+                    const bin = atob(b64);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    buf = bytes.buffer;
+                }
+                const rendered = await renderPdfPageToDataUrl(buf, targetPage, item.digitalFileId);
+                item.cleanPreview = rendered.dataUrl;
+                item.pdfCurrentPage = rendered.pageNum;
+                item.pdfNumPages = rendered.numPages;
+                markEditorDirty();
+                applyWatermarkToBaseImage(idx);
+                if (labelEl) labelEl.textContent = `Page ${rendered.pageNum} of ${rendered.numPages}`;
+            } catch (err) {
+                if (labelEl) labelEl.textContent = `Page ${item.pdfCurrentPage || 1} of ${total}`;
+                alert('Could not load PDF page: ' + err.message);
+            }
+        }
+
+        function addCurrentDigitalPreviewToGallery(idx) {
+            const item = editorItems[idx];
+            if (!item || !item.image) return;
+            if (!Array.isArray(item.images)) item.images = item.image ? [item.image] : [];
+            if (item.images.length >= 3) {
+                return alert('You already have 3 preview photos in the gallery! Remove one below to add another.');
+            }
+            item.images.push(item.image);
+            markEditorDirty();
+            renderEditor();
+        }
+
+        function removeDigitalGalleryPhoto(idx, gIdx) {
+            const item = editorItems[idx];
+            if (!item || !Array.isArray(item.images)) return;
+            item.images.splice(gIdx, 1);
+            item.image = item.images[0] || '';
+            markEditorDirty();
+            renderEditor();
         }
 
         function applyWatermarkToBaseImage(idx) {
@@ -2803,9 +2870,10 @@
             if (!baseSrc) return;
 
             const wm = item.watermark || { enabled: true, text: 'Preview', style: 'tiled', opacity: 0.35, color: '#d85a82' };
+            if (!Array.isArray(item.images)) item.images = [];
             if (wm.enabled === false) {
                 item.image = baseSrc;
-                item.images = [baseSrc];
+                item.images[0] = baseSrc;
                 const prev = document.getElementById(`wmPreviewImg-${idx}`);
                 if (prev) prev.src = baseSrc;
                 return;
@@ -2853,7 +2921,7 @@
 
                 const finalUrl = canvas.toDataURL('image/jpeg', 0.86);
                 item.image = finalUrl;
-                item.images = [finalUrl];
+                item.images[0] = finalUrl;
                 const prev = document.getElementById(`wmPreviewImg-${idx}`);
                 if (prev) prev.src = finalUrl;
             };
@@ -2935,11 +3003,18 @@
                     editorItems[idx].name = file.name.replace(/\.[^/.]+$/, "");
                 }
 
-                if (file.type === 'application/pdf') {
+                 if (file.type === 'application/pdf') {
                     const buf = await file.arrayBuffer();
-                    editorItems[idx].cleanPreview = await renderPdfFirstPageToDataUrl(buf);
+                    const rendered = await renderPdfPageToDataUrl(buf, 1, result.fileId);
+                    editorItems[idx].cleanPreview = rendered.dataUrl;
+                    editorItems[idx].pdfNumPages = rendered.numPages;
+                    editorItems[idx].pdfCurrentPage = 1;
+                    editorItems[idx].images = [rendered.dataUrl];
                 } else if (file.type.startsWith('image/')) {
                     editorItems[idx].cleanPreview = dataUrl;
+                    editorItems[idx].pdfNumPages = 1;
+                    editorItems[idx].pdfCurrentPage = 1;
+                    editorItems[idx].images = [dataUrl];
                 }
 
                 markEditorDirty();
@@ -3043,11 +3118,35 @@
                                             onchange="updateDigitalWatermark(${idx}, 'enabled', this.checked)"> Watermark
                                     </label>
                                 </div>
-                                <div style="background:#fff; border:1px solid #f8dce4; border-radius:8px; padding:6px; text-align:center; margin-bottom:8px;">
-                                    <img id="wmPreviewImg-${idx}" src="${item.images[0] || item.image || 'https://placehold.co/600x400/fdf6f8/d85a82.png?text=Preview'}"
+                                        <div style="background:#fff; border:1px solid #f8dce4; border-radius:8px; padding:6px; text-align:center; margin-bottom:8px;">
+                                        <img id="wmPreviewImg-${idx}" src="${item.images[0] || item.image || 'https://placehold.co'}"
                                         onclick="showReviewLightbox(this.src)" title="Click to zoom & inspect watermark"
                                         style="max-width:100%; max-height:190px; object-fit:contain; border-radius:6px; display:block; margin:0 auto; cursor:zoom-in;">
                                     <div style="font-size:0.68rem; color:#7a666d; margin-top:4px;">Tap image to zoom</div>
+
+                                    ${(item.pdfNumPages || 1) > 1 ? `
+                                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed #f8dce4;">
+                                        <div style="display:flex; align-items:center; gap:4px;">
+                                            <button type="button" onclick="changeDigitalPdfPage(${idx}, -1)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:24px; height:24px; border-radius:50%; font-weight:bold; cursor:pointer;">&lsaquo;</button>
+                                            <span id="pdfPageLabel-${idx}" style="font-size:0.72rem; font-weight:600; color:#3a2e32; min-width:74px;">Page ${item.pdfCurrentPage || 1} of ${item.pdfNumPages}</span>
+                                            <button type="button" onclick="changeDigitalPdfPage(${idx}, 1)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:24px; height:24px; border-radius:50%; font-weight:bold; cursor:pointer;">&rsaquo;</button>
+                                        </div>
+                                        ${(item.images?.length || 1) < 3 ? `
+                                            <button type="button" onclick="addCurrentDigitalPreviewToGallery(${idx})" style="background:#fff0f5; border:1px solid #d85a82; color:#d85a82; padding:2px 8px; border-radius:12px; font-size:0.68rem; font-weight:600; cursor:pointer;">+ Add to Gallery</button>
+                                        ` : ''}
+                                    </div>
+                                    ` : ''}
+
+                                    ${(item.images && item.images.length > 1) ? `
+                                    <div style="display:flex; gap:6px; justify-content:center; margin-top:6px; padding-top:6px; border-top:1px dashed #f8dce4;">
+                                        ${item.images.map((gSrc, gIdx) => `
+                                            <div style="position:relative; width:40px; height:40px;">
+                                                <img src="${gSrc}" style="width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid #e5c5ce;">
+                                                ${gIdx > 0 ? `<button type="button" onclick="removeDigitalGalleryPhoto(${idx}, ${gIdx})" title="Remove extra preview" style="position:absolute; top:-4px; right:-4px; width:15px; height:15px; border-radius:50%; background:#c04055; color:#fff; border:none; font-size:10px; line-height:1; cursor:pointer;">&times;</button>` : ''}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    ` : ''}
                                 </div>
                                 ${(item.watermark?.enabled !== false) ? `
                                 <div style="background:#fff; border:1px dashed #e5c5ce; border-radius:8px; padding:8px;">
