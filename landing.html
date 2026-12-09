@@ -741,7 +741,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
             </span>
               <div>
-              <strong>2 Free Mini-Games + Affordable Add-Ons:</strong> Every shop starts with <strong>Scratch</strong> &amp; <strong>Cash Catch</strong> included free. Unlock extra games ($7 each or $25 bundle), Seasonal Editions ($9 each or $25 bundle), or pick any of our 7 arcade games to reskin into a <strong>Custom Branded Game ($35)</strong> built straight from your website with an editable discount code.
+              <strong>2 Free Mini-Games + Affordable Add-Ons:</strong> Every shop starts with <strong>Scratch</strong> &amp; <strong>Cash Catch</strong> included free. Unlock extra games ($7 each or $15 bundle), 20 Seasonal Holiday games ($9 each or $45 All-Seasons VIP bundle), or pick any of our 5 arcade games to reskin into a <strong>Custom Branded Game ($35)</strong> built straight from your website with an editable discount code.
               <div>
                 <button type="button" class="inline-pill-btn" onclick="openCashCatch()">Play Cash Catch Demo</button>
               </div>
@@ -874,6 +874,29 @@
     </div>
   </div>
 
+    <!-- Minimal Legal Footer -->
+  <footer style="text-align: center; padding: 22px 16px 32px; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--soft); margin-top: auto;">
+    <div style="display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
+      <button type="button" onclick="openLegalModal('terms')" style="background: none; border: none; color: var(--primary); font-family: 'Poppins', sans-serif; font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer;">Terms of Service</button>
+      <span>&bull;</span>
+      <button type="button" onclick="openLegalModal('privacy')" style="background: none; border: none; color: var(--primary); font-family: 'Poppins', sans-serif; font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer;">Privacy Policy</button>
+      <span>&bull;</span>
+      <button type="button" onclick="openFeedbackModal()" style="background: none; border: none; color: var(--primary); font-family: 'Poppins', sans-serif; font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer;">Contact / Feedback</button>
+    </div>
+    <div>&copy; 2026 Storefront Platform. All rights reserved.</div>
+  </footer>
+
+  <!-- Terms & Privacy Pop-up Modal -->
+  <div class="modal-bg" id="legalModal" onclick="if(event.target.id==='legalModal') closeLegalModal()">
+    <div class="modal-shell" style="max-width: 540px;">
+      <div class="modal-stitched" style="max-height: 82vh; overflow-y: auto; text-align: left;">
+        <button type="button" class="modal-x" onclick="closeLegalModal()">&times;</button>
+        <h3 id="legalModalTitle" style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.45rem; margin-bottom:10px;">Terms of Service</h3>
+        <div id="legalModalBody" style="font-size:0.84rem; color:var(--text-dark); line-height:1.65;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Feedback Modal -->
   <div class="modal-bg" id="feedbackModal" onclick="if(event.target.id==='feedbackModal') closeFeedbackModal()">
     <div class="modal-shell">
@@ -966,6 +989,33 @@
     }
     function closeFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "none";
+    }
+
+    function openLegalModal(type) {
+      const titleEl = document.getElementById("legalModalTitle");
+      const bodyEl = document.getElementById("legalModalBody");
+      if (type === "privacy") {
+        titleEl.textContent = "Privacy Policy";
+        bodyEl.innerHTML = `
+          <p style="margin-bottom:10px;"><strong>1. Information We Collect:</strong> When you create a storefront, we collect your store name, chosen URL slug, email address, country, and encrypted password hash.</p>
+          <p style="margin-bottom:10px;"><strong>2. Payments &amp; Stripe:</strong> All subscription payments and customer storefront payouts are processed securely by Stripe. We never store your credit card or bank account numbers on our servers.</p>
+          <p style="margin-bottom:10px;"><strong>3. Storefront Data:</strong> Your product listings, uploaded photos, customer reviews, and order records are stored solely to operate your storefront and are never sold or shared with third-party advertisers.</p>
+          <p style="margin-bottom:0;"><strong>4. Account Deletion:</strong> You may permanently delete your storefront, data, and active subscription at any time from your store editor settings.</p>
+        `;
+      } else {
+        titleEl.textContent = "Terms of Service";
+        bodyEl.innerHTML = `
+          <p style="margin-bottom:10px;"><strong>1. Your Storefront:</strong> You are responsible for the products you list, order fulfillment, customer support, and complying with applicable laws in your region.</p>
+          <p style="margin-bottom:10px;"><strong>2. Free Trial &amp; Subscription:</strong> New accounts receive a 14-day free trial. After the trial ends, an active $20/month subscription is required to publish storefront updates. You can cancel anytime.</p>
+          <p style="margin-bottom:10px;"><strong>3. Zero Sales Commission:</strong> We charge 0% platform commission on your storefront orders. Standard Stripe payment processing fees apply directly to your Stripe account.</p>
+          <p style="margin-bottom:0;"><strong>4. Mini-Games &amp; Custom Orders:</strong> Standard and seasonal game add-ons unlock immediately upon purchase. Custom branded games are built to match your storefront and delivered ready to play.</p>
+        `;
+      }
+      document.getElementById("legalModal").style.display = "flex";
+    }
+
+    function closeLegalModal() {
+      document.getElementById("legalModal").style.display = "none";
     }
 
     /* --- Signup Form Logic --- */
