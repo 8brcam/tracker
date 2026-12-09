@@ -3189,10 +3189,13 @@
                             </div>
                             <!-- RIGHT SIDE: Upload Digital Product & Core Fields -->
                             <div style="background:#fff; border:1.5px solid #e5c5ce; border-radius:12px; padding:10px;">
-                                <div style="background:#fff0f5; border:1.5px dashed #d85a82; border-radius:10px; padding:10px; text-align:center; margin-bottom:8px;">
-                                    <strong style="display:block; font-size:0.82rem; color:#d85a82; margin-bottom:4px;">Upload Digital Product</strong>
-                                    <div id="digFileLabel-${idx}" style="font-size:0.75rem; color:#3a2e32; margin-bottom:6px; word-break:break-all;">
-                                        ${item.digitalFileName ? 'File: ' + escapeHtml(item.digitalFileName) : 'PDF, PNG, JPG, or ZIP (Max 20MB)'}
+                                    <div style="background:#fff0f5; border:1.5px dashed #d85a82; border-radius:10px; padding:10px; text-align:center; margin-bottom:8px;">
+                                    <strong style="display:block; font-size:0.82rem; color:#d85a82; margin-bottom:2px;">Upload Digital Product</strong>
+                                    <div style="font-size:0.7rem; color:#7a666d; margin-bottom:6px; line-height:1.35;">
+                                        Upload a PDF, image, or ZIP (max 20MB). Multi-page PDFs auto-generate previews so you can flip pages, watermark them, &amp; add up to 3 to your gallery.
+                                    </div>
+                                    <div id="digFileLabel-${idx}" style="font-size:0.75rem; font-weight:600; color:#3a2e32; margin-bottom:6px; word-break:break-all;">
+                                        ${item.digitalFileName ? 'File: ' + escapeHtml(item.digitalFileName) : ''}
                                     </div>
                                     <label class="btn-pink" style="display:inline-block; padding:5px 14px; font-size:0.78rem; cursor:pointer;">
                                         ${item.digitalFileId ? 'Replace Digital File' : 'Choose Digital File'}
