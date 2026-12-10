@@ -1200,9 +1200,10 @@ export default {
       // 6. YOUTUBE LATEST COMMENTS (GET /s/<slug>/api/comments)
       if (subPath === "/api/comments" && request.method === "GET") {
         try {
-          const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+          const testChannel = (url.searchParams.get("channel") || "").trim();
+          const raw = testChannel ? null : await env.SHOP_DATA.get(`store:${slug}:data`);
           const data = raw ? JSON.parse(raw) : {};
-          const rawInput = (data.shopSettings?.youtubeChannelId || "").trim();
+          const rawInput = testChannel || (data.shopSettings?.youtubeChannelId || "").trim();
           if (!rawInput || !env.YOUTUBE_API_KEY) {
             return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
           }
