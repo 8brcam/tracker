@@ -1847,7 +1847,7 @@
                         <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                             <strong style="font-size:0.86rem; color:var(--text-dark);">Change Admin Password</strong>
-                            <button type="button" onclick="const o=document.getElementById('edOldPasswordInput'), n=document.getElementById('edNewPasswordInput'), show=n.type==='password'; o.type=show?'text':'password'; n.type=show?'text':'password'; this.textContent=show?'Hide':'Show';" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
+                            <button type="button" onclick="toggleAdminPwdVisibility(this)" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">Enter your current password, then type your new password below.</div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -5073,6 +5073,16 @@
         }
         const box = document.getElementById("platformNoticeBanner");
         if (box) box.style.display = "none";
+    }
+
+            function toggleAdminPwdVisibility(btn) {
+        const oldIn = document.getElementById("edOldPasswordInput");
+        const newIn = document.getElementById("edNewPasswordInput");
+        if (!oldIn || !newIn) return;
+        const makeVisible = newIn.type === "password";
+        oldIn.type = makeVisible ? "text" : "password";
+        newIn.type = makeVisible ? "text" : "password";
+        btn.textContent = makeVisible ? "Hide" : "Show";
     }
 
         async function updateAdminPassword() {
