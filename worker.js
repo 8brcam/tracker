@@ -1202,36 +1202,65 @@ export default {
         try {
           const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
           const data = raw ? JSON.parse(raw) : {};
-          const channelId = data.shopSettings?.youtubeChannelId;
-          if (!channelId || !env.YOUTUBE_API_KEY) {
+          const rawInput = (data.shopSettings?.youtubeChannelId || "").trim();
+          if (!rawInput || !env.YOUTUBE_API_KEY) {
             return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
           }
 
-          const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=id&channelId=${encodeURIComponent(channelId)}&order=date&type=video&maxResults=1&key=${env.YOUTUBE_API_KEY}`;
+          let channelId = "";
+          const ucMatch = rawInput.match(/(UC[a-zA-Z0-9_-]{22})/);
+          if (ucMatch) {
+            channelId = ucMatch[1];
+          } else {
+            const handleMatch = rawInput.match(/@([a-zA-Z0-9._-]+)/);
+            const handle = handleMatch
+              ? handleMatch[1]
+              : rawInput.replace(/^https?:\/\/(www\.)?youtube\.com\//i, "").split(/[/?#]/)[0].replace(/^@/, "");
+            if (handle) {
+              const chRes = await fetch(
+                `https://googleapis.com{encodeURIComponent(handle)}&key=${env.YOUTUBE_API_KEY}`
+              );
+              const chData = await chRes.json();
+              channelId = chData.items?.[0]?.id || "";
+            }
+          }
+
+          if (!channelId) {
+            return new Response(
+              JSON.stringify({ comments: [], error: "Could not find that YouTube channel. Check the link or @handle in the editor!" }),
+              { headers: jsonHeaders }
+            );
+          }
+
+          const searchUrl = `https://googleapis.com{encodeURIComponent(channelId)}&order=date&type=video&maxResults=3&key=${env.YOUTUBE_API_KEY}`;
           const searchRes = await fetch(searchUrl);
           const searchData = await searchRes.json();
-          const videoId = searchData.items?.[0]?.id?.videoId;
-          if (!videoId) {
-            return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
+          const videoIds = (searchData.items || []).map((i) => i.id?.videoId).filter(Boolean);
+
+          for (const videoId of videoIds) {
+            const commUrl = `https://googleapis.com{encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}`;
+            const commRes = await fetch(commUrl);
+            if (!commRes.ok) continue;
+            const commData = await commRes.json();
+
+            const comments = (commData.items || []).map((item) => {
+              const snip = item.snippet?.topLevelComment?.snippet || {};
+              return {
+                author: snip.authorDisplayName || "Viewer",
+                avatar: snip.authorProfileImageUrl || "",
+                text: snip.textDisplay || snip.textOriginal || "",
+                published: snip.publishedAt ? new Date(snip.publishedAt).toLocaleDateString() : "",
+              };
+            });
+
+            if (comments.length > 0) {
+              return new Response(JSON.stringify({ comments }), {
+                headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
+              });
+            }
           }
 
-          const commUrl = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}`;
-          const commRes = await fetch(commUrl);
-          const commData = await commRes.json();
-
-          const comments = (commData.items || []).map((item) => {
-            const snip = item.snippet?.topLevelComment?.snippet || {};
-            return {
-              author: snip.authorDisplayName || "Viewer",
-              avatar: snip.authorProfileImageUrl || "",
-              text: snip.textDisplay || snip.textOriginal || "",
-              published: snip.publishedAt ? new Date(snip.publishedAt).toLocaleDateString() : "",
-            };
-          });
-
-          return new Response(JSON.stringify({ comments }), {
-            headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
-          });
+          return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
         } catch (e) {
           return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
         }
