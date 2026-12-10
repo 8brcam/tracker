@@ -961,8 +961,30 @@
             transform: translateY(-2px);
         }
 
+                /* --- Even Theme Selector Grid --- */
+        #themePresetButtons {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        #themePresetButtons .category-pill {
+            width: 100%;
+            text-align: center;
+            padding: 8px 6px;
+            font-size: 0.82rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         /* --- Mobile Phone Optimizations --- */
         @media (max-width: 600px) {
+            #themePresetButtons {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            #themePresetButtons .category-pill {
+                font-size: 0.78rem;
+                padding: 8px 4px;
+            }
             .top-nav { padding: 10px 14px; }
             .nav-actions { gap: 12px; }
             .nav-link { font-size: 0.85rem; }
@@ -1766,7 +1788,7 @@
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
                         <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Website Theme &amp; Colors</strong>
                         <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it across the whole site and all pop-ups immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
-                        <div id="themePresetButtons" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <div id="themePresetButtons" style="margin-bottom:10px;">
                             <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')">🌸 Rose Gold Pink</button>
                             <button type="button" class="category-pill" data-theme="minimal" onclick="selectEditorTheme('minimal')">🤍 Clean Minimal</button>
                             <button type="button" class="category-pill" data-theme="slate" onclick="selectEditorTheme('slate')">🌊 Midnight Slate</button>
