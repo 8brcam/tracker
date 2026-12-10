@@ -1282,11 +1282,15 @@
                     }
 
                     const code = String(data.code).trim().toUpperCase();
+                    const rType = data.rewardType === 'digital_product' ? 'digital_product' : 'discount';
                     const discountText = data.discountText || activeCustomReward.discountText || '15% OFF';
                     const winMessage = data.winMessage || activeCustomReward.winMessage || 'Congrats! Use this code at checkout:';
 
                     const claimedMap = JSON.parse(localStorage.getItem('claimed_promos_' + STORE_SLUG) || '{}');
                     claimedMap[activeCustomGameId] = {
+                        rewardType: rType,
+                        freeProductId: data.freeProductId || '',
+                        freeProductName: data.freeProductName || '',
                         baseCode: data.baseCode || code.split('-')[0],
                         token: code,
                         discountText,
@@ -1299,10 +1303,28 @@
                     localStorage.setItem('promo_' + STORE_SLUG, code);
                     localStorage.setItem('promo_meta_' + STORE_SLUG, JSON.stringify(claimedMap[activeCustomGameId]));
 
+                    if (rType === 'digital_product' && data.freeProductId) {
+                        basket = basket.filter(b => !b.isFreeGift);
+                        const existingIdx = basket.findIndex(b => String(b.id) === String(data.freeProductId));
+                        if (existingIdx !== -1) basket.splice(existingIdx, 1);
+                        basket.unshift({
+                            id: String(data.freeProductId),
+                            name: 'Free Prize: ' + (data.freeProductName || 'Digital Download'),
+                            price: 0,
+                            qty: 1,
+                            isDigital: true,
+                            isFreeGift: true
+                        });
+                    }
+
                     if (progWrap) progWrap.style.display = 'none';
                     if (banner) {
-                        document.getElementById('cgPromoMsg').textContent = winMessage;
-                        document.getElementById('cgPromoCode').textContent = `${code} (${discountText})`;
+                        document.getElementById('cgPromoMsg').textContent = rType === 'digital_product'
+                            ? `${winMessage} Add any item to your basket to check out with your free gift!`
+                            : winMessage;
+                        document.getElementById('cgPromoCode').textContent = rType === 'digital_product'
+                            ? `FREE: ${data.freeProductName || 'Digital Prize'}`
+                            : `${code} (${discountText})`;
                         banner.style.display = 'block';
                     }
                     updateBasketUI();
@@ -1394,6 +1416,7 @@
         </script>
         <section id="shop">
             <h2 class="section-title" id="shopSectionTitle">Featured Goodies</h2>
+            <div id="ownedDownloadsBanner" style="display:none; background:var(--card-bg); border:2px solid var(--primary-pink); border-radius:18px; padding:14px 16px; margin-bottom:24px; box-shadow:0 6px 18px rgba(0,0,0,0.06);"></div>
             <div class="category-filter-bar" id="categoryFilterBar"></div>
             <div class="product-grid" id="productGrid"></div>
         </section>
@@ -1974,7 +1997,7 @@
         storeProducts.forEach(p => { productDetails[p.id] = p; });
         let basket = JSON.parse(localStorage.getItem('basket_' + STORE_SLUG) || '[]');
 
-        function getPurchasedDigitalMap() {
+                function getPurchasedDigitalMap() {
             try {
                 const raw = JSON.parse(localStorage.getItem('owned_digital_' + STORE_SLUG) || '{}');
                 const now = Date.now();
@@ -1990,6 +2013,41 @@
             } catch (e) {
                 return {};
             }
+        }
+
+        function formatDaysLeft(expiresAt) {
+            const msLeft = Math.max(0, Number(expiresAt) - Date.now());
+            const days = Math.max(1, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+            return days === 1 ? 'Expires in 1 day' : `Expires in ${days} days`;
+        }
+
+        function renderOwnedDownloadsBanner(ownedMap) {
+            const box = document.getElementById('ownedDownloadsBanner');
+            if (!box) return;
+            const entries = Object.values(ownedMap || {});
+            if (entries.length === 0) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    <strong style="font-family:'Playfair Display', serif; color:var(--primary-pink); font-size:1.1rem;">Your Digital Downloads (Active for 7 Days)</strong>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">Save your files to your device before links expire</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    ${entries.map(item => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--bg-color); border:1px solid var(--soft-pink); border-radius:12px; padding:8px 12px;">
+                            <div style="min-width:0; flex:1;">
+                                <div style="font-weight:600; font-size:0.88rem; color:var(--text-dark); overflow-wrap:anywhere;">${escapeHtml(item.name || 'Digital File')}</div>
+                                <div style="font-size:0.74rem; color:var(--rose-gold); font-weight:600;">${formatDaysLeft(item.expiresAt)}</div>
+                            </div>
+                            <a href="${escapeHtml(item.url)}" download class="btn-pink" style="text-decoration:none; padding:6px 14px; font-size:0.8rem; flex-shrink:0;">Download</a>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
         }
 
             function renderCategoryBar() {
@@ -2034,10 +2092,11 @@
                 p => (p.category || '').trim().toUpperCase() !== 'HIDE'
             );
 
-            const visibleProducts = activeCategory === 'All'
+           const visibleProducts = activeCategory === 'All'
                 ? publicProducts
                 : publicProducts.filter(p => (p.category || '').trim() === activeCategory);
             const ownedDigital = getPurchasedDigitalMap();
+            renderOwnedDownloadsBanner(ownedDigital);
 
                 grid.innerHTML = visibleProducts.map(item => {
                 const isDigital = item.productType === 'digital';
@@ -2045,7 +2104,7 @@
                 const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
                 const isOut = !isDigital && stock <= 0;
                 const stockLabel = isDigital
-                    ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Digital Download</span>`
+                    ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">${ownedFile ? formatDaysLeft(ownedFile.expiresAt) : 'Digital Download'}</span>`
                     : (isOut 
                         ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
                         : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`);
@@ -2168,8 +2227,8 @@
 
             const ownedFile = isDigital ? getPurchasedDigitalMap()[String(item.id)] : null;
             const addBtn = document.getElementById('modalAddBtn');
-            if (ownedFile) {
-                addBtn.innerText = 'Download File';
+                if (ownedFile) {
+                addBtn.innerText = `Download File (${formatDaysLeft(ownedFile.expiresAt)})`;
                 addBtn.disabled = false;
                 addBtn.style.background = '';
                 addBtn.style.cursor = 'pointer';
@@ -2296,10 +2355,20 @@
             let finalTotal = total;
             const savedMeta = JSON.parse(localStorage.getItem('promo_meta_' + STORE_SLUG) || 'null');
             const isValidSaved = savedMeta && appliedPromoCode && savedMeta.token === appliedPromoCode && Date.now() < savedMeta.expiresAt;
-            const pctMatch = isValidSaved ? String(savedMeta.discountText || '').match(/(\d+(?:\.\d+)?)/) : null;
+            const isDigitalGift = isValidSaved && savedMeta.rewardType === 'digital_product';
+            const pctMatch = (isValidSaved && !isDigitalGift) ? String(savedMeta.discountText || '').match(/(\d+(?:\.\d+)?)/) : null;
             const pct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
 
-            if (isValidSaved && pct > 0) {
+            if (isDigitalGift && basket.some(b => b.isFreeGift)) {
+                if (discRow) discRow.style.display = 'none';
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.style.color = finalTotal <= 0 ? '#d97706' : '#16a34a';
+                    statusEl.innerText = finalTotal <= 0
+                        ? 'Add any paid item to your basket to check out with your free digital prize!'
+                        : `Free digital prize "${savedMeta.freeProductName || 'Gift'}" included!`;
+                }
+            } else if (isValidSaved && pct > 0) {
                 const savings = total * (pct / 100);
                 finalTotal = Math.max(0, total - savings);
                 if (discRow) {
@@ -2309,13 +2378,17 @@
                 }
                 if (statusEl) {
                     statusEl.style.display = 'block';
-                    statusEl.innerText = `✓ Game reward ${appliedPromoCode} (${pct}% off) active!`;
+                    statusEl.style.color = '#16a34a';
+                    statusEl.innerText = ` Game reward ${appliedPromoCode} (${pct}% off) active!`;
                 }
             } else {
                 if (appliedPromoCode) {
                     appliedPromoCode = '';
                     localStorage.removeItem('promo_' + STORE_SLUG);
                     localStorage.removeItem('promo_meta_' + STORE_SLUG);
+                }
+                if (basket.some(b => b.isFreeGift)) {
+                    basket = basket.filter(b => !b.isFreeGift);
                 }
                 if (discRow) discRow.style.display = 'none';
                 if (statusEl) statusEl.style.display = 'none';
@@ -2447,7 +2520,11 @@
                             renderStore();
 
                             dlBox.style.display = 'block';
-                            dlBox.innerHTML = `<div style="font-weight:700; color:var(--primary-pink); margin-bottom:8px;">Your Digital Downloads Are Ready:</div>` +
+                            dlBox.innerHTML = `
+                                <div style="font-weight:700; color:var(--primary-pink); margin-bottom:4px;">Your Digital Downloads Are Ready!</div>
+                                <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px; line-height:1.45;">
+                                    Please save your file(s) now &mdash; <strong>download links stay active for 7 days</strong> (you can also re-download anytime this week from the top of our shop page).
+                                </div>` +
                                 resData.downloads.map(d => `
                                     <a href="${d.url}" download class="btn-pink" style="display:block; text-decoration:none; margin-bottom:8px; padding:10px 14px; overflow-wrap:anywhere; word-break:break-word; line-height:1.35;">
                                         Download ${escapeHtml(d.name)}
@@ -4642,6 +4719,8 @@
             ${delivered.map((c, idx) => {
                 if (!editorSettings.customGameRewards[c.id]) {
                     editorSettings.customGameRewards[c.id] = {
+                        rewardType: "discount",
+                        freeProductId: "",
                         code: idx === 0 ? "SAVE15" : `SAVE15_${idx + 1}`,
                         discountText: "15% OFF",
                         winMessage: "Congrats! Use this code at checkout:",
@@ -4649,6 +4728,8 @@
                     };
                 }
                 const cr = editorSettings.customGameRewards[c.id];
+                const rType = cr.rewardType === "digital_product" ? "digital_product" : "discount";
+                const digitalProducts = editorItems.filter(p => p.productType === "digital");
                 const curPct = pctOptions.includes(cr.discountText) ? cr.discountText : "15% OFF";
                 const customDisplayName = editorSettings.gameNames[c.id] !== undefined ? editorSettings.gameNames[c.id] : (c.label || 'Custom Branded Game');
                 return `
@@ -4661,11 +4742,36 @@
                             <span class="ed-toggle-slider"></span>
                         </label>
                     </div>
-                    <div style="margin-bottom:8px;">
-                        <label class="ed-label" style="margin-top:0;">Game Display Name</label>
-                        <input class="ed-input" type="text" value="${escapeHtml(customDisplayName)}"
-                            oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();">
+                    <div class="ed-row-2" style="margin-bottom:8px;">
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Game Display Name</label>
+                            <input class="ed-input" type="text" value="${escapeHtml(customDisplayName)}"
+                                oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();">
+                        </div>
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Prize Type</label>
+                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].rewardType = this.value; markEditorDirty(); renderMiniGamesEditor();">
+                                <option value="discount" ${rType === 'discount' ? 'selected' : ''}>Discount Code (% Off)</option>
+                                <option value="digital_product" ${rType === 'digital_product' ? 'selected' : ''}>Free Digital Product</option>
+                            </select>
+                        </div>
                     </div>
+                    ${rType === 'digital_product' ? `
+                    <div style="margin-bottom:8px;">
+                        <label class="ed-label" style="margin-top:0;">Choose Free Digital Product</label>
+                        <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].freeProductId = this.value; markEditorDirty();">
+                            <option value="">-- Select a Digital Download Product --</option>
+                            ${digitalProducts.map(dp => `
+                                <option value="${escapeHtml(dp.id)}" ${String(cr.freeProductId) === String(dp.id) ? 'selected' : ''}>
+                                    ${escapeHtml(dp.name)}${(dp.category || '').trim().toUpperCase() === 'HIDE' ? ' (Hidden Exclusive)' : ''}
+                                </option>
+                            `).join('')}
+                        </select>
+                        <div style="font-size:0.73rem; color:#7a666d; margin-top:4px; line-height:1.45;">
+                            <strong>Pro Tip:</strong> Want this freebie to be an exclusive game prize that shoppers can't buy normally? Set that product's Category to <strong>HIDE</strong> in your Products list&mdash;it will stay off your shop grid and only unlock when someone wins this game!
+                        </div>
+                    </div>
+                    ` : `
                     <div class="ed-row-2" style="margin-bottom:6px;">
                         <div>
                             <label class="ed-label" style="margin-top:0;">Discount Code</label>
@@ -4680,6 +4786,7 @@
                             </select>
                         </div>
                     </div>
+                    `}
                     <div class="ed-row-2" style="margin-top:6px;">
                         <div>
                             <label class="ed-label" style="margin-top:0;">Win Message</label>
