@@ -1416,8 +1416,8 @@
         </script>
         <section id="shop">
             <h2 class="section-title" id="shopSectionTitle">Featured Goodies</h2>
-            <div id="ownedDownloadsBanner" style="display:none; background:var(--card-bg); border:2px solid var(--primary-pink); border-radius:18px; padding:14px 16px; margin-bottom:24px; box-shadow:0 6px 18px rgba(0,0,0,0.06);"></div>
             <div class="category-filter-bar" id="categoryFilterBar"></div>
+            <div id="ownedDownloadsPanel" style="display:none; max-width:540px; margin:-14px auto 24px; background:var(--card-bg); border:1.5px solid var(--primary-pink); border-radius:16px; padding:12px 14px; box-shadow:0 6px 18px rgba(0,0,0,0.06);"></div>
             <div class="product-grid" id="productGrid"></div>
         </section>
 
@@ -2021,38 +2021,58 @@
             return days === 1 ? 'Expires in 1 day' : `Expires in ${days} days`;
         }
 
+                let ownedDownloadsExpanded = false;
+
+        function toggleOwnedDownloadsPanel() {
+            ownedDownloadsExpanded = !ownedDownloadsExpanded;
+            renderStore();
+        }
+
         function renderOwnedDownloadsBanner(ownedMap) {
-            const box = document.getElementById('ownedDownloadsBanner');
-            if (!box) return;
-            const entries = Object.values(ownedMap || {});
-            if (entries.length === 0) {
-                box.style.display = 'none';
-                box.innerHTML = '';
+            const panel = document.getElementById('ownedDownloadsPanel');
+            if (!panel) return;
+            const entries = Object.entries(ownedMap || {});
+            if (entries.length === 0 || !ownedDownloadsExpanded) {
+                panel.style.display = 'none';
+                panel.innerHTML = '';
                 return;
             }
-            box.style.display = 'block';
-            box.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                    <strong style="font-family:'Playfair Display', serif; color:var(--primary-pink); font-size:1.1rem;">Your Digital Downloads (Active for 7 Days)</strong>
-                    <span style="font-size:0.75rem; color:var(--text-muted);">Save your files to your device before links expire</span>
+            panel.style.display = 'block';
+            panel.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                    <strong style="font-size:0.82rem; color:var(--primary-pink);">7-Day Digital Access (Save to your device)</strong>
+                    <button type="button" onclick="toggleOwnedDownloadsPanel()" style="background:none; border:none; color:var(--text-muted); font-size:0.75rem; text-decoration:underline; cursor:pointer;">Close</button>
                 </div>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    ${entries.map(item => `
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--bg-color); border:1px solid var(--soft-pink); border-radius:12px; padding:8px 12px;">
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                    ${entries.map(([prodId, item]) => {
+                        const liveProd = productDetails[prodId];
+                        const cleanTitle = (liveProd && liveProd.name) ? liveProd.name : (item.name || 'Digital File');
+                        return `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--bg-color); border:1px solid var(--soft-pink); border-radius:10px; padding:7px 10px;">
                             <div style="min-width:0; flex:1;">
-                                <div style="font-weight:600; font-size:0.88rem; color:var(--text-dark); overflow-wrap:anywhere;">${escapeHtml(item.name || 'Digital File')}</div>
-                                <div style="font-size:0.74rem; color:var(--rose-gold); font-weight:600;">${formatDaysLeft(item.expiresAt)}</div>
+                                <div style="font-weight:600; font-size:0.85rem; color:var(--text-dark); overflow-wrap:anywhere;">${escapeHtml(cleanTitle)}</div>
+                                <div style="font-size:0.72rem; color:var(--rose-gold); font-weight:600;">${formatDaysLeft(item.expiresAt)}</div>
                             </div>
-                            <a href="${escapeHtml(item.url)}" download class="btn-pink" style="text-decoration:none; padding:6px 14px; font-size:0.8rem; flex-shrink:0;">Download</a>
-                        </div>
-                    `).join('')}
+                            <a href="${escapeHtml(item.url)}" download class="btn-pink" style="text-decoration:none; padding:5px 13px; font-size:0.78rem; flex-shrink:0;">Download</a>
+                        </div>`;
+                    }).join('')}
                 </div>
             `;
         }
 
-            function renderCategoryBar() {
+        function renderCategoryBar() {
             const bar = document.getElementById('categoryFilterBar');
             if (!bar) return;
+
+            const ownedCount = Object.keys(getPurchasedDigitalMap()).length;
+            const downloadsPillHtml = ownedCount > 0
+                ? `<button type="button"
+                    class="category-pill ${ownedDownloadsExpanded ? 'active' : ''}"
+                    style="border-color:var(--primary-pink); font-weight:600;"
+                    onclick="toggleOwnedDownloadsPanel()">
+                    My Downloads (${ownedCount}) ${ownedDownloadsExpanded ? '&#9650;' : '&#9660;'}
+                   </button>`
+                : '';
 
             const activeCats = storeCategories.filter(cat =>
                 cat.trim().toUpperCase() !== 'HIDE' &&
@@ -2060,8 +2080,8 @@
             );
 
             if (activeCats.length === 0) {
-                bar.innerHTML = '';
                 activeCategory = 'All';
+                bar.innerHTML = downloadsPillHtml;
                 return;
             }
 
@@ -2074,7 +2094,7 @@
                     onclick="selectCategory('${cat.replace(/'/g, "\\'")}')">
                     ${cat}
                 </button>
-            `).join('');
+            `).join('') + downloadsPillHtml;
         }
 
         function selectCategory(cat) {
