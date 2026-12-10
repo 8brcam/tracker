@@ -2066,8 +2066,10 @@
                 const raw = JSON.parse(localStorage.getItem('owned_digital_' + STORE_SLUG) || '{}');
                 const now = Date.now();
                 let changed = false;
-                for (const [prodId, info] of Object.entries(raw)) {
-                    if (!info || !info.expiresAt || now > info.expiresAt) {
+               for (const [prodId, info] of Object.entries(raw)) {
+                    const liveProd = productDetails[prodId];
+                    const fileMismatch = liveProd && liveProd.digitalFileId && info?.fileId && liveProd.digitalFileId !== info.fileId;
+                    if (!info || !info.expiresAt || now > info.expiresAt || fileMismatch) {
                         delete raw[prodId];
                         changed = true;
                     }
@@ -2921,13 +2923,9 @@
             renderEditor();
         }
 
-        function duplicateProduct(idx) {
+         function duplicateProduct(idx) {
             const orig = editorItems[idx];
-            const maxNum = editorItems.reduce((max, p) => {
-                const n = parseInt(p.id.replace('product-', ''));
-                return !isNaN(n) && n > max ? n : max;
-            }, 0);
-            const newId = "product-" + (maxNum + 1);
+            const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
             const copy = JSON.parse(JSON.stringify(orig));
             copy.id = newId;
             copy.name = orig.name + " (Copy)";
@@ -3448,11 +3446,7 @@
         }
 
         function addNewProduct() {
-            const maxNum = editorItems.reduce((max, p) => {
-                const n = parseInt(p.id.replace('product-', ''));
-                return !isNaN(n) && n > max ? n : max;
-            }, 0);
-            const newId = "product-" + (maxNum + 1);
+            const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
             const defaultImg = "https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie";
             editorItems.push({
                 id: newId,
