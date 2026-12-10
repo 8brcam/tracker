@@ -831,12 +831,28 @@ export default {
             isCustom: true
           }));
 
+        const productsList = Array.isArray(parsed.products) ? parsed.products : [];
         const activeDeliveredCustoms = deliveredCustoms.filter(c => gameToggles[c.id] !== false);
         const activeRewardsMap = {};
         for (const c of activeDeliveredCustoms) {
           const rw = (shopSettings.customGameRewards && shopSettings.customGameRewards[c.id]) || shopSettings.customGameReward;
-          if (rw && rw.code) {
+          if (!rw) continue;
+          const rType = rw.rewardType === "digital_product" ? "digital_product" : "discount";
+          if (rType === "digital_product" && rw.freeProductId) {
+            const giftProd = productsList.find(p => String(p.id) === String(rw.freeProductId) && p.productType === "digital");
+            if (giftProd) {
+              activeRewardsMap[c.id] = {
+                rewardType: "digital_product",
+                freeProductId: String(giftProd.id),
+                freeProductName: giftProd.name,
+                discountText: "FREE " + giftProd.name,
+                winMessage: rw.winMessage || "Congrats! You unlocked a free digital gift:",
+                unlockLevel: Number(rw.unlockLevel) || 1
+              };
+            }
+          } else if (rw.code) {
             activeRewardsMap[c.id] = {
+              rewardType: "discount",
               discountText: rw.discountText || "15% OFF",
               winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
               unlockLevel: Number(rw.unlockLevel) || 1
@@ -1466,16 +1482,51 @@ export default {
           const rw = (settings.customGameRewards && settings.customGameRewards[gameId]) || settings.customGameReward || { code: "SAVE15", discountText: "15% OFF", winMessage: "Congrats! Use this code at checkout:", unlockLevel: 1 };
           const reqLevel = Math.min(3, Math.max(1, Number(rw.unlockLevel) || 1));
           if (beatenLevel < reqLevel) {
-            return new Response(JSON.stringify({ error: `Beat Level ${reqLevel} to unlock this discount!` }), { status: 400, headers: jsonHeaders });
+            return new Response(JSON.stringify({ error: `Beat Level ${reqLevel} to unlock this reward!` }), { status: 400, headers: jsonHeaders });
+          }
+
+          const rType = rw.rewardType === "digital_product" ? "digital_product" : "discount";
+          const randSuffix = Math.floor(1000 + Math.random() * 9000);
+
+          if (rType === "digital_product") {
+            const products = Array.isArray(storeData.products) ? storeData.products : [];
+            const giftProd = products.find(p => String(p.id) === String(rw.freeProductId) && p.productType === "digital");
+            if (!giftProd) {
+              return new Response(JSON.stringify({ error: "Selected digital prize is no longer available." }), { status: 400, headers: jsonHeaders });
+            }
+            const tokenCode = `GIFT-${randSuffix}`;
+            await env.SHOP_DATA.put(
+              `reward_token:${slug}:${tokenCode}`,
+              JSON.stringify({
+                rewardType: "digital_product",
+                gameId,
+                freeProductId: String(giftProd.id),
+                freeProductName: giftProd.name,
+                winMessage: rw.winMessage || "Congrats! Your free digital gift is in your basket:",
+                createdAt: Date.now()
+              }),
+              { expirationTtl: 172800 }
+            );
+            return new Response(
+              JSON.stringify({
+                rewardType: "digital_product",
+                code: tokenCode,
+                freeProductId: String(giftProd.id),
+                freeProductName: giftProd.name,
+                discountText: "FREE " + giftProd.name,
+                winMessage: rw.winMessage || "Congrats! Your free digital gift is in your basket:"
+              }),
+              { headers: jsonHeaders }
+            );
           }
 
           const baseCode = String(rw.code || "SAVE15").trim().toUpperCase();
-          const randSuffix = Math.floor(1000 + Math.random() * 9000);
           const tokenCode = `${baseCode}-${randSuffix}`;
 
           await env.SHOP_DATA.put(
             `reward_token:${slug}:${tokenCode}`,
             JSON.stringify({
+              rewardType: "discount",
               gameId,
               baseCode,
               discountText: rw.discountText || "15% OFF",
@@ -1487,6 +1538,7 @@ export default {
 
           return new Response(
             JSON.stringify({
+              rewardType: "discount",
               code: tokenCode,
               baseCode,
               discountText: rw.discountText || "15% OFF",
@@ -1536,6 +1588,8 @@ export default {
           let discountPct = 0;
           let activeTokenRecord = null;
 
+                    let freeGiftProductId = "";
+
           if (cleanPromo) {
             const rawToken = await env.SHOP_DATA.get(`reward_token:${slug}:${cleanPromo}`);
             if (rawToken) {
@@ -1546,13 +1600,18 @@ export default {
               const currentRw = stillActiveOrder
                 ? ((settings.customGameRewards && settings.customGameRewards[tok.gameId]) || settings.customGameReward || {})
                 : null;
-              const currentBaseCode = currentRw ? String(currentRw.code || "").trim().toUpperCase() : "";
 
-              if (stillActiveOrder && currentBaseCode === tok.baseCode) {
-                const pctMatch = String(currentRw.discountText || tok.discountText || "").match(/(\d+(?:\.\d+)?)/);
-                if (pctMatch) {
-                  discountPct = Math.min(90, Math.max(1, Number(pctMatch[1])));
-                  activeTokenRecord = tok;
+              if (stillActiveOrder && tok.rewardType === "digital_product" && currentRw?.rewardType === "digital_product" && String(currentRw.freeProductId) === String(tok.freeProductId)) {
+                freeGiftProductId = String(tok.freeProductId);
+                activeTokenRecord = tok;
+              } else if (stillActiveOrder) {
+                const currentBaseCode = currentRw ? String(currentRw.code || "").trim().toUpperCase() : "";
+                if (currentBaseCode && currentBaseCode === tok.baseCode) {
+                  const pctMatch = String(currentRw.discountText || tok.discountText || "").match(/(\d+(?:\.\d+)?)/);
+                  if (pctMatch) {
+                    discountPct = Math.min(90, Math.max(1, Number(pctMatch[1])));
+                    activeTokenRecord = tok;
+                  }
                 }
               }
             }
@@ -1570,7 +1629,8 @@ export default {
                 { status: 400, headers: jsonHeaders }
               );
             }
-                        const isDigital = dbProd.productType === "digital";
+            const isDigital = dbProd.productType === "digital";
+            const isWonFreeGift = isDigital && freeGiftProductId && String(dbProd.id) === freeGiftProductId;
             const qty = isDigital ? 1 : Math.max(1, Math.floor(Number(reqItem.qty) || 1));
             if (!isDigital) {
               const availableStock = Number(dbProd.stock) || 0;
@@ -1581,13 +1641,14 @@ export default {
                 );
               }
             }
-            const unitAmountCents = Math.round(Math.max(0.5, Number(dbProd.price) || 0) * 100);
+            const unitAmountCents = isWonFreeGift ? 0 : Math.round(Math.max(0.5, Number(dbProd.price) || 0) * 100);
             subtotalCents += unitAmountCents * qty;
             validatedItems.push({
               id: String(dbProd.id),
-              name: dbProd.name,
+              name: isWonFreeGift ? `Free Game Prize: ${dbProd.name}` : dbProd.name,
               qty,
               isDigital,
+              isWonFreeGift,
               digitalFileId: isDigital ? (dbProd.digitalFileId || "") : "",
               digitalFileName: isDigital ? (dbProd.digitalFileName || dbProd.name) : "",
               unitAmountCents,
@@ -1595,11 +1656,20 @@ export default {
             });
           }
 
+          if (subtotalCents < 50) {
+            return new Response(
+              JSON.stringify({ error: "Please add at least one paid item to your basket to claim your free digital prize at checkout!" }),
+              { status: 400, headers: jsonHeaders }
+            );
+          }
+
           if (discountPct > 0) {
             subtotalCents = 0;
             for (const item of validatedItems) {
-              item.unitAmountCents = Math.max(50, Math.round(item.unitAmountCents * (1 - discountPct / 100)));
-              item.name = `${item.name} (${discountPct}% Off - ${cleanPromo})`;
+              if (!item.isWonFreeGift) {
+                item.unitAmountCents = Math.max(50, Math.round(item.unitAmountCents * (1 - discountPct / 100)));
+                item.name = `${item.name} (${discountPct}% Off - ${cleanPromo})`;
+              }
               subtotalCents += item.unitAmountCents * item.qty;
             }
           }
