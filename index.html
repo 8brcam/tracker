@@ -1822,9 +1822,15 @@
                         <div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
                             <strong style="font-size:0.86rem; color:#3a2e32; display:block; margin-bottom:2px;">Comments from Your Newest YouTube Video (Optional)</strong>
                             <p style="font-size:0.76rem; color:#7a666d; margin-bottom:6px; line-height:1.45;">
-                                Automatically adds a <strong>"YouTube Newest Video Comments"</strong> button to your shop showing up to 20 top comments from your most recent YouTube upload—updates itself every time you post a new YouTube video! Leave blank to hide.
+                                Automatically adds a <strong>"YouTube Newest Video Comments"</strong> button to your shop showing up to 20 top comments from your most recent YouTube upload—updates itself every time you post a new YouTube video!
                             </p>
-                            <input class="ed-input" type="text" id="edYoutubeChannelInput" placeholder="Paste your YouTube @handle, channel URL, or UC... ID" oninput="editorSettings.youtubeChannelId = this.value; markEditorDirty();">
+                            <div style="font-size:0.74rem; color:#3a2e32; margin-bottom:6px;">
+                                <strong>How to set up:</strong> Go to your YouTube channel page, copy the link from your browser (like <code>https://youtube.com</code>), and paste it below. Leave blank to hide.
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <input class="ed-input" type="text" id="edYoutubeChannelInput" placeholder="e.g. https://youtube.com" oninput="editorSettings.youtubeChannelId = this.value; markEditorDirty();" style="margin:0;">
+                                <button type="button" class="btn-pink" onclick="testYoutubeComments()" style="white-space:nowrap; padding:8px 14px; font-size:0.8rem;">Test</button>
+                            </div>
                         </div>
 
                         <label class="ed-label">Header Welcome Text</label>
@@ -3923,12 +3929,16 @@
     const container = document.getElementById("yt-comments");
     let hasLoaded = false;
 
-    openBtn.addEventListener("click", async () => {
+    async function loadYoutubeCommentsModal(customChannel) {
       modal.style.display = "flex";
-      if (hasLoaded) return;
+      if (hasLoaded && !customChannel) return;
+      container.innerHTML = "Loading newest YouTube comments...";
 
       try {
-        const res = await fetch(apiUrl("/api/comments"));
+        const endpoint = customChannel
+          ? apiUrl("/api/comments") + "?channel=" + encodeURIComponent(customChannel)
+          : apiUrl("/api/comments");
+        const res = await fetch(endpoint);
         const data = await res.json();
 
         if (!data.comments || data.comments.length === 0) {
@@ -3946,11 +3956,22 @@
           </div>
         `).join("");
 
-        hasLoaded = true;
+      if (!customChannel) hasLoaded = true;
       } catch (e) {
         container.innerHTML = "<p style='text-align:center; color:#c62828;'>Could not load comments right now.</p>";
       }
-    });
+    }
+
+    openBtn.addEventListener("click", () => loadYoutubeCommentsModal(""));
+
+    function testYoutubeComments() {
+      const val = (document.getElementById("edYoutubeChannelInput")?.value || "").trim();
+      if (!val) {
+        showBoutiqueNotice("Paste Your Link First", "Paste your YouTube channel link or @handle into the box first, then tap Test!");
+        return;
+      }
+      loadYoutubeCommentsModal(val);
+    }
 
         closeBtn.addEventListener("click", () => modal.style.display = "none");
     modal.addEventListener("click", (e) => {
