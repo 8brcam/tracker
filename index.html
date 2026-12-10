@@ -5075,13 +5075,17 @@
         if (box) box.style.display = "none";
     }
 
-            function toggleAdminPwdVisibility(btn) {
+    function toggleAdminPwdVisibility(btn) {
         const oldIn = document.getElementById("edOldPasswordInput");
         const newIn = document.getElementById("edNewPasswordInput");
         if (!oldIn || !newIn) return;
         const makeVisible = newIn.type === "password";
-        oldIn.type = makeVisible ? "text" : "password";
-        newIn.type = makeVisible ? "text" : "password";
+        [oldIn, newIn].forEach(el => {
+            const clone = el.cloneNode(true);
+            clone.type = makeVisible ? "text" : "password";
+            clone.value = el.value;
+            el.replaceWith(clone);
+        });
         btn.textContent = makeVisible ? "Hide" : "Show";
     }
 
