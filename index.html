@@ -1776,9 +1776,15 @@
                                 <input class="ed-input" type="text" id="edStoreNameInput" placeholder="My Boutique" oninput="editorSettings.storeName = this.value; markEditorDirty();">
                             </div>
                             <div>
+                                                            <div>
                                 <label class="ed-label" style="margin-top:0;">Contact Form Email</label>
                                 <input class="ed-input" type="email" id="edContactEmailInput" placeholder="you@example.com" oninput="editorSettings.contactEmail = this.value; markEditorDirty();">
                             </div>
+                        </div>
+
+                        <div>
+                            <label class="ed-label" style="margin-top:0;">Your Name (shown when customers leave a review)</label>
+                            <input class="ed-input" type="text" id="edOwnerNameInput" placeholder="e.g. Sarah (defaults to Store Name)" oninput="editorSettings.ownerDisplayName = this.value; markEditorDirty();" style="margin-bottom:8px;">
                         </div>
 
                         <label class="ed-label">Header Welcome Text</label>
@@ -3678,8 +3684,8 @@
                     <button type="button" class="modal-close" onclick="document.getElementById('reviewThankYouModal').style.display='none'">&times;</button>
                     <div style="font-size: 2.4rem; margin-bottom: 10px;">👑💖✨</div>
                     <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.6rem; margin-bottom: 10px;">Thank You So Much!</h3>
-                    <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 20px;">
-                        Your review has been sent straight to Michal! It will pop up on the shop page just as soon as she gives it a quick peek and approves it. Happy budgeting! 💕
+                     <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 20px;">
+                        Your review has been sent straight to <span id="reviewOwnerNameText">the shop owner</span>! It will pop up on the shop page just as soon as they give it a quick peek and approve it. Happy budgeting! 💕
                     </p>
                     <button type="button" class="btn-pink" style="padding: 11px 24px; font-size: 0.95rem;" onclick="document.getElementById('reviewThankYouModal').style.display='none'">Back to Shop ✨</button>
                 </div>
@@ -4329,6 +4335,10 @@
             loginGreetingEl.textContent = shopSettings.loginGreetingName || "Boutique Owner!";
         }
         const storeName = shopSettings.storeName || "My Boutique";
+        const ownerNameEl = document.getElementById("reviewOwnerNameText");
+        if (ownerNameEl) {
+            ownerNameEl.textContent = (shopSettings.ownerDisplayName || "").trim() || storeName;
+        }
         document.title = storeName + " | Official Store";
         const footerNameEl = document.getElementById("footerStoreName");
         if (footerNameEl) footerNameEl.textContent = storeName;
@@ -4630,6 +4640,8 @@
         if (storeNameIn) storeNameIn.value = editorSettings.storeName || "";
         const contactEmailIn = document.getElementById("edContactEmailInput");
         if (contactEmailIn) contactEmailIn.value = editorSettings.contactEmail || "";
+        const ownerNameIn = document.getElementById("edOwnerNameInput");
+        if (ownerNameIn) ownerNameIn.value = editorSettings.ownerDisplayName || "";
         const ytChannelIn = document.getElementById("edYoutubeChannelInput");
         if (ytChannelIn) ytChannelIn.value = editorSettings.youtubeChannelId || "";
         const welcomeIn = document.getElementById("edWelcomeTextInput");
