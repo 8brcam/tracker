@@ -1218,7 +1218,7 @@ export default {
               : rawInput.replace(/^https?:\/\/(www\.)?youtube\.com\//i, "").split(/[/?#]/)[0].replace(/^@/, "");
             if (handle) {
               const chRes = await fetch(
-                `https://googleapis.com{encodeURIComponent(handle)}&key=${env.YOUTUBE_API_KEY}`
+                `https://www.googleapis.com/youtube/v3/channelspart=id&forHandle=${encodeURIComponent(handle)}&key=${env.YOUTUBE_API_KEY}{encodeURIComponent(handle)}&key=${env.YOUTUBE_API_KEY}`
               );
               const chData = await chRes.json();
               channelId = chData.items?.[0]?.id || "";
@@ -1232,13 +1232,13 @@ export default {
             );
           }
 
-          const searchUrl = `https://googleapis.com{encodeURIComponent(channelId)}&order=date&type=video&maxResults=3&key=${env.YOUTUBE_API_KEY}`;
+          const searchUrl = `https://www.googleapis.com/youtube/v3/searchpart=id&channelId=${encodeURIComponent(channelId)}&order=date&type=video&maxResults=3&key=${env.YOUTUBE_API_KEY}{encodeURIComponent(channelId)}&order=date&type=video&maxResults=3&key=${env.YOUTUBE_API_KEY}`;
           const searchRes = await fetch(searchUrl);
           const searchData = await searchRes.json();
           const videoIds = (searchData.items || []).map((i) => i.id?.videoId).filter(Boolean);
 
           for (const videoId of videoIds) {
-            const commUrl = `https://googleapis.com{encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}`;
+            const commUrl = `https://www.googleapis.com/youtube/v3/commentThreadspart=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}{encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}`;
             const commRes = await fetch(commUrl);
             if (!commRes.ok) continue;
             const commData = await commRes.json();
