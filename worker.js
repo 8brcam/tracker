@@ -1929,7 +1929,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
         );
           downloads.push({
           productId: String(ordered.id),
-          name: ordered.digitalFileName || ordered.name,
+          name: (prod && prod.name) ? prod.name : (ordered.digitalFileName || ordered.name),
           url: `/s/${slug}/download/${token}`
         });
       }
