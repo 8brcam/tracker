@@ -911,15 +911,18 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-      if (subPath === "/api/admin/change-password" && request.method === "POST") {
+         if (subPath === "/api/admin/change-password" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
         if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
         const body = await request.json().catch(() => ({}));
-        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.currentPassword);
-        if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+        const currentPassword = String(body.currentPassword || "");
+        const validOld = await verifyPassword(currentPassword, meta.passwordHash);
+        if (!validOld) {
+          return new Response(JSON.stringify({ error: "Current password is incorrect." }), { status: 401, headers: jsonHeaders });
+        }
         const newPassword = String(body.newPassword || "");
         if (newPassword.length < 6) {
-          return new Response(JSON.stringify({ error: "Password must be at least 6 characters." }), { status: 400, headers: jsonHeaders });
+          return new Response(JSON.stringify({ error: "New password must be at least 6 characters." }), { status: 400, headers: jsonHeaders });
         }
         meta.passwordHash = await hashPassword(newPassword);
         await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
