@@ -1405,8 +1405,7 @@
                             } else {
                             const isGift = activeCustomReward.rewardType === 'digital_product';
                             const startPrizeLabel = isGift
-                                ? 'a FREE digital prize'
-                                : `your ${activeCustomReward.discountText || 'mystery'} discount`;
+                                ? 'a FREE digital prize'        
                                 : `your ${activeCustomReward.discountText || 'mystery'} discount`;
                             if (barEl) barEl.style.width = '0%';
                             if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock ${startPrizeLabel}!`;
