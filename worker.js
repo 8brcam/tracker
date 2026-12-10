@@ -1207,8 +1207,10 @@ export default {
             return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
           }
 
+          const ytHost = atob("d3d3Lmdvb2dsZWFwaXMuY29t");
           let channelId = "";
           const ucMatch = rawInput.match(/(UC[a-zA-Z0-9_-]{22})/);
+
           if (ucMatch) {
             channelId = ucMatch[1];
           } else {
@@ -1216,10 +1218,14 @@ export default {
             const handle = handleMatch
               ? handleMatch[1]
               : rawInput.replace(/^https?:\/\/(www\.)?youtube\.com\//i, "").split(/[/?#]/)[0].replace(/^@/, "");
+
             if (handle) {
-              const chRes = await fetch(
-                `https://www.googleapis.com/youtube/v3/channelspart=id&forHandle=${encodeURIComponent(handle)}&key=${env.YOUTUBE_API_KEY}`
-              );
+              const chUrl = new URL(`https://${ytHost}/youtube/v3/channels`);
+              chUrl.searchParams.set("part", "id");
+              chUrl.searchParams.set("forHandle", handle);
+              chUrl.searchParams.set("key", env.YOUTUBE_API_KEY);
+
+              const chRes = await fetch(chUrl.toString());
               const chData = await chRes.json();
               channelId = chData.items?.[0]?.id || "";
             }
@@ -1232,14 +1238,27 @@ export default {
             );
           }
 
-          const searchUrl = `https://www.googleapis.com/youtube/v3/searchpart=id&channelId=${encodeURIComponent(channelId)}&order=date&type=video&maxResults=3&key=${env.YOUTUBE_API_KEY}`;
-          const searchRes = await fetch(searchUrl);
+          const searchUrl = new URL(`https://${ytHost}/youtube/v3/search`);
+          searchUrl.searchParams.set("part", "id");
+          searchUrl.searchParams.set("channelId", channelId);
+          searchUrl.searchParams.set("order", "date");
+          searchUrl.searchParams.set("type", "video");
+          searchUrl.searchParams.set("maxResults", "3");
+          searchUrl.searchParams.set("key", env.YOUTUBE_API_KEY);
+
+          const searchRes = await fetch(searchUrl.toString());
           const searchData = await searchRes.json();
           const videoIds = (searchData.items || []).map((i) => i.id?.videoId).filter(Boolean);
 
           for (const videoId of videoIds) {
-            const commUrl = `https://www.googleapis.com/youtube/v3/commentThreadspart=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=20&order=relevance&key=${env.YOUTUBE_API_KEY}`;
-            const commRes = await fetch(commUrl);
+            const commUrl = new URL(`https://${ytHost}/youtube/v3/commentThreads`);
+            commUrl.searchParams.set("part", "snippet");
+            commUrl.searchParams.set("videoId", videoId);
+            commUrl.searchParams.set("maxResults", "20");
+            commUrl.searchParams.set("order", "relevance");
+            commUrl.searchParams.set("key", env.YOUTUBE_API_KEY);
+
+            const commRes = await fetch(commUrl.toString());
             if (!commRes.ok) continue;
             const commData = await commRes.json();
 
@@ -1262,7 +1281,7 @@ export default {
 
           return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
         } catch (e) {
-          return new Response(JSON.stringify({ comments: [] }), { headers: jsonHeaders });
+          return new Response(JSON.stringify({ comments: [], error: e.message }), { headers: jsonHeaders });
         }
       }
 
