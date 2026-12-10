@@ -1844,11 +1844,15 @@
 
                     </div>
 
-                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
-                        <strong style="font-size:0.86rem; color:#3a2e32;">Change Admin Password</strong>
-                        <div style="font-size:0.75rem; color:#7a666d; margin-bottom:8px;">Update the password used to unlock this store editor.</div>
+                        <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <strong style="font-size:0.86rem; color:var(--text-dark);">Change Admin Password</strong>
+                            <button type="button" onclick="const o=document.getElementById('edOldPasswordInput'), n=document.getElementById('edNewPasswordInput'), show=n.type==='password'; o.type=show?'text':'password'; n.type=show?'text':'password'; this.textContent=show?'Hide':'Show';" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">Enter your current password, then type your new password below.</div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <input type="password" id="edNewPasswordInput" class="ed-input" minlength="6" placeholder="New password (6+ chars)..." style="flex:1; min-width:170px; margin:0;">
+                            <input type="password" id="edOldPasswordInput" class="ed-input" placeholder="Current password..." style="flex:1; min-width:140px; margin:0;">
+                            <input type="password" id="edNewPasswordInput" class="ed-input" minlength="6" placeholder="New password (6+ chars)..." style="flex:1; min-width:150px; margin:0;">
                             <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.78rem;" onclick="updateAdminPassword()">Update Password</button>
                         </div>
                         <div id="edPwdChangeMsg" style="font-size:0.76rem; margin-top:5px; font-weight:600;"></div>
@@ -5071,13 +5075,20 @@
         if (box) box.style.display = "none";
     }
 
-    async function updateAdminPassword() {
-        const input = document.getElementById("edNewPasswordInput");
+        async function updateAdminPassword() {
+        const oldInput = document.getElementById("edOldPasswordInput");
+        const newInput = document.getElementById("edNewPasswordInput");
         const msg = document.getElementById("edPwdChangeMsg");
-        const newPassword = (input.value || "").trim();
+        const currentPassword = oldInput.value || "";
+        const newPassword = (newInput.value || "").trim();
+        if (!currentPassword) {
+            msg.style.color = "#c04055";
+            msg.textContent = "Please enter your current password.";
+            return;
+        }
         if (newPassword.length < 6) {
             msg.style.color = "#c04055";
-            msg.textContent = "Password must be at least 6 characters.";
+            msg.textContent = "New password must be at least 6 characters.";
             return;
         }
         msg.style.color = "#7a666d";
@@ -5086,11 +5097,12 @@
             const res = await fetch(apiUrl("/api/admin/change-password"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ newPassword })
+                body: JSON.stringify({ currentPassword, newPassword })
             });
             const data = await res.json();
             if (res.ok && data.success) {
-                input.value = "";
+                oldInput.value = "";
+                newInput.value = "";
                 msg.style.color = "#16a34a";
                 msg.textContent = "Password updated!";
             } else {
@@ -5102,7 +5114,6 @@
             msg.textContent = "Connection error.";
         }
     }
-
     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
         const ok = await _baseFetchAndOpenEditor(pwd, isFreshLogin);
         if (!ok) return false;
