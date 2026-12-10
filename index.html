@@ -1347,8 +1347,12 @@
                     revealCustomGameReward();
                 } else {
                     const pct = Math.min(100, Math.round((cgHighestLevel / reqLevel) * 100));
+                    const isGift = activeCustomReward.rewardType === 'digital_product';
+                    const prizeLabel = isGift
+                        ? `your free digital prize (${activeCustomReward.freeProductName || 'Gift'})`
+                        : (activeCustomReward.discountText || 'your discount');
                     if (barEl) barEl.style.width = pct + '%';
-                    if (labelEl) labelEl.textContent = `Level ${cgHighestLevel} complete! Beat Level ${reqLevel} to unlock ${activeCustomReward.discountText || 'your discount'}!`;
+                    if (labelEl) labelEl.textContent = `Level ${cgHighestLevel} complete! Beat Level ${reqLevel} to unlock ${prizeLabel}!`;
                 }
             });
 
@@ -1398,9 +1402,13 @@
                                 document.getElementById('cgPromoCode').textContent = `${savedClaim.token} (${savedClaim.discountText})`;
                                 banner.style.display = 'block';
                             }
-                        } else {
+                            } else {
+                            const isGift = activeCustomReward.rewardType === 'digital_product';
+                            const startPrizeLabel = isGift
+                                ? `your free digital prize (${activeCustomReward.freeProductName || 'Gift'})`
+                                : `your ${activeCustomReward.discountText || 'mystery'} discount`;
                             if (barEl) barEl.style.width = '0%';
-                            if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock your ${activeCustomReward.discountText || 'mystery'} discount!`;
+                            if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock ${startPrizeLabel}!`;
                             progWrap.style.display = 'block';
                         }
                     } else {
