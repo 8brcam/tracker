@@ -4360,7 +4360,8 @@
             return s > 0 && s <= 2;
         }).length;
         const outCount = editorItems.filter(p => (p.stock !== undefined ? Number(p.stock) : 10) <= 0).length;
-        const unpackCount = editorRecentOrders.filter(o => !o.packed).length;
+        const isOrderDigitalOnly = (o) => o.isDigitalOrder || (Array.isArray(o.downloads) && o.downloads.length > 0 && !o.shippingAddress);
+        const unpackCount = editorRecentOrders.filter(o => !o.packed && !isOrderDigitalOnly(o)).length;
 
         if (totalEl) totalEl.textContent = editorItems.length;
         if (lowEl) lowEl.textContent = lowCount;
@@ -4448,12 +4449,23 @@
         }
     }
 
+        function isDigitalOnlyOrder(order) {
+        return Boolean(order && (order.isDigitalOrder || (Array.isArray(order.downloads) && order.downloads.length > 0 && !order.shippingAddress)));
+    }
+
     function renderRecentOrdersEditor() {
         const list = document.getElementById('recentOrdersList');
         const countEl = document.getElementById('recentOrdersCount');
         const showPacked = document.getElementById('showPackedOrdersChk')?.checked || false;
-        const unpackCount = editorRecentOrders.filter(o => !o.packed).length;
-        if (countEl) countEl.textContent = unpackCount + " to pack";
+        const unpackCount = editorRecentOrders.filter(o => !o.packed && !isDigitalOnlyOrder(o)).length;
+        const activeDigitalCount = editorRecentOrders.filter(o => !o.packed && isDigitalOnlyOrder(o)).length;
+
+        if (countEl) {
+            const parts = [];
+            if (unpackCount > 0 || activeDigitalCount === 0) parts.push(`${unpackCount} to pack`);
+            if (activeDigitalCount > 0) parts.push(`${activeDigitalCount} digital`);
+            countEl.textContent = parts.join(' • ');
+        }
         renderEditorSnapshot();
         renderSalesStats(currentAnalyticsDays);
         if (!list) return;
@@ -4463,19 +4475,22 @@
             .filter(({ order }) => showPacked || !order.packed);
 
         if (visible.length === 0) {
-            list.innerHTML = `<p style="font-size:0.84rem; color:#7a666d; text-align:center; padding:10px; background:#fdf6f8; border-radius:10px; border:1px dashed #e5c5ce;">${editorRecentOrders.length === 0 ? 'No orders recorded yet — new Stripe orders will appear right here!' : 'All orders packed! Check "Show packed orders" above to view past orders.'}</p>`;
+            list.innerHTML = `<p style="font-size:0.84rem; color:#7a666d; text-align:center; padding:10px; background:#fdf6f8; border-radius:10px; border:1px dashed #e5c5ce;">${editorRecentOrders.length === 0 ? 'No orders recorded yet — new Stripe orders will appear right here!' : 'All orders packed or archived! Check "Show packed orders" above to view past orders.'}</p>`;
             return;
         }
 
-            list.innerHTML = visible.map(({ order, idx }) => {
+        list.innerHTML = visible.map(({ order, idx }) => {
+            const isDigitalOnly = isDigitalOnlyOrder(order);
             const dateStr = order.date ? new Date(order.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
             const itemsText = Array.isArray(order.items) ? order.items.join(', ') : '';
             return `
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; background:${order.packed ? '#f9f9f9' : '#fff9fb'}; border:1px solid ${order.packed ? '#e5e7eb' : '#f8dce4'}; border-radius:12px; padding:10px 12px; margin-bottom:8px; opacity:${order.packed ? '0.7' : '1'};">
                     <div style="flex:1; min-width:200px;">
-                        <div style="font-size:0.88rem; font-weight:700; color:#3a2e32;">
-                            ${escapeHtml(order.customerName || 'Customer')} <span style="color:#d85a82; margin-left:6px;">${getCurrencySymbol()}${Number(order.total || 0).toFixed(2)}</span>
-                            <span style="font-size:0.75rem; font-weight:400; color:#7a666d; margin-left:6px;">${dateStr}</span>
+                        <div style="font-size:0.88rem; font-weight:700; color:#3a2e32; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <span>${escapeHtml(order.customerName || 'Customer')}</span>
+                            <span style="color:#d85a82;">${getCurrencySymbol()}${Number(order.total || 0).toFixed(2)}</span>
+                            ${isDigitalOnly ? `<span style="background:#dcfce7; color:#166534; border:1px solid #bbf7d0; font-size:0.7rem; font-weight:700; padding:1px 8px; border-radius:99px;">Digital &bull; Auto-Delivered</span>` : ''}
+                            <span style="font-size:0.75rem; font-weight:400; color:#7a666d;">${dateStr}</span>
                         </div>
                         <div style="font-size:0.82rem; color:#3a2e32; font-weight:500; margin-top:3px;"> ${escapeHtml(itemsText)}</div>
                         ${order.orderNote ? `<div style="font-size:0.8rem; color:#880e4f; background:#fff0f5; border:1px solid #f8dce4; border-radius:6px; padding:4px 8px; margin-top:4px;"><strong>Note:</strong> ${escapeHtml(order.orderNote)}</div>` : ''}
@@ -4496,9 +4511,9 @@
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
-                            ${order.packed ? '↩ Undo Packed' : '✓ Packed'}
+                            ${order.packed ? (isDigitalOnly ? ' Restore' : ' Undo Packed') : (isDigitalOnly ? ' Archive' : ' Packed')}
                         </button>
-                        <button type="button" onclick="printSingleOrder(${idx})" style="background:#fff0f5; border:1px solid #d85a82; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;">🖨️ Print Slip</button>
+                        ${!isDigitalOnly ? `<button type="button" onclick="printSingleOrder(${idx})" style="background:#fff0f5; border:1px solid #d85a82; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;"> Print Slip</button>` : ''}
                         ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
                         <button type="button" onclick="deleteOrder(${idx})" style="background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
                     </div>
@@ -5681,12 +5696,12 @@ function printSingleOrder(idx) {
 }
 
 function printAllUnpacked() {
-    const indices = editorRecentOrders.map((o, idx) => (!o.packed ? idx : -1)).filter(idx => idx !== -1);
+    const indices = editorRecentOrders.map((o, idx) => (!o.packed && !isDigitalOnlyOrder(o) ? idx : -1)).filter(idx => idx !== -1);
     triggerPrintBatch(indices);
 }
 
 function printPickList() {
-    const unpacked = editorRecentOrders.filter(o => !o.packed);
+    const unpacked = editorRecentOrders.filter(o => !o.packed && !isDigitalOnlyOrder(o));
     if (!unpacked.length) {
         showBoutiqueNotice("All Caught Up!", "No unpacked orders left to pull items for.");
         return;
