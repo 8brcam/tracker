@@ -2005,7 +2005,8 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
     total: (session.amount_total || 0) / 100,
     items: orderItems.map((i) => `${i.qty}x ${i.name || i.id}`),
     downloads,
-    packed: downloads.length > 0 && orderItems.every(i => i.isDigital),
+    isDigitalOrder: downloads.length > 0 && orderItems.every(i => i.isDigital),
+    packed: false,
   });
 
   await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
