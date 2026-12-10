@@ -1349,7 +1349,7 @@
                     const pct = Math.min(100, Math.round((cgHighestLevel / reqLevel) * 100));
                     const isGift = activeCustomReward.rewardType === 'digital_product';
                     const prizeLabel = isGift
-                        ? `your free digital prize (${activeCustomReward.freeProductName || 'Gift'})`
+                        ? 'a FREE digital prize'
                         : (activeCustomReward.discountText || 'your discount');
                     if (barEl) barEl.style.width = pct + '%';
                     if (labelEl) labelEl.textContent = `Level ${cgHighestLevel} complete! Beat Level ${reqLevel} to unlock ${prizeLabel}!`;
@@ -1405,7 +1405,8 @@
                             } else {
                             const isGift = activeCustomReward.rewardType === 'digital_product';
                             const startPrizeLabel = isGift
-                                ? `your free digital prize (${activeCustomReward.freeProductName || 'Gift'})`
+                                ? 'a FREE digital prize'
+                                : `your ${activeCustomReward.discountText || 'mystery'} discount`;
                                 : `your ${activeCustomReward.discountText || 'mystery'} discount`;
                             if (barEl) barEl.style.width = '0%';
                             if (labelEl) labelEl.textContent = `Beat Level ${reqLevel} to unlock ${startPrizeLabel}!`;
