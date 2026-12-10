@@ -1721,16 +1721,101 @@
                 </div>
             </details>
 
-                <details class="ed-drawer" id="shopSettingsDrawer">
+                <!-- 1. THEME & BRANDING DRAWER -->
+            <details class="ed-drawer" id="shopSettingsDrawer">
                 <summary class="ed-drawer-summary">
-                    <span> Shop Settings, Shipping &amp; Announcements</span>
-                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand ▼</span>
+                    <span> Theme &amp; Branding</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
                 </summary>
                 <div class="ed-drawer-body">
-                                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px; margin-bottom:10px;">
+                    <div style="margin-bottom:14px;">
+                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Website Theme &amp; Colors</strong>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
+                        <div id="themePresetButtons" style="margin-bottom:10px;">
+                            <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')"> Rose Gold Pink</button>
+                            <button type="button" class="category-pill" data-theme="minimal" onclick="selectEditorTheme('minimal')"> Clean Minimal</button>
+                            <button type="button" class="category-pill" data-theme="slate" onclick="selectEditorTheme('slate')"> Midnight Slate</button>
+                            <button type="button" class="category-pill" data-theme="forest" onclick="selectEditorTheme('forest')"> Forest &amp; Brass</button>
+                            <button type="button" class="category-pill" data-theme="obsidian" onclick="selectEditorTheme('obsidian')"> Obsidian Gold</button>
+                            <button type="button" class="category-pill" data-theme="valentine" onclick="selectEditorTheme('valentine')"> Valentine's</button>
+                            <button type="button" class="category-pill" data-theme="halloween" onclick="selectEditorTheme('halloween')"> Halloween</button>
+                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')"> Christmas</button>
+                            <button type="button" class="category-pill" data-theme="custom" onclick="selectEditorTheme('custom')"> Custom</button>
+                        </div>
+                        <div id="customThemePickers" style="display:none; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--bg-color); padding:10px; border-radius:10px; border:1px dashed var(--rose-gold);">
+                            <label style="font-size:0.75rem;">Page BG <input type="color" id="custBg" oninput="updateCustomColor('bg', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Card/Modal <input type="color" id="custCard" oninput="updateCustomColor('card', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Buttons <input type="color" id="custPrimary" oninput="updateCustomColor('primary', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Borders <input type="color" id="custSoft" oninput="updateCustomColor('soft', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Accent <input type="color" id="custAccent" oninput="updateCustomColor('accent', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                            <label style="font-size:0.75rem;">Main Text <input type="color" id="custText" oninput="updateCustomColor('text', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                        </div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <img id="edBannerPreview" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
+                                <div>
+                                    <div style="font-size:0.8rem; font-weight:600;">Header Banner Image</div>
+                                    <div style="font-size:0.72rem; color:var(--text-muted);">Upload a seasonal or custom banner</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <label class="btn-pink" style="padding:5px 12px; font-size:0.76rem; cursor:pointer;">
+                                    Upload Banner
+                                    <input type="file" accept="image/*" style="display:none;" onchange="handleHeaderBannerUpload(event)">
+                                </label>
+                                <button type="button" onclick="resetHeaderBanner()" style="background:none; border:none; font-size:0.76rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
+                        <div class="ed-row-2" style="margin-bottom:8px;">
+                            <div>
+                                <label class="ed-label" style="margin-top:0;">Store Name</label>
+                                <input class="ed-input" type="text" id="edStoreNameInput" placeholder="My Boutique" oninput="editorSettings.storeName = this.value; markEditorDirty();">
+                            </div>
+                            <div>
+                                <label class="ed-label" style="margin-top:0;">Contact Form Email</label>
+                                <input class="ed-input" type="email" id="edContactEmailInput" placeholder="you@example.com" oninput="editorSettings.contactEmail = this.value; markEditorDirty();">
+                            </div>
+                        </div>
+
+                        <label class="ed-label">Header Welcome Text</label>
+                        <textarea class="ed-textarea" id="edWelcomeTextInput" style="height:60px; margin-bottom:10px;" oninput="editorSettings.welcomeText = this.value; markEditorDirty();"></textarea>
+
+                        <details style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 10px;">
+                            <summary style="font-size:0.8rem; font-weight:600; color:#b76e79; cursor:pointer;">Customize Section Headings &amp; Greeting</summary>
+                            <div class="ed-row-3" style="margin-top:8px;">
+                                <div>
+                                    <label class="ed-label" style="margin-top:0;">Shop Section Heading</label>
+                                    <input class="ed-input" type="text" id="edShopTitleInput" placeholder="Featured Goodies" oninput="editorSettings.shopSectionTitle = this.value; markEditorDirty();">
+                                </div>
+                                <div>
+                                    <label class="ed-label" style="margin-top:0;">Reviews Section Heading</label>
+                                    <input class="ed-input" type="text" id="edReviewsTitleInput" placeholder="Customer Love & Reviews" oninput="editorSettings.reviewsSectionTitle = this.value; markEditorDirty();">
+                                </div>
+                                <div>
+                                    <label class="ed-label" style="margin-top:0;">Login Greeting Name</label>
+                                    <input class="ed-input" type="text" id="edLoginGreetingInput" placeholder="Cash Queen!" oninput="editorSettings.loginGreetingName = this.value; markEditorDirty();">
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </details>
+
+            <!-- 2. SHIPPING & STORE STATUS DRAWER -->
+            <details class="ed-drawer" id="shippingStatusDrawer">
+                <summary class="ed-drawer-summary">
+                    <span> Shipping, Announcements &amp; Vacation Mode</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px; margin-bottom:10px;">
                         <div>
                             <strong style="font-size:0.84rem; color:#3a2e32;">Ship Worldwide (International Checkout)</strong>
-                            <div style="font-size:0.74rem; color:#7a666d;">Off = Home country only &bull; On = Accept orders from 40+ countries worldwide</div>
+                            <div style="font-size:0.74rem; color:#7a666d;">Off = Home country only &bull; On = Accept orders from 40+ countries</div>
                         </div>
                         <label class="ed-toggle-switch" style="width:42px; height:24px;">
                             <input type="checkbox" id="edIntlShipToggle" onchange="editorSettings.internationalShipping = this.checked; markEditorDirty();">
@@ -1776,105 +1861,13 @@
                     </div>
 
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
-                        <label class="ed-label" style="margin-top:0;">📢 Top Banner Scrolling Announcements</label>
-                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Active messages smoothly scroll alongside your live US shipping rule at the top of the site.</p>
+                        <label class="ed-label" style="margin-top:0;"> Top Banner Scrolling Announcements</label>
+                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Active messages scroll alongside your live shipping rule at the top of the site.</p>
                         <div style="display:flex; gap:8px; margin-bottom:10px;">
-                            <input class="ed-input" type="text" id="newAnnouncementInput" placeholder="e.g. ✨ New Friday challenges just dropped!" onkeydown="if(event.key==='Enter'){event.preventDefault(); addAnnouncement();}">
+                            <input class="ed-input" type="text" id="newAnnouncementInput" placeholder="e.g. New Friday challenges just dropped!" onkeydown="if(event.key==='Enter'){event.preventDefault(); addAnnouncement();}">
                             <button type="button" class="btn-pink" style="white-space:nowrap; padding:8px 16px;" onclick="addAnnouncement()">+ Add</button>
                         </div>
                         <div id="editorAnnouncementsList"></div>
-                    </div>
-
-                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
-                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Website Theme &amp; Colors</strong>
-                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it across the whole site and all pop-ups immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
-                            <div id="themePresetButtons" style="margin-bottom:10px;">
-                            <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')">🌸 Rose Gold Pink</button>
-                            <button type="button" class="category-pill" data-theme="minimal" onclick="selectEditorTheme('minimal')">🤍 Clean Minimal</button>
-                            <button type="button" class="category-pill" data-theme="slate" onclick="selectEditorTheme('slate')">🌊 Midnight Slate</button>
-                            <button type="button" class="category-pill" data-theme="forest" onclick="selectEditorTheme('forest')">🌲 Forest &amp; Brass</button>
-                            <button type="button" class="category-pill" data-theme="obsidian" onclick="selectEditorTheme('obsidian')">🖤 Obsidian Gold</button>
-                            <button type="button" class="category-pill" data-theme="valentine" onclick="selectEditorTheme('valentine')">💘 Valentine's</button>
-                            <button type="button" class="category-pill" data-theme="halloween" onclick="selectEditorTheme('halloween')">🎃 Halloween</button>
-                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')">🎄 Christmas</button>
-                            <button type="button" class="category-pill" data-theme="custom" onclick="selectEditorTheme('custom')">🖌️ Custom</button>
-                        </div>
-                        <div id="customThemePickers" style="display:none; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--bg-color); padding:10px; border-radius:10px; border:1px dashed var(--rose-gold);">
-                            <label style="font-size:0.75rem;">Page BG <input type="color" id="custBg" oninput="updateCustomColor('bg', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Card/Modal <input type="color" id="custCard" oninput="updateCustomColor('card', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Buttons <input type="color" id="custPrimary" oninput="updateCustomColor('primary', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Borders <input type="color" id="custSoft" oninput="updateCustomColor('soft', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Accent <input type="color" id="custAccent" oninput="updateCustomColor('accent', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Main Text <input type="color" id="custText" oninput="updateCustomColor('text', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                        </div>
-
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <img id="edBannerPreview" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
-                                <div>
-                                    <div style="font-size:0.8rem; font-weight:600;">Header Banner Image</div>
-                                    <div style="font-size:0.72rem; color:var(--text-muted);">Upload a seasonal or custom banner</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:8px; align-items:center;">
-                                <label class="btn-pink" style="padding:5px 12px; font-size:0.76rem; cursor:pointer;">
-                                    Upload Banner
-                                    <input type="file" accept="image/*" style="display:none;" onchange="handleHeaderBannerUpload(event)">
-                                </label>
-                                <button type="button" onclick="resetHeaderBanner()" style="background:none; border:none; font-size:0.76rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Reset</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-bottom:14px;">
-                        <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Welcome Message &amp; Social Links</strong>
-                        <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Customize the intro text under your banner and toggle or paste URLs for your top social channels.</p>
-                        
-                                                                        <div class="ed-row-2" style="margin-bottom:10px;">
-                            <div>
-                                <label class="ed-label">Store Name</label>
-                                <input class="ed-input" type="text" id="edStoreNameInput" placeholder="My Boutique" oninput="editorSettings.storeName = this.value; markEditorDirty();">
-                            </div>
-                            <div>
-                                <label class="ed-label">Contact Form Email</label>
-                                <input class="ed-input" type="email" id="edContactEmailInput" placeholder="you@example.com" oninput="editorSettings.contactEmail = this.value; markEditorDirty();">
-                            </div>
-                        </div>
-
-                        <div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
-                            <strong style="font-size:0.86rem; color:#3a2e32; display:block; margin-bottom:2px;">Comments from Your Newest YouTube Video (Optional)</strong>
-                            <p style="font-size:0.76rem; color:#7a666d; margin-bottom:6px; line-height:1.45;">
-                                Automatically adds a <strong>"YouTube Newest Video Comments"</strong> button to your shop showing up to 20 top comments from your most recent YouTube upload—updates itself every time you post a new YouTube video!
-                            </p>
-                            <div style="font-size:0.74rem; color:#3a2e32; margin-bottom:6px;">
-                                <strong>How to set up:</strong> Go to your YouTube channel page, copy the link from your browser (like <code>https://youtube.com</code>), and paste it below. Leave blank to hide.
-                            </div>
-                            <div style="display:flex; gap:8px; align-items:center;">
-                                <input class="ed-input" type="text" id="edYoutubeChannelInput" placeholder="e.g. https://youtube.com" oninput="editorSettings.youtubeChannelId = this.value; markEditorDirty();" style="margin:0;">
-                                <button type="button" class="btn-pink" onclick="testYoutubeComments()" style="white-space:nowrap; padding:8px 14px; font-size:0.8rem;">Test</button>
-                            </div>
-                        </div>
-
-                        <label class="ed-label">Header Welcome Text</label>
-                        <textarea class="ed-textarea" id="edWelcomeTextInput" style="height:62px; margin-bottom:10px;" oninput="editorSettings.welcomeText = this.value; markEditorDirty();"></textarea>
-
-                            <div class="ed-row-3" style="margin-bottom:10px;">
-                            <div>
-                                <label class="ed-label">Shop Section Heading</label>
-                                <input class="ed-input" type="text" id="edShopTitleInput" placeholder="Featured Goodies" oninput="editorSettings.shopSectionTitle = this.value; markEditorDirty();">
-                            </div>
-                            <div>
-                                <label class="ed-label">Reviews Section Heading</label>
-                                <input class="ed-input" type="text" id="edReviewsTitleInput" placeholder="Customer Love & Reviews" oninput="editorSettings.reviewsSectionTitle = this.value; markEditorDirty();">
-                            </div>
-                            <div>
-                                <label class="ed-label">Login Greeting Name</label>
-                                <input class="ed-input" type="text" id="edLoginGreetingInput" placeholder="Cash Queen!" oninput="editorSettings.loginGreetingName = this.value; markEditorDirty();">
-                            </div>
-                        </div>
-
-                        <div id="editorSocialLinksList"></div>
-
                     </div>
 
                     <div style="border-top:1px dashed #e5c5ce; padding-top:12px;">
@@ -1890,46 +1883,77 @@
                         </div>
                         <input class="ed-input" type="text" id="edVacationMsgInput" placeholder="Vacation message shown to shoppers..." oninput="updateEditorVacationMsg(this.value)">
                     </div>
+                </div>
+            </details>
 
-                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;">
-                            <div>
-                                <strong style="font-size:0.9rem; color:#3a2e32;">🎮 Mini-Games Arcade Manager</strong>
-                                <div style="font-size:0.78rem; color:#7a666d;">Toggle individual seasonal games On/Off or hide the Fun section.</div>
-                            </div>
-                            <label class="ed-toggle-switch" title="Show/Hide Entire Mini-Games Section">
-                                <input type="checkbox" id="edGamesSectionToggle" onchange="toggleEditorGamesSection(this.checked)">
-                                <span class="ed-toggle-slider"></span>
-                            </label>
-                        </div>
-
-                    <div id="editorMiniGamesList" style="margin-bottom:10px;"></div>
-
-                    </div>
-
-                        <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <strong style="font-size:0.86rem; color:var(--text-dark);">Change Admin Password</strong>
-                            <button type="button" onclick="toggleAdminPwdVisibility(this)" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
-                        </div>
-                        <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">Enter your current password, then type your new password below.</div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <input type="password" id="edOldPasswordInput" class="ed-input" placeholder="Current password..." style="flex:1; min-width:140px; margin:0;">
-                            <input type="password" id="edNewPasswordInput" class="ed-input" minlength="6" placeholder="New password (6+ chars)..." style="flex:1; min-width:150px; margin:0;">
-                            <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.78rem;" onclick="updateAdminPassword()">Update Password</button>
-                        </div>
-                        <div id="edPwdChangeMsg" style="font-size:0.76rem; margin-top:5px; font-weight:600;"></div>
-                    </div>
-
-                    <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <!-- 3. MINI-GAMES ARCADE DRAWER -->
+            <details class="ed-drawer" id="miniGamesDrawer">
+                <summary class="ed-drawer-summary">
+                    <span> Mini-Games Arcade &amp; Rewards</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;">
                         <div>
-                            <strong style="font-size:0.86rem; color:#c04055;">Delete Store &amp; Account</strong>
-                            <div style="font-size:0.75rem; color:#7a666d;">Permanently delete this storefront and cancel any subscription.</div>
+                            <strong style="font-size:0.9rem; color:#3a2e32;">Show Mini-Games Section on Shop</strong>
+                            <div style="font-size:0.78rem; color:#7a666d;">Turn the Fun arcade section On/Off or manage your games below.</div>
                         </div>
-                        <button type="button" onclick="openDeleteAccountModal()" style="background:#fff; border:1px solid #c04055; color:#c04055; padding:5px 12px; border-radius:20px; font-size:0.76rem; font-weight:600; cursor:pointer;">Delete Store</button>
+                        <label class="ed-toggle-switch" title="Show/Hide Entire Mini-Games Section">
+                            <input type="checkbox" id="edGamesSectionToggle" onchange="toggleEditorGamesSection(this.checked)">
+                            <span class="ed-toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div id="editorMiniGamesList"></div>
+                </div>
+            </details>
+
+            <!-- 4. SOCIALS, YOUTUBE & ACCOUNT DRAWER -->
+            <details class="ed-drawer" id="socialsAccountDrawer">
+                <summary class="ed-drawer-summary">
+                    <span> Social Links, YouTube &amp; Account</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
+                </summary>
+                <div class="ed-drawer-body">
+                    <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Social Channels</strong>
+                    <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Toggle or paste URLs for your top social channels.</p>
+                    <div id="editorSocialLinksList" style="margin-bottom:12px;"></div>
+
+                    <div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:14px;">
+                        <strong style="font-size:0.86rem; color:#3a2e32; display:block; margin-bottom:2px;">Comments from Your Newest YouTube Video (Optional)</strong>
+                        <p style="font-size:0.76rem; color:#7a666d; margin-bottom:6px; line-height:1.45;">
+                            Paste your YouTube channel link or @handle below to show up to 20 top comments from your newest upload. Leave blank to hide.
+                        </p>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input class="ed-input" type="text" id="edYoutubeChannelInput" placeholder="e.g. https://youtube.com" oninput="editorSettings.youtubeChannelId = this.value; markEditorDirty();" style="margin:0;">
+                            <button type="button" class="btn-pink" onclick="testYoutubeComments()" style="white-space:nowrap; padding:8px 14px; font-size:0.8rem;">Test</button>
+                        </div>
                     </div>
 
-                    </div>
+                    <details style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px;">
+                        <summary style="font-size:0.84rem; font-weight:600; color:#3a2e32; cursor:pointer;">Password &amp; Store Deletion</summary>
+                        <div style="padding-top:10px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                <strong style="font-size:0.84rem; color:var(--text-dark);">Change Admin Password</strong>
+                                <button type="button" onclick="toggleAdminPwdVisibility(this)" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
+                            </div>
+                            <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:8px;">Enter your current password, then type your new password below.</div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <input type="password" id="edOldPasswordInput" class="ed-input" placeholder="Current password..." style="flex:1; min-width:140px; margin:0;">
+                                <input type="password" id="edNewPasswordInput" class="ed-input" minlength="6" placeholder="New password (6+ chars)..." style="flex:1; min-width:150px; margin:0;">
+                                <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.78rem;" onclick="updateAdminPassword()">Update Password</button>
+                            </div>
+                            <div id="edPwdChangeMsg" style="font-size:0.76rem; margin-top:5px; font-weight:600;"></div>
+
+                            <div style="border-top:1px dashed #e5c5ce; padding-top:10px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <div>
+                                    <strong style="font-size:0.84rem; color:#c04055;">Delete Store &amp; Account</strong>
+                                    <div style="font-size:0.74rem; color:#7a666d;">Permanently delete this storefront and cancel any subscription.</div>
+                                </div>
+                                <button type="button" onclick="openDeleteAccountModal()" style="background:#fff; border:1px solid #c04055; color:#c04055; padding:5px 12px; border-radius:20px; font-size:0.76rem; font-weight:600; cursor:pointer;">Delete Store</button>
+                            </div>
+                        </div>
+                    </details>
+                </div>
             </details>
 
             <h3 style="font-family:'Playfair Display', serif; color:#d85a82; margin-bottom:10px;">⏳ Pending Customer Reviews (<span id="pendingCount">0</span>)</h3>
