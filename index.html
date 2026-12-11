@@ -2594,12 +2594,20 @@
                 if (tyModal) tyModal.style.display = 'flex';
 
                 if (sessionId) {
-                    fetch(apiUrl("/api/confirm-order"), {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ sessionId })
-                    })
-                    .then(res => res.json())
+                    const syncOrderWithRetry = async (attempt = 0) => {
+                        const res = await fetch(apiUrl("/api/confirm-order"), {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ sessionId })
+                        });
+                        const resData = await res.json();
+                        if ((!resData.downloads || resData.downloads.length === 0) && attempt < 2) {
+                            await new Promise(r => setTimeout(r, 900));
+                            return syncOrderWithRetry(attempt + 1);
+                        }
+                        return resData;
+                    };
+                    syncOrderWithRetry()
                     .then((resData) => {
                         loadLiveStore();
                     const dlBox = document.getElementById('orderDigitalDownloadsBox');
