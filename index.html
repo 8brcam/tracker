@@ -5557,6 +5557,26 @@
         renderReviewsEditor();
         const pill = document.getElementById("floatingEditPill");
         if (pill) pill.style.display = "inline-flex";
+
+        const params = new URLSearchParams(window.location.search);
+        const gameUnlockedParam = params.get("game_unlocked");
+        if (gameUnlockedParam) {
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+            const gamesDrawer = document.getElementById("miniGamesDrawer");
+            if (gamesDrawer) gamesDrawer.open = true;
+
+            if (gameUnlockedParam === "custom") {
+                showBoutiqueNotice(
+                    "Custom Branded Game Ordered!",
+                    "Thank you! Your custom game order is in the queue. I'll pull your store's colors, theme, and products to build it for you—and it will appear right inside your Mini-Games Arcade drawer as soon as it's ready!"
+                );
+            } else {
+                showBoutiqueNotice(
+                    "Mini-Game Unlocked!",
+                    "Your new arcade game is unlocked and ready to play! Open the Mini-Games Arcade & Rewards drawer below to toggle it on, rename it, and click Save & Publish Live."
+                );
+            }
+        }
         return true;
     };
 
