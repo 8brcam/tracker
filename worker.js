@@ -2,7 +2,7 @@ async function sendEmail(env, { to, subject, html }) {
   if (!env.RESEND_API_KEY || !to) return false;
   const from = env.EMAIL_FROM || "Boutique Store <onboarding@resend.dev>";
   try {
-    const res = await fetch("https://resend.com", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${env.RESEND_API_KEY}`,
@@ -1050,7 +1050,7 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-      if (subPath === "/api/admin/delete" && request.method === "POST") {
+      if (subPath === "https://api.resend.com/emails" && request.method === "POST") {
           const meta = await loadStoreMeta(slug);
           if (!meta) {
             return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
