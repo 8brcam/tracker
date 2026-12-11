@@ -2215,13 +2215,16 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
 
   if (!Array.isArray(data.recentOrders)) data.recentOrders = [];
   const shipping = session.collected_information?.shipping_details || session.shipping_details || {};
-  const addr = shipping.address || session.customer_details?.address || {};
-  const addrLines = [
-    addr.line1,
-    addr.line2,
-    [addr.city, addr.state, addr.postal_code].filter(Boolean).join(", "),
-    addr.country,
-  ].filter(Boolean).join("\n");
+  const hasPhysical = orderItems.some((i) => !i.isDigital);
+  const addr = hasPhysical ? (shipping.address || session.customer_details?.address || {}) : {};
+  const addrLines = addr.line1
+    ? [
+        addr.line1,
+        addr.line2,
+        [addr.city, addr.state, addr.postal_code].filter(Boolean).join(", "),
+        addr.country,
+      ].filter(Boolean).join("\n")
+    : "";
 
   data.recentOrders.unshift({
     id: sessionId,
