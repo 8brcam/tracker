@@ -144,9 +144,10 @@ export default {
         .slice(0, 40);
     }
 
-        const RESERVED_SLUGS = new Set([
+     const RESERVED_SLUGS = new Set([
       "api", "admin", "platform-admin", "login", "signup", "billing", "stripe",
-      "assets", "static", "landing", "index", "app", "www", "support", "help"
+      "assets", "static", "landing", "index", "app", "www", "support", "help",
+      "s", "terms", "privacy", "contact", "about", "pricing", "robots", "sitemap", "favicon"
     ]);
 
     function isStorePlanActive(meta) {
@@ -232,7 +233,7 @@ export default {
         if (typeof v === "string" && v.startsWith("data:image/")) {
           const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
           await env.SHOP_DATA.put(`img:${slug}:${id}`, v);
-          out[k] = `/s/${slug}/img/${id}`;
+          out[k] = `/${slug}/img/${id}`;
         } else {
           out[k] = await extractImagesToKV(env, slug, v);
         }
@@ -240,7 +241,7 @@ export default {
       return out;
     }
 
-        const imgMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
+      const imgMatch = url.pathname.match(/^\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
     if (imgMatch && request.method === "GET") {
       const dataUrl = await env.SHOP_DATA.get(`img:${imgMatch[1]}:${imgMatch[2]}`);
       if (!dataUrl) return new Response("Not found", { status: 404 });
@@ -252,7 +253,7 @@ export default {
       });
     }
 
-    const dlMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)\/download\/([a-zA-Z0-9_-]+)$/);
+      const dlMatch = url.pathname.match(/^\/([a-z0-9-]+)\/download\/([a-zA-Z0-9_-]+)$/);
     if (dlMatch && request.method === "GET") {
       const [, dlSlug, dlToken] = dlMatch;
       const grantRaw = await env.SHOP_DATA.get(`dl_token:${dlSlug}:${dlToken}`);
@@ -374,7 +375,7 @@ export default {
           JSON.stringify({
             success: true,
             slug,
-            redirectUrl: `/s/${slug}#admin`,
+            redirectUrl: `/${slug}#admin`,
             trialEndsAt,
           }),
           { status: 201, headers }
@@ -605,7 +606,7 @@ export default {
           document.getElementById("storesList").innerHTML = !stores.length ? "<p style='font-size:13px;color:#7a666d;'>No stores yet.</p>" : stores.map(s => \`
             <div style="border:1px solid #f8dce4;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff9fb;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                <div><strong>\${s.storeName}</strong> (<a href="/s/\${s.slug}" target="_blank">/s/\${s.slug}</a>)
+                <div><strong>\${s.storeName}</strong> (<a href="/\${s.slug}" target="_blank">/\${s.slug}</a>)
                   <span class="badge" style="background:\${s.planStatus==='active'?'#dcfce7':'#fef3c7'};color:\${s.planStatus==='active'?'#166534':'#92400e'};">\${(s.planStatus||'trialing').toUpperCase()}</span>
                   <span class="badge" style="background:\${s.stripeChargesEnabled?'#dbeafe':'#fee2e2'};color:\${s.stripeChargesEnabled?'#1e40af':'#991b1b'};">\${s.stripeChargesEnabled?'Stripe Ready':'No Stripe'}</span>
                 </div>
@@ -621,7 +622,7 @@ export default {
           area.innerHTML = !data.orders.length ? "<div class='card'>No custom game orders yet!</div>" : data.orders.map(o => \`
             <div class="card">
               <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-                <strong>\${o.storeName} (/s/\${o.slug})</strong>
+                <strong>\${o.storeName} (/\${o.slug})</strong>
                 <span class="badge" style="background:\${o.status==='delivered'?'#dcfce7':'#fef3c7'};color:\${o.status==='delivered'?'#166534':'#92400e'};">\${o.status.toUpperCase()}</span>
               </div>
               <div style="font-size:13px;margin-bottom:8px;">\${o.baseGame} &bull; <a href="\${o.websiteUrl}" target="_blank">\${o.websiteUrl}</a> &bull; \${o.ownerEmail}</div>
@@ -793,11 +794,15 @@ export default {
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
+        // =========================================================================
+    // MULTI-TENANT STORE ROUTING (/<slug>...)
     // =========================================================================
-    // MULTI-TENANT STORE ROUTING (/s/<slug>...)
-    // =========================================================================
-    const storeMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)(\/.*)?$/);
-    const slug = storeMatch ? storeMatch[1] : null;
+    const legacySMatch = url.pathname.match(/^\/s\/([a-z0-9-]+)(\/.*)?$/);
+    if (legacySMatch) {
+      return Response.redirect(`${url.origin}/${legacySMatch[1]}${legacySMatch[2] || ""}${url.search}`, 301);
+    }
+    const storeMatch = url.pathname.match(/^\/([a-z0-9-]+)(\/.*)?$/);
+    const slug = storeMatch && !RESERVED_SLUGS.has(storeMatch[1]) ? storeMatch[1] : null;
     const subPath = storeMatch ? storeMatch[2] || "/" : null;
 
     if (slug && subPath.startsWith("/api/")) {
@@ -1315,8 +1320,8 @@ export default {
           params.append("customer_email", meta.ownerEmail);
           params.append("metadata[store_slug]", slug);
           params.append("subscription_data[metadata][store_slug]", slug);
-          params.append("success_url", `${url.origin}/s/${slug}?subscribed=true#admin`);
-          params.append("cancel_url", `${url.origin}/s/${slug}#admin`);
+          params.append("success_url", `${url.origin}/${slug}?subscribed=true#admin`);
+          params.append("cancel_url", `${url.origin}/${slug}#admin`);
 
           const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
             method: "POST",
@@ -1395,9 +1400,8 @@ export default {
           params.append("metadata[base_game]", String(baseGame || "").slice(0, 60));
           params.append("metadata[website_url]", String(websiteUrl || "").slice(0, 200));
           params.append("metadata[holiday]", String(holiday || "").slice(0, 50));
-          params.append("success_url", `${url.origin}/s/${slug}?game_unlocked=true#admin`);
-          params.append("cancel_url", `${url.origin}/s/${slug}#admin`);
-
+          params.append("success_url", `${url.origin}/${slug}?game_unlocked=true#admin`);
+          params.append("cancel_url", `${url.origin}/${slug}#admin`);
           const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
             method: "POST",
             headers: {
@@ -1479,8 +1483,8 @@ export default {
 
           const linkParams = new URLSearchParams();
           linkParams.append("account", accountId);
-          linkParams.append("refresh_url", `${url.origin}/s/${slug}#admin`);
-          linkParams.append("return_url", `${url.origin}/s/${slug}?stripe_connected=true#admin`);
+          linkParams.append("refresh_url", `${url.origin}/${slug}#admin`);
+          linkParams.append("return_url", `${url.origin}/${slug}?stripe_connected=true#admin`);
           linkParams.append("type", "account_onboarding");
 
           const linkRes = await fetch(`https://${stripeHost}/v1/account_links`, {
@@ -1803,11 +1807,11 @@ export default {
             params.append("metadata[promo_token]", cleanPromo);
             params.append("metadata[promo_base_code]", activeTokenRecord.baseCode);
           }
-          params.append(
+            params.append(
             "success_url",
-            `${url.origin}/s/${slug}?success=true&session_id={CHECKOUT_SESSION_ID}`
+            `${url.origin}/${slug}?success=true&session_id={CHECKOUT_SESSION_ID}`
           );
-          params.append("cancel_url", `${url.origin}/s/${slug}?canceled=true`);
+          params.append("cancel_url", `${url.origin}/${slug}?canceled=true`);
 
           const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
             method: "POST",
@@ -1979,7 +1983,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
           downloads.push({
           productId: String(ordered.id),
           name: (prod && prod.name) ? prod.name : (ordered.digitalFileName || ordered.name),
-          url: `/s/${slug}/download/${token}`
+         url: `/${slug}/download/${token}`
         });
       }
     }
