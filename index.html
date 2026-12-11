@@ -2583,39 +2583,42 @@
             }
         }
 
-             if (window.location.search.includes("success=true")) {
+            function handleCheckoutSuccessReturn() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("success") !== "true") return;
+
             basket = [];
             appliedPromoCode = '';
             localStorage.removeItem('basket_' + STORE_SLUG);
             localStorage.removeItem('promo_' + STORE_SLUG);
             localStorage.removeItem('promo_meta_' + STORE_SLUG);
             localStorage.removeItem('note_' + STORE_SLUG);
-            const urlParams = new URLSearchParams(window.location.search);
+            updateBasketUI();
+
             const sessionId = urlParams.get("session_id");
             window.history.replaceState({}, document.title, window.location.pathname);
 
-                 window.addEventListener("DOMContentLoaded", () => {
-                const tyModal = document.getElementById('orderThankYouModal');
-                if (tyModal) tyModal.style.display = 'flex';
+            const tyModal = document.getElementById('orderThankYouModal');
+            if (tyModal) tyModal.style.display = 'flex';
 
-                if (sessionId) {
-                    const syncOrderWithRetry = async (attempt = 0) => {
-                        const res = await fetch(apiUrl("/api/confirm-order"), {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ sessionId })
-                        });
-                        const resData = await res.json();
-                        if ((!resData.downloads || resData.downloads.length === 0) && attempt < 2) {
-                            await new Promise(r => setTimeout(r, 900));
-                            return syncOrderWithRetry(attempt + 1);
-                        }
-                        return resData;
-                    };
-                    syncOrderWithRetry()
+            if (sessionId) {
+                const syncOrderWithRetry = async (attempt = 0) => {
+                    const res = await fetch(apiUrl("/api/confirm-order"), {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ sessionId })
+                    });
+                    const resData = await res.json();
+                    if ((!resData.downloads || resData.downloads.length === 0) && attempt < 2) {
+                        await new Promise(r => setTimeout(r, 900));
+                        return syncOrderWithRetry(attempt + 1);
+                    }
+                    return resData;
+                };
+                syncOrderWithRetry()
                     .then((resData) => {
                         loadLiveStore();
-                    const dlBox = document.getElementById('orderDigitalDownloadsBox');
+                        const dlBox = document.getElementById('orderDigitalDownloadsBox');
                         if (dlBox && Array.isArray(resData.downloads) && resData.downloads.length > 0) {
                             const ownedMap = getPurchasedDigitalMap();
                             const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -2645,8 +2648,7 @@
                         }
                     })
                     .catch(err => console.warn("Order sync:", err));
-                }
-            });
+            }
         }
         /* --- Live Store Loader & Secret Editor (#cashqueen) --- */
         let editorItems = [];
@@ -3804,15 +3806,15 @@
                 </div>
             </div>
 
-            <style>
+                        <style>
                 @keyframes popInReview {
                     0% { transform: scale(0.85); opacity: 0; }
                     100% { transform: scale(1); opacity: 1; }
                 }
             </style>
         `);
-
-                 });
+        if (typeof handleCheckoutSuccessReturn === "function") handleCheckoutSuccessReturn();
+    });
 
         function ensureEditorMounted() {
         if (document.getElementById("secretEditorOverlay")) return;
