@@ -1525,7 +1525,7 @@
         <div class="modal-box">
             <button class="modal-close" onclick="closeModal()">&times;</button>
             <div style="background: var(--bg-color); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 15px;">
-                <img src="" alt="" id="modalImg" class="modal-img">
+                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" id="modalImg" class="modal-img">
                 <div id="modalThumbs" style="display: flex; gap: 10px; margin-top: 12px; justify-content: center;"></div>
             </div>
             <div class="modal-content">
@@ -1623,7 +1623,7 @@
                         <button type="button" class="lp-step-btn" onclick="copyStorefrontLink()">
                             <span class="lp-step-badge">Step 3 &bull; Share</span>
                             <span class="lp-step-title" id="lpCopyTitle">Copy Your Shop Link</span>
-                            <span class="lp-step-desc" id="lpStoreUrlText">/s/your-shop</span>
+                            <span class="lp-step-desc" id="lpStoreUrlText">/your-shop</span>
                         </button>
                     </div>
                 </div>
@@ -2027,7 +2027,7 @@
 
           <p>&copy; 2026 <span id="footerStoreName">Boutique Store</span>. All rights reserved.</p>
      <p style="margin-top: 8px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; opacity: 0.8;">
-         <a href="/" style="color: var(--text-muted); text-decoration: underline;">Powered by Your Platform Name</a>
+         <a href="/" style="color: var(--text-muted); text-decoration: underline;">Powered by My Little Shop Page</a>
          <span>&bull;</span>
          <button type="button" onclick="openSecretEditor()" style="background: none; border: none; color: var(--text-muted); font-family: 'Poppins', sans-serif; font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Store Owner Login</button>
      </p>
@@ -2056,12 +2056,12 @@
         const storeCategories = [];
         /* === STORE DATA END === */
 
-        const slugMatch = window.location.pathname.match(/^\/s\/([a-z0-9-]+)/);
+        const slugMatch = window.location.pathname.match(/^\/([a-z0-9-]+)/);
         const STORE_SLUG = slugMatch ? slugMatch[1] : null;
         if (!STORE_SLUG) {
             window.location.replace("/");
         }
-        const apiUrl = (path) => `/s/${STORE_SLUG}${path}`;
+        const apiUrl = (path) => `/${STORE_SLUG}${path}`;
         let activeCategory = "All";
         const productDetails = {};
         storeProducts.forEach(p => { productDetails[p.id] = p; });
@@ -2878,8 +2878,8 @@
                 renderEditor();
             });
         }
-       function copyProductLink(id, btn) {
-            const fullUrl = window.location.origin + "/s/" + STORE_SLUG + "#" + id;
+            function copyProductLink(id, btn) {
+            const fullUrl = window.location.origin + "/" + STORE_SLUG + "#" + id;
             navigator.clipboard.writeText(fullUrl).then(() => {
                 const origText = btn.innerText;
                 btn.innerText = "✓ Copied Link!";
@@ -3803,7 +3803,7 @@
         const ordersDrawer = document.getElementById("recentOrdersList")?.closest("details");
         const urlText = document.getElementById("lpStoreUrlText");
 
-        if (urlText) urlText.textContent = `${window.location.host}/s/${STORE_SLUG}`;
+         if (urlText) urlText.textContent = `${window.location.host}/${STORE_SLUG}`;
 
         const dismissed = localStorage.getItem("lp_dismissed_" + STORE_SLUG) === "1";
         const isBrandNew = !dismissed && editorRecentOrders.length === 0 && editorItems.length <= 1 && !(billing && billing.stripeChargesEnabled);
@@ -3839,8 +3839,8 @@
         }
     }
 
-    function copyStorefrontLink() {
-        const fullUrl = `${window.location.origin}/s/${STORE_SLUG}`;
+        function copyStorefrontLink() {
+        const fullUrl = `${window.location.origin}/${STORE_SLUG}`;
         const titleEl = document.getElementById("lpCopyTitle");
         navigator.clipboard.writeText(fullUrl).then(() => {
             if (titleEl) {
@@ -4060,7 +4060,7 @@
 
   <div id="reviewLightboxModal" onclick="if(event.target.id==='reviewLightboxModal') this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(58,46,50,0.82); backdrop-filter:blur(4px); z-index:9999; flex-direction:column; align-items:center; justify-content:center; padding:16px;">
     <div style="position:relative; max-width:92vw; max-height:78vh; overflow:auto; border-radius:16px; background:#fff; padding:6px; box-shadow:0 15px 40px rgba(0,0,0,0.35);">
-      <img id="reviewLightboxImg" src="" alt="Enlarged customer review photo" style="display:block; max-width:88vw; max-height:74vh; object-fit:contain; border-radius:12px; transform:scale(1); transform-origin:center center; transition:transform 0.2s ease;">
+    <img id="reviewLightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Enlarged customer review photo" style="display:block; max-width:88vw; max-height:74vh; object-fit:contain; border-radius:12px; transform:scale(1); transform-origin:center center; transition:transform 0.2s ease;">
     </div>
     <div style="display:flex; align-items:center; gap:10px; margin-top:14px; background:#fff; padding:8px 16px; border-radius:999px; border:1.5px solid #f8dce4; box-shadow:0 6px 20px rgba(0,0,0,0.2);">
       <button type="button" onclick="changeReviewZoom(-0.25)" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; width:30px; height:30px; border-radius:50%; font-size:1.1rem; font-weight:bold; cursor:pointer;">&minus;</button>
@@ -4725,7 +4725,7 @@
             ? "Order Custom Seasonal Game ($45)"
             : "Order Custom Branded Game ($35)";
         holidayWrap.style.display = isSeasonal ? "block" : "none";
-        urlInput.value = window.location.origin + "/s/" + STORE_SLUG;
+        urlInput.value = window.location.origin + "/" + STORE_SLUG;
         document.getElementById("customGameOrderModal").style.display = "flex";
     }
 
