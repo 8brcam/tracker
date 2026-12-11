@@ -2277,38 +2277,84 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     });
   }
 
-  if (downloads.length > 0 && buyerEmail) {
+    if (buyerEmail) {
     if (ownerRecipient) {
       await new Promise((r) => setTimeout(r, 650));
     }
-    const linksHtml = downloads
-      .map(
-        (d) => `
-          <div style="margin-bottom:12px;">
-            <a href="${baseUrl}${d.url}" style="display:inline-block;background:#d85a82;color:#fff;padding:11px 20px;border-radius:99px;text-decoration:none;font-weight:bold;">
-              Download ${d.name}
-            </a>
-          </div>`
-      )
+    const orderTotal = ((session.amount_total || 0) / 100).toFixed(2);
+    const currencyCode = (session.currency || "usd").toUpperCase();
+    const shortOrderNum = String(sessionId || "").slice(-8).toUpperCase();
+    const customerFirstName = String(shipping.name || session.customer_details?.name || "there").trim().split(/\s+/)[0];
+
+    const itemsListHtml = orderItems
+      .map((i) => `<li style="margin-bottom:6px;color:#3a2e32;"><strong>${i.qty}x</strong> ${i.name || i.id}</li>`)
       .join("");
+
+    const noteHtml = session.metadata?.order_note
+      ? `<div style="background:#fff9fb;border:1px solid #f8dce4;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:13px;color:#3a2e32;">
+           <strong style="color:#d85a82;">Your Order Note:</strong> ${session.metadata.order_note}
+         </div>`
+      : "";
+
+    const shipConfirmHtml = addrLines
+      ? `<div style="background:#ffffff;border:1px solid #f8dce4;border-radius:12px;padding:12px 14px;margin:14px 0;">
+           <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.06em;color:#b76e79;margin-bottom:4px;">Shipping To</div>
+           <div style="font-size:13.5px;color:#3a2e32;line-height:1.5;">${addrLines.replace(/\n/g, "<br>")}</div>
+           <div style="font-size:12px;color:#7a666d;margin-top:6px;">We're carefully packing your goodies and will get them on the way soon!</div>
+         </div>`
+      : "";
+
+    const downloadsHtml = downloads.length > 0
+      ? `<div style="background:#ffffff;border:1.5px dashed #d85a82;border-radius:14px;padding:16px;margin:16px 0;text-align:center;">
+           <div style="font-size:14px;font-weight:bold;color:#d85a82;margin-bottom:4px;">Your Digital Goodies Are Ready!</div>
+           <div style="font-size:12.5px;color:#7a666d;margin-bottom:14px;">Tap below to save your files (links stay active for <strong>7 days</strong>):</div>
+           ${downloads.map((d) => `
+             <div style="margin-bottom:10px;">
+               <a href="${baseUrl}${d.url}" style="display:inline-block;background:linear-gradient(135deg,#d85a82,#b76e79);background-color:#d85a82;color:#ffffff;padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:bold;font-size:13.5px;">
+                 Download ${d.name}
+               </a>
+             </div>`).join("")}
+         </div>`
+      : "";
 
     await sendEmail(env, {
       to: buyerEmail,
-      subject: `Your digital download from ${storeName} is ready!`,
+      subject: `Order Confirmed! Thank you for supporting ${storeName} (#${shortOrderNum})`,
       html: `
-        <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
-          <h2 style="color:#d85a82;margin-top:0;">Thank You for Your Order!</h2>
-          <p>Hi ${shipping.name || session.customer_details?.name || "there"},</p>
-          <p>Your digital purchase from <strong>${storeName}</strong> is ready to download below:</p>
-          <div style="margin:22px 0;">${linksHtml}</div>
-          <p style="font-size:13px;color:#7a666d;">
-            <strong>Note:</strong> Download links remain active for <strong>7 days</strong>. Please save your files to your device!
-          </p>
+        <div style="font-family:'Poppins',Helvetica,Arial,sans-serif;max-width:520px;margin:20px auto;background:#ffffff;border:2px solid #f8dce4;border-radius:24px;padding:6px;">
+          <div style="background:#fdf6f8;border:2px dashed #f8dce4;border-radius:19px;padding:24px 20px;color:#3a2e32;">
+            <div style="text-align:center;margin-bottom:16px;">
+              <span style="display:inline-block;background:#ffffff;border:1px solid #f8dce4;color:#b76e79;font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;padding:4px 12px;border-radius:99px;">
+                Order #${shortOrderNum}
+              </span>
+              <h2 style="font-family:Georgia,serif;color:#d85a82;font-size:24px;margin:10px 0 4px;">Thank You, ${customerFirstName}!</h2>
+              <p style="font-size:14px;color:#7a666d;margin:0;">Your order with <strong style="color:#3a2e32;">${storeName}</strong> is confirmed!</p>
+            </div>
+
+            <div style="background:#ffffff;border:1px solid #f8dce4;border-radius:14px;padding:14px 16px;margin-bottom:14px;">
+              <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.06em;color:#b76e79;margin-bottom:8px;">Order Summary</div>
+              <ul style="padding-left:18px;margin:0 0 12px;font-size:13.5px;">${itemsListHtml}</ul>
+              <div style="border-top:1px dashed #f8dce4;padding-top:10px;display:flex;justify-content:space-between;font-size:14.5px;font-weight:bold;">
+                <span>Total Paid:</span>
+                <span style="color:#d85a82;">${currencyCode} ${orderTotal}</span>
+              </div>
+            </div>
+
+            ${noteHtml}
+            ${shipConfirmHtml}
+            ${downloadsHtml}
+
+            <div style="text-align:center;margin-top:20px;padding-top:14px;border-top:1px solid #f8dce4;">
+              <p style="font-size:12.5px;font-style:italic;color:#7a666d;margin:0 0 12px;">
+                Thank you so much for supporting a small business!
+              </p>
+              ${baseUrl ? `<a href="${baseUrl}/${slug}" style="display:inline-block;background:#ffffff;border:1.5px solid #d85a82;color:#d85a82;padding:8px 18px;border-radius:99px;text-decoration:none;font-size:12.5px;font-weight:bold;">Visit ${storeName}</a>` : ""}
+            </div>
+          </div>
         </div>
       `,
     });
   }
-
   return downloads;
 }
 
