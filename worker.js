@@ -2199,10 +2199,9 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
       const fileId = ordered.digitalFileId || (prod && prod.digitalFileId);
       if ((ordered.isDigital || (prod && prod.productType === "digital")) && fileId) {
         const token = `${Date.now()}_${crypto.randomUUID().slice(0, 12)}`;
-        await env.SHOP_DATA.put(
+          await env.SHOP_DATA.put(
           `dl_token:${slug}:${token}`,
-          JSON.stringify({ fileId, sessionId }),
-          { expirationTtl: 604800 }
+          JSON.stringify({ fileId, sessionId })
         );
           downloads.push({
           productId: String(ordered.id),
@@ -2310,7 +2309,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     const downloadsHtml = downloads.length > 0
       ? `<div style="background:#ffffff;border:1.5px dashed #d85a82;border-radius:14px;padding:16px;margin:16px 0;text-align:center;">
            <div style="font-size:14px;font-weight:bold;color:#d85a82;margin-bottom:4px;">Your Digital Goodies Are Ready!</div>
-           <div style="font-size:12.5px;color:#7a666d;margin-bottom:14px;">Tap below to save your files (links stay active for <strong>7 days</strong>):</div>
+            <div style="font-size:12.5px;color:#7a666d;margin-bottom:14px;">Tap below to download your files anytime:</div>
            ${downloads.map((d) => `
              <div style="margin-bottom:10px;">
                <a href="${baseUrl}${d.url}" style="display:inline-block;background:linear-gradient(135deg,#d85a82,#b76e79);background-color:#d85a82;color:#ffffff;padding:11px 22px;border-radius:99px;text-decoration:none;font-weight:bold;font-size:13.5px;">
