@@ -236,7 +236,7 @@ export default {
         welcomeText: typeof s.welcomeText === "string" && s.welcomeText
           ? s.welcomeText
           : `Welcome to ${fallbackStoreName}! Browse our handmade goods and favorites below. Click any product for a closer look and full details.`,
-        shopSectionTitle: typeof s.shopSectionTitle === "string" && s.shopSectionTitle ? s.shopSectionTitle : "Featured Goodies",
+        shopSectionTitle: typeof s.shopSectionTitle === "string" && s.shopSectionTitle ? s.shopSectionTitle : "Featured Items",
         reviewsSectionTitle: typeof s.reviewsSectionTitle === "string" && s.reviewsSectionTitle ? s.reviewsSectionTitle : "Customer Love & Reviews",
         loginGreetingName: typeof s.loginGreetingName === "string" && s.loginGreetingName ? s.loginGreetingName : `${fallbackStoreName}!`,
       };
