@@ -598,12 +598,19 @@ export default {
           </div>
         </div>
         <div class="card">
-          div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
             <h3 style="margin:0;color:#d85a82;">Arcade Games Launch Lock</h3>
             <p id="gamesLockStatusText" style="font-size:13px;color:#7a666d;margin:4px 0 0;">Loading lock status...</p>
           </div>
           <button id="toggleGamesLockBtn" onclick="toggleGamesLock()">Toggle Lock</button>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;color:#d85a82;">Stores (<span id="storeCount">0</span>)</h3>
+            <button class="sec" onclick="loadDash()">Refresh</button>
+          </div>
+          <div id="storesList"></div>
         </div>
         <h3 style="color:#d85a82;">Custom Game Orders</h3>
         <div id="ordersArea"></div>
@@ -1467,10 +1474,9 @@ export default {
             return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
           }
 
-          const gamesLocked = (await env.SHOP_DATA.get("platform:games_locked")) === "true";
-          if (gamesLocked) {
-            return new Response(JSON.stringify({ error: "Additional mini-games and custom games are coming soon!" }), { status: 400, headers: jsonHeaders });
-          }
+          const body = await request.json().catch(() => ({}));
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) {
             return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
           }
 
@@ -1524,6 +1530,10 @@ export default {
           const body = await request.json().catch(() => ({}));
           const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+          const gamesLocked = (await env.SHOP_DATA.get("platform:games_locked")) === "true";
+          if (gamesLocked) {
+            return new Response(JSON.stringify({ error: "Additional mini-games and custom games are coming soon!" }), { status: 400, headers: jsonHeaders });
+          }
 
                     const { purchaseType, targetId, websiteUrl, holiday, baseGame } = body;
           let itemName = "";
