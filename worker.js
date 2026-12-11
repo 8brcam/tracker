@@ -596,8 +596,7 @@ export default {
             </div>
             <p id="noticeStatus" style="font-size:12px;margin:8px 0 0;font-weight:600;"></p>
           </div>
-        </div>
-        <div class="card">
+        </div>      
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
             <h3 style="margin:0;color:#d85a82;">Arcade Games Launch Lock</h3>
