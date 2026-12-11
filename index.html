@@ -1662,11 +1662,16 @@
                         <button type="button" onclick="openPrintCustomizeModal()" style="background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">⚙️ Customize Slip</button>
                     </div>
 
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                        <span style="font-size:0.82rem; color:#7a666d;">Check off orders as you pack them, then click <strong>Save &amp; Publish</strong>.</span>
-                        <label style="font-size:0.8rem; color:#b76e79; cursor:pointer; display:flex; align-items:center; gap:5px;">
-                            <input type="checkbox" id="showPackedOrdersChk" onchange="renderRecentOrdersEditor()"> Show packed orders
-                        </label>
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <span style="font-size:0.82rem; color:#7a666d;">Check off items as you pack, then click <strong>Save &amp; Publish</strong>.</span>
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <label style="font-size:0.8rem; color:#d85a82; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                                <input type="checkbox" id="hideOrderAddressesChk" onchange="toggleHideOrderAddresses(this.checked)"> Hide addresses (Filming mode)
+                            </label>
+                            <label style="font-size:0.8rem; color:#b76e79; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                                <input type="checkbox" id="showPackedOrdersChk" onchange="renderRecentOrdersEditor()"> Show packed orders
+                            </label>
+                        </div>
                     </div>
                     <div id="recentOrdersList"></div>
                 </div>
@@ -4583,11 +4588,49 @@
         function isDigitalOnlyOrder(order) {
         return Boolean(order && (order.isDigitalOrder || (Array.isArray(order.downloads) && order.downloads.length > 0 && !order.shippingAddress)));
     }
+    let hideOrderAddresses = localStorage.getItem('hide_addr_' + STORE_SLUG) === '1';
+
+    function toggleHideOrderAddresses(checked) {
+        hideOrderAddresses = Boolean(checked);
+        localStorage.setItem('hide_addr_' + STORE_SLUG, hideOrderAddresses ? '1' : '0');
+        renderRecentOrdersEditor();
+    }
+
+    function toggleOrderItemChecked(orderIdx, itemIdx) {
+        const order = editorRecentOrders[orderIdx];
+        if (!order) return;
+        if (!Array.isArray(order.checkedItems)) order.checkedItems = [];
+        const pos = order.checkedItems.indexOf(itemIdx);
+        if (pos === -1) order.checkedItems.push(itemIdx);
+        else order.checkedItems.splice(pos, 1);
+        markEditorDirty();
+        renderRecentOrdersEditor();
+    }
+
+    function launchPackingConfetti() {
+        const colors = ['#d85a82', '#b76e79', '#fbbf24', '#34d399', '#60a5fa'];
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99999;overflow:hidden;';
+        document.body.appendChild(wrap);
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            const sz = 6 + Math.random() * 6;
+            p.style.cssText = `position:absolute;top:38%;left:${20 + Math.random() * 60}%;width:${sz}px;height:${sz}px;background:${colors[i % 5]};border-radius:50%;transition:transform 1.1s ease-out,opacity 1.1s ease-out;`;
+            wrap.appendChild(p);
+            requestAnimationFrame(() => {
+                p.style.transform = `translate(${(Math.random() - 0.5) * 180}px, ${180 + Math.random() * 200}px)`;
+                p.style.opacity = '0';
+            });
+        }
+        setTimeout(() => wrap.remove(), 1200);
+    }
 
     function renderRecentOrdersEditor() {
         const list = document.getElementById('recentOrdersList');
         const countEl = document.getElementById('recentOrdersCount');
         const showPacked = document.getElementById('showPackedOrdersChk')?.checked || false;
+        const hideAddrChk = document.getElementById('hideOrderAddressesChk');
+        if (hideAddrChk) hideAddrChk.checked = hideOrderAddresses;
         const unpackCount = editorRecentOrders.filter(o => !o.packed && !isDigitalOnlyOrder(o)).length;
         const activeDigitalCount = editorRecentOrders.filter(o => !o.packed && isDigitalOnlyOrder(o)).length;
 
@@ -4613,19 +4656,28 @@
         list.innerHTML = visible.map(({ order, idx }) => {
             const isDigitalOnly = isDigitalOnlyOrder(order);
             const dateStr = order.date ? new Date(order.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-            const itemsText = Array.isArray(order.items) ? order.items.join(', ') : '';
+            const itemsArr = Array.isArray(order.items) ? order.items : [];
+            const checkedSet = new Set(Array.isArray(order.checkedItems) ? order.checkedItems : []);
+            const rawName = (order.customerName || 'Customer').trim();
+            const parts = rawName.split(/\s+/);
+            const displayName = hideOrderAddresses ? (parts[0] + (parts[1] ? ' ' + parts[1][0] + '.' : '')) : rawName;
+            const itemsHtml = itemsArr.map((line, i) => `
+                <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:${checkedSet.has(i) ? '#9ca3af' : '#3a2e32'};text-decoration:${checkedSet.has(i) ? 'line-through' : 'none'};margin-top:4px;cursor:pointer;">
+                    <input type="checkbox" ${checkedSet.has(i) ? 'checked' : ''} onchange="toggleOrderItemChecked(${idx}, ${i})" style="accent-color:var(--primary-pink);cursor:pointer;">
+                    <span>${escapeHtml(line)}</span>
+                </label>`).join('');
             return `
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; background:${order.packed ? '#f9f9f9' : '#fff9fb'}; border:1px solid ${order.packed ? '#e5e7eb' : '#f8dce4'}; border-radius:12px; padding:10px 12px; margin-bottom:8px; opacity:${order.packed ? '0.7' : '1'};">
                     <div style="flex:1; min-width:200px;">
                         <div style="font-size:0.88rem; font-weight:700; color:#3a2e32; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-                            <span>${escapeHtml(order.customerName || 'Customer')}</span>
+                            <span>${escapeHtml(displayName)}</span>
                             <span style="color:#d85a82;">${getCurrencySymbol()}${Number(order.total || 0).toFixed(2)}</span>
                             ${isDigitalOnly ? `<span style="background:#dcfce7; color:#166534; border:1px solid #bbf7d0; font-size:0.7rem; font-weight:700; padding:1px 8px; border-radius:99px;">Digital &bull; Auto-Delivered</span>` : ''}
                             <span style="font-size:0.75rem; font-weight:400; color:#7a666d;">${dateStr}</span>
                         </div>
-                        <div style="font-size:0.82rem; color:#3a2e32; font-weight:500; margin-top:3px;"> ${escapeHtml(itemsText)}</div>
+                        <div>${itemsHtml}</div>
                         ${order.orderNote ? `<div style="font-size:0.8rem; color:#880e4f; background:#fff0f5; border:1px solid #f8dce4; border-radius:6px; padding:4px 8px; margin-top:4px;"><strong>Note:</strong> ${escapeHtml(order.orderNote)}</div>` : ''}
-                        ${order.customerEmail ? `<div style="font-size:0.76rem; color:#7a666d; margin-top:2px;"> ${escapeHtml(order.customerEmail)}</div>` : ''}
+                        ${order.customerEmail ? `<div style="font-size:0.76rem; color:#7a666d; margin-top:2px;">${hideOrderAddresses ? '&#128274; Email hidden for filming' : escapeHtml(order.customerEmail)}</div>` : ''}
                         ${Array.isArray(order.downloads) && order.downloads.length > 0 ? `
                             <div style="background:#fff0f5; border:1px dashed #d85a82; border-radius:8px; padding:6px 8px; margin-top:6px;">
                                 <div style="font-size:0.72rem; font-weight:700; color:#d85a82; margin-bottom:4px;">Digital Download Links (7-Day):</div>
@@ -4637,8 +4689,7 @@
                                 `).join('')}
                             </div>
                         ` : ''}
-                        ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;"> ${escapeHtml(order.shippingAddress)}</div>` : ''}
-
+                     ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;">${hideOrderAddresses ? '&#128274; Shipping address hidden (Filming Mode)' : escapeHtml(order.shippingAddress)}</div>` : ''}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
                         <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
@@ -4678,11 +4729,12 @@
     }
         function toggleOrderPacked(idx) {
         if (!editorRecentOrders[idx]) return;
-        editorRecentOrders[idx].packed = !editorRecentOrders[idx].packed;
+        const becomingPacked = !editorRecentOrders[idx].packed;
+        editorRecentOrders[idx].packed = becomingPacked;
+        if (becomingPacked && !isDigitalOnlyOrder(editorRecentOrders[idx])) launchPackingConfetti();
         markEditorDirty();
         renderRecentOrdersEditor();
     }
-
         let pendingConfirmCallback = null;
 
     function showBoutiqueConfirm(title, message, onConfirm) {
@@ -4932,11 +4984,14 @@
             <p style="font-size:0.78rem; color:#7a666d; margin:4px 0 10px;">
                 Pick any of our 5 arcade games to customize exclusively for your store — I'll visit your website and pull your brand colors, store theme, and featured products, complete with your own editable discount code or free digital product prize.
             </p>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
-                    onclick="openCustomGameOrderModal(false)">Order Custom Game ($35)</button>
-                <button type="button" class="social-pill-btn" style="padding:6px 14px; font-size:0.8rem; cursor:pointer;"
-                    onclick="openCustomGameOrderModal(true)">Order Custom Seasonal ($45)</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                ${adminGameCatalog.locked
+                    ? `<span style="background:#fff; border:1.5px solid #e5c5ce; color:#b76e79; padding:6px 14px; border-radius:999px; font-size:0.8rem; font-weight:700;">Custom Branded Games — Coming Soon!</span>`
+                    : `<button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
+                        onclick="openCustomGameOrderModal(false)">Order Custom Game ($35)</button>
+                       <button type="button" class="social-pill-btn" style="padding:6px 14px; font-size:0.8rem; cursor:pointer;"
+                        onclick="openCustomGameOrderModal(true)">Order Custom Seasonal ($45)</button>`
+                }
             </div>
             ${pending.length > 0 ? `<div style="font-size:0.78rem; color:#b76e79; font-weight:600; margin-top:6px;">In Progress: ${pending.length} custom game order(s) being built for you!</div>` : ''}
             ${delivered.map((c, idx) => {
@@ -5650,6 +5705,9 @@
             <label style="font-size:0.82rem; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
                 <input type="checkbox" id="edPrintHidePrices" onchange="savePrintPrefsFromModal()"> Hide prices (Gift mode)
             </label>
+             <label style="font-size:0.82rem; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
+                <input type="checkbox" id="edPrintHideAddress" onchange="savePrintPrefsFromModal()"> Hide address on slip (Filming mode)
+            </label>
             <label style="font-size:0.82rem; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
                 <input type="checkbox" id="edPrintAutoPack" onchange="savePrintPrefsFromModal()"> Auto-mark Packed after printing
             </label>
@@ -5674,6 +5732,7 @@ function getActivePrintPrefs() {
         printSocialLine: editorSettings.printSocialLine ?? local.printSocialLine ?? '',
         printFooterNote: editorSettings.printFooterNote ?? local.printFooterNote ?? editorSettings.packingSlipNote ?? 'Thank you so much for supporting my small business!',
         printHidePrices: Boolean(editorSettings.printHidePrices ?? local.printHidePrices),
+        printHideAddress: Boolean(editorSettings.printHideAddress ?? local.printHideAddress),
         printAutoPack: Boolean(editorSettings.printAutoPack ?? local.printAutoPack)
     };
 }
@@ -5692,6 +5751,7 @@ function openPrintCustomizeModal() {
     document.getElementById('edPrintSocialLine').value = p.printSocialLine;
     document.getElementById('edPrintFooterNote').value = p.printFooterNote;
     document.getElementById('edPrintHidePrices').checked = p.printHidePrices;
+    document.getElementById('edPrintHideAddress').checked = p.printHideAddress;
     document.getElementById('edPrintAutoPack').checked = p.printAutoPack;
     document.getElementById('customPrintSizeWrap').style.display = p.printPreset === 'custom' ? 'block' : 'none';
     document.getElementById('printCustomizeModal').style.display = 'flex';
@@ -5718,6 +5778,7 @@ function savePrintPrefsFromModal() {
         printSocialLine: document.getElementById('edPrintSocialLine').value,
         printFooterNote: document.getElementById('edPrintFooterNote').value,
         printHidePrices: document.getElementById('edPrintHidePrices').checked,
+        printHideAddress: document.getElementById('edPrintHideAddress').checked,
         printAutoPack: document.getElementById('edPrintAutoPack').checked
     };
 
@@ -5798,11 +5859,15 @@ function buildOrderSlipHtml(order, isCompact, p) {
                 <div style="font-size:10px; color:#444; margin-bottom:8px; white-space:pre-line;"><strong>From:</strong> ${escapeHtml(p.printReturnAddress)}</div>
             ` : ''}
 
+            ${!p.printHideAddress ? `
             <div class="print-addr" style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:9px; margin-bottom:10px;">
                 <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#555; margin-bottom:2px;">Ship To:</div>
                 <div style="font-weight:700; font-size:13px;">${escapeHtml(order.customerName || 'Customer')}</div>
                 <div style="white-space:pre-line; font-size:12px; margin-top:2px;">${escapeHtml(order.shippingAddress || 'No shipping address provided')}</div>
-            </div>
+            </div>` : `
+            <div class="print-addr" style="background:#f9f9f9; border:1px solid #ccc; border-radius:6px; padding:7px 9px; margin-bottom:10px;">
+                <div style="font-weight:700; font-size:13px;">Order For: ${escapeHtml((order.customerName || 'Customer').split(/\s+/)[0])}</div>
+            </div>`}
 
             <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#555; margin-bottom:4px;">Packing Checklist:</div>
             <div style="border-top:1px solid #222; margin-bottom:10px;">
