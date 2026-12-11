@@ -981,8 +981,18 @@ export default {
         if (!newEmail || !newEmail.includes("@")) {
           return new Response(JSON.stringify({ error: "Please enter a valid email address." }), { status: 400, headers: jsonHeaders });
         }
+                const oldEmail = (meta.ownerEmail || "").toLowerCase();
         meta.ownerEmail = newEmail;
         await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+
+        const rawData = await env.SHOP_DATA.get(`store:${slug}:data`);
+        if (rawData) {
+          const storeData = JSON.parse(rawData);
+          if (storeData.shopSettings && (!storeData.shopSettings.contactEmail || storeData.shopSettings.contactEmail.toLowerCase() === oldEmail)) {
+            storeData.shopSettings.contactEmail = newEmail;
+            await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(storeData));
+          }
+        }
         return new Response(JSON.stringify({ success: true, ownerEmail: newEmail }), { headers: jsonHeaders });
       }
 
@@ -2140,11 +2150,13 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
   await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
   await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
 
-  const meta = await loadStoreMeta(slug);
+  const metaRaw = await env.SHOP_DATA.get(`store:${slug}:meta`);
+  const meta = metaRaw ? JSON.parse(metaRaw) : null;
+  const ownerRecipient = (meta?.ownerEmail || data.shopSettings?.contactEmail || "").trim();
   const storeName = data.shopSettings?.storeName || meta?.storeName || slug;
   const baseUrl = origin || env.SITE_URL || "";
 
-  if (meta && meta.ownerEmail) {
+  if (ownerRecipient) {
     const orderTotal = ((session.amount_total || 0) / 100).toFixed(2);
     const currencyCode = (session.currency || "usd").toUpperCase();
     const itemsListHtml = orderItems
@@ -2158,7 +2170,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
       : `<p><em>Digital-only order (no shipping required).</em></p>`;
 
     await sendEmail(env, {
-      to: meta.ownerEmail,
+      to: ownerRecipient,
       subject: `New Order on ${storeName}! (${currencyCode} ${orderTotal})`,
       html: `
         <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
@@ -2175,7 +2187,10 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     });
   }
 
-    if (downloads.length > 0 && buyerEmail) {
+  if (downloads.length > 0 && buyerEmail) {
+    if (ownerRecipient) {
+      await new Promise((r) => setTimeout(r, 650));
+    }
     const linksHtml = downloads
       .map(
         (d) => `
