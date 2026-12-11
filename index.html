@@ -1445,7 +1445,7 @@
             });
         </script>
         <section id="shop">
-            <h2 class="section-title" id="shopSectionTitle">Featured Goodies</h2>
+            <h2 class="section-title" id="shopSectionTitle">Featured Items</h2>
             <div class="category-filter-bar" id="categoryFilterBar"></div>
             <div id="ownedDownloadsPanel" style="display:none; max-width:540px; margin:-14px auto 24px; background:var(--card-bg); border:1.5px solid var(--primary-pink); border-radius:16px; padding:12px 14px; box-shadow:0 6px 18px rgba(0,0,0,0.06);"></div>
             <div class="product-grid" id="productGrid"></div>
@@ -1485,7 +1485,7 @@
                     <label class="ed-label">Your Comment</label>
                     <textarea class="ed-textarea" id="revInputComment" required placeholder="Tell others what you ordered and how you liked it..."></textarea>
 
-                    <label class="ed-label">Add a Photo of Your Goodies (Optional)</label>
+                    <label class="ed-label">Add a Photo of Your Items(Optional)</label>
                     <input class="ed-input" type="file" id="revInputPhoto" accept="image/*" style="padding: 6px;">
 
                     <div id="reviewTurnstileBox" style="margin-top: 14px;"></div>
@@ -1800,7 +1800,7 @@
                             <div class="ed-row-3" style="margin-top:8px;">
                                 <div>
                                     <label class="ed-label" style="margin-top:0;">Shop Section Heading</label>
-                                    <input class="ed-input" type="text" id="edShopTitleInput" placeholder="Featured Goodies" oninput="editorSettings.shopSectionTitle = this.value; markEditorDirty();">
+                                    <input class="ed-input" type="text" id="edShopTitleInput" placeholder="Featured Items" oninput="editorSettings.shopSectionTitle = this.value; markEditorDirty();">
                                 </div>
                                 <div>
                                     <label class="ed-label" style="margin-top:0;">Reviews Section Heading</label>
@@ -2058,7 +2058,7 @@
                 "category": "",
                 "image": "https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie",
                 "images": ["https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie"],
-                "shortDesc": "Handmade savings challenges & budgeting goodies coming soon!",
+                "shortDesc": "Handmade savings challenges & budgeting Items coming soon!",
                 "fullDesc": "We are setting up the shop! Check back soon or open #cashqueen to add your first products.",
                 "youtube": ""
             }
@@ -3674,9 +3674,9 @@
                     <button type="button" class="modal-close" onclick="document.getElementById('emptyBasketModal').style.display='none'">&times;</button>
                     <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 10px;">Your Basket is Empty!</h3>
                     <p style="color: var(--text-muted); font-size: 0.94rem; line-height: 1.6; margin-bottom: 20px;">
-                        Looks like you haven't added any budgeting goodies yet. Take a peek at the shop and pick out your favorites!
+                        Looks like you haven't added any budgeting items yet. Take a peek at the shop and pick out your favorites!
                     </p>
-                    <button type="button" class="btn-pink" style="padding: 11px 24px; font-size: 0.95rem;" onclick="document.getElementById('emptyBasketModal').style.display='none'; toggleBasket();">Browse Goodies</button>
+                    <button type="button" class="btn-pink" style="padding: 11px 24px; font-size: 0.95rem;" onclick="document.getElementById('emptyBasketModal').style.display='none'; toggleBasket();">Browse Items</button>
                 </div>
             </div>
 
@@ -4434,7 +4434,7 @@
         }
         const shopTitleEl = document.getElementById("shopSectionTitle");
         if (shopTitleEl) {
-            shopTitleEl.textContent = shopSettings.shopSectionTitle || "Featured Goodies";
+            shopTitleEl.textContent = shopSettings.shopSectionTitle || "Featured Items";
         }
         const reviewsTitleEl = document.getElementById("reviewsSectionTitle");
         if (reviewsTitleEl) {
@@ -4807,7 +4807,7 @@
         }
         const shopTitleIn = document.getElementById("edShopTitleInput");
         if (shopTitleIn) {
-            shopTitleIn.value = editorSettings.shopSectionTitle || "Featured Goodies";
+            shopTitleIn.value = editorSettings.shopSectionTitle || "Featured Items";
         }
         const reviewsTitleIn = document.getElementById("edReviewsTitleInput");
         if (reviewsTitleIn) {
@@ -5634,7 +5634,7 @@
                 <div style="font-size: 2.4rem; margin-bottom: 8px;">👑💖✨</div>
                 <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 8px;">Saved &amp; Published!</h3>
                 <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 20px;">
-                    Your live shop is updated immediately with all your latest goodies and settings.
+                    Your live shop is updated immediately with all your latest items and settings.
                 </p>
                 <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                     <button type="button" class="btn-pink" style="padding: 11px 22px; font-size: 0.95rem;" onclick="document.getElementById('publishSuccessModal').style.display='none'">View Live Shop ✨</button>
