@@ -969,6 +969,23 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
 
+            if (subPath === "/api/admin/change-email" && request.method === "POST") {
+        const meta = await loadStoreMeta(slug);
+        if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+        const body = await request.json().catch(() => ({}));
+        const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+        if (!authorized) {
+          return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+        }
+        const newEmail = String(body.newEmail || "").trim().toLowerCase();
+        if (!newEmail || !newEmail.includes("@")) {
+          return new Response(JSON.stringify({ error: "Please enter a valid email address." }), { status: 400, headers: jsonHeaders });
+        }
+        meta.ownerEmail = newEmail;
+        await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+        return new Response(JSON.stringify({ success: true, ownerEmail: newEmail }), { headers: jsonHeaders });
+      }
+
       if (subPath === "/api/admin/forgot-password" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
         if (!meta || !meta.ownerEmail) {
@@ -1153,9 +1170,10 @@ export default {
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
 
-        return new Response(
+                return new Response(
           JSON.stringify({
             ...data,
+            ownerEmail: meta.ownerEmail || "",
             platformNotice,
             gameCatalog: GAME_CATALOG,
             unlockedGames: meta.unlockedGames || [],
