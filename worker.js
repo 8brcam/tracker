@@ -472,12 +472,51 @@ export default {
                   createdAt: new Date().toISOString()
                 };
                 meta.customOrders.push(newCustomOrder);
-                const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+               const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
                 const queue = queueRaw ? JSON.parse(queueRaw) : [];
                 queue.unshift(newCustomOrder);
                 await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue.slice(0, 200)));
               }
               await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+
+              const isCustom = purchaseType === "custom_standard" || purchaseType === "custom_seasonal";
+              if (meta.ownerEmail) {
+                await sendEmail(env, {
+                  to: meta.ownerEmail,
+                  subject: isCustom
+                    ? `Custom Branded Game Order Received (${meta.storeName})`
+                    : `Mini-Game Unlocked on ${meta.storeName}!`,
+                  html: isCustom
+                    ? `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+                        <h2 style="color:#d85a82;margin-top:0;">Custom Game Order Received!</h2>
+                        <p>Hi ${meta.storeName},</p>
+                        <p>Thank you for ordering a custom branded mini-game (<strong>${obj.metadata?.base_game || "Arcade Game"}</strong>)! I'll pull your storefront theme, colors, and products to build it for you and notify you as soon as it's live in your editor.</p>
+                        <p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p>
+                      </div>`
+                    : `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+                        <h2 style="color:#d85a82;margin-top:0;">Your New Mini-Game Is Unlocked!</h2>
+                        <p>Hi ${meta.storeName},</p>
+                        <p>Your arcade upgrade is now unlocked! Open your Store Editor and expand <strong>Mini-Games Arcade &amp; Rewards</strong> to toggle it on or customize its name.</p>
+                        <p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p>
+                      </div>`
+                });
+              }
+
+              if (isCustom && env.ADMIN_EMAIL) {
+                await sendEmail(env, {
+                  to: env.ADMIN_EMAIL,
+                  subject: `New Custom Game Order from ${meta.storeName} (/${slug})`,
+                  html: `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+                    <h2 style="color:#d85a82;margin-top:0;">New Custom Game Order!</h2>
+                    <p><strong>Store:</strong> ${meta.storeName} (/${slug})</p>
+                    <p><strong>Base Game:</strong> ${obj.metadata?.base_game || "Not specified"}</p>
+                    <p><strong>Holiday:</strong> ${obj.metadata?.holiday || "Standard"}</p>
+                    <p><strong>Website:</strong> ${obj.metadata?.website_url || ""}</p>
+                    <p><strong>Owner Email:</strong> ${meta.ownerEmail || ""}</p>
+                    <p style="margin-top:20px;"><a href="${url.origin}/platform-admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Platform Admin</a></p>
+                  </div>`
+                });
+              }
             }
           }
         } else if (
@@ -1578,7 +1617,8 @@ export default {
           params.append("metadata[base_game]", String(baseGame || "").slice(0, 60));
           params.append("metadata[website_url]", String(websiteUrl || "").slice(0, 200));
           params.append("metadata[holiday]", String(holiday || "").slice(0, 50));
-          params.append("success_url", `${url.origin}/${slug}?game_unlocked=true#admin`);
+          const isCustomOrder = purchaseType === "custom_standard" || purchaseType === "custom_seasonal";
+          params.append("success_url", `${url.origin}/${slug}?game_unlocked=${isCustomOrder ? "custom" : "true"}#admin`);
           params.append("cancel_url", `${url.origin}/${slug}#admin`);
           const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
             method: "POST",
