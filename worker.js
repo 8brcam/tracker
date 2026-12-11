@@ -598,11 +598,12 @@ export default {
           </div>
         </div>
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <h3 style="margin:0;color:#d85a82;">Stores (<span id="storeCount">0</span>)</h3>
-            <button class="sec" onclick="loadDash()">Refresh</button>
+          div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="margin:0;color:#d85a82;">Arcade Games Launch Lock</h3>
+            <p id="gamesLockStatusText" style="font-size:13px;color:#7a666d;margin:4px 0 0;">Loading lock status...</p>
           </div>
-          <div id="storesList"></div>
+          <button id="toggleGamesLockBtn" onclick="toggleGamesLock()">Toggle Lock</button>
         </div>
         <h3 style="color:#d85a82;">Custom Game Orders</h3>
         <div id="ordersArea"></div>
@@ -617,9 +618,18 @@ export default {
           });
           if (!res.ok) { document.getElementById("err").textContent = "Wrong password."; return; }
           const data = await res.json();
-          document.getElementById("loginBox").style.display = "none";
+         document.getElementById("loginBox").style.display = "none";
           document.getElementById("dashArea").style.display = "block";
           if (data.globalNotice) document.getElementById("noticeMsg").value = data.globalNotice;
+          window.currentGamesLocked = Boolean(data.gamesLocked);
+          const lockTxt = document.getElementById("gamesLockStatusText");
+          const lockBtn = document.getElementById("toggleGamesLockBtn");
+          if (lockTxt && lockBtn) {
+            lockTxt.innerHTML = window.currentGamesLocked
+              ? "<strong style='color:#d97706;'>LOCKED (Coming Soon):</strong> Only the 2 free games are active. Paid, seasonal &amp; custom orders show Coming Soon."
+              : "<strong style='color:#16a34a;'>UNLOCKED (Live):</strong> All games, bundles &amp; custom orders are open for purchase.";
+            lockBtn.textContent = window.currentGamesLocked ? "Unlock All Games" : "Lock Paid Games";
+          }
           const stores = data.stores || [];
           document.getElementById("storeCount").textContent = stores.length;
           document.getElementById("storesList").innerHTML = !stores.length ? "<p style='font-size:13px;color:#7a666d;'>No stores yet.</p>" : stores.map(s => \`
@@ -663,6 +673,14 @@ export default {
           msg.style.color = res.ok ? "#16a34a" : "#c04055";
           msg.textContent = res.ok ? "Updated! Email: " + (d.ownerEmail || "") : (d.error || "Error");
         }
+                async function toggleGamesLock() {
+          const res = await fetch("/api/platform/toggle-games-lock", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, locked: !window.currentGamesLocked })
+          });
+          if (res.ok) loadDash();
+        }
+
         async function setNotice() {
           const st = document.getElementById("noticeStatus");
           const message = document.getElementById("noticeMsg").value;
@@ -695,13 +713,15 @@ export default {
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const [queueRaw, globalNoticeRaw, keyList] = await Promise.all([
+      const [queueRaw, globalNoticeRaw, gamesLockRaw, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
+        env.SHOP_DATA.get("platform:games_locked"),
         env.SHOP_DATA.list({ prefix: "store:" })
       ]);
       const orders = queueRaw ? JSON.parse(queueRaw) : [];
       const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
+      const gamesLocked = gamesLockRaw === "true";
       const metaKeys = keyList.keys.filter(k => k.name.endsWith(":meta"));
       const stores = (await Promise.all(metaKeys.map(async k => {
         const raw = await env.SHOP_DATA.get(k.name);
@@ -719,11 +739,21 @@ export default {
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-      return new Response(JSON.stringify({
+        return new Response(JSON.stringify({
         orders,
         stores,
+        gamesLocked,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/toggle-games-lock" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      await env.SHOP_DATA.put("platform:games_locked", body.locked ? "true" : "false");
+      return new Response(JSON.stringify({ success: true, gamesLocked: Boolean(body.locked) }), { headers: jsonHeaders });
     }
 
     if (url.pathname === "/api/platform/reset-store-password" && request.method === "POST") {
@@ -1172,20 +1202,30 @@ export default {
           headers.append("Set-Cookie", buildSessionCookie(slug, token, url.protocol === "https:"));
         }
 
-                const [directNoticeRaw, globalNoticeRaw] = await Promise.all([
+          const [directNoticeRaw, globalNoticeRaw, gamesLockRaw] = await Promise.all([
           env.SHOP_DATA.get(`platform:notice:${slug}`),
-          env.SHOP_DATA.get("platform:notice:global")
+          env.SHOP_DATA.get("platform:notice:global"),
+          env.SHOP_DATA.get("platform:games_locked")
         ]);
         const platformNotice = directNoticeRaw
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
+        const gamesLocked = gamesLockRaw === "true";
+        const effectiveCatalog = gamesLocked
+          ? {
+              ...GAME_CATALOG,
+              locked: true,
+              standard: GAME_CATALOG.standard.map(g => g.free ? g : { ...g, comingSoon: true }),
+              seasonal: GAME_CATALOG.seasonal.map(g => ({ ...g, comingSoon: true }))
+            }
+          : { ...GAME_CATALOG, locked: false };
 
                 return new Response(
           JSON.stringify({
             ...data,
             ownerEmail: meta.ownerEmail || "",
             platformNotice,
-            gameCatalog: GAME_CATALOG,
+            gameCatalog: effectiveCatalog,
             unlockedGames: meta.unlockedGames || [],
             customOrders: meta.customOrders || [],
             billing: {
@@ -1427,9 +1467,10 @@ export default {
             return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
           }
 
-          const body = await request.json().catch(() => ({}));
-          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
-          if (!authorized) {
+          const gamesLocked = (await env.SHOP_DATA.get("platform:games_locked")) === "true";
+          if (gamesLocked) {
+            return new Response(JSON.stringify({ error: "Additional mini-games and custom games are coming soon!" }), { status: 400, headers: jsonHeaders });
+          }
             return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
           }
 
