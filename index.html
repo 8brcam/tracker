@@ -1935,9 +1935,16 @@
                         </div>
                     </div>
 
-                    <details style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px;">
-                        <summary style="font-size:0.84rem; font-weight:600; color:#3a2e32; cursor:pointer;">Password &amp; Store Deletion</summary>
+                        <details style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px;">
+                        <summary style="font-size:0.84rem; font-weight:600; color:#3a2e32; cursor:pointer;">Account Email, Password &amp; Store Deletion</summary>
                         <div style="padding-top:10px;">
+                            <strong style="font-size:0.84rem; color:var(--text-dark); display:block; margin-bottom:2px;">Account &amp; Password Reset Email</strong>
+                            <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:8px;">Password reset links and billing receipts are sent to this email.</div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                                <input type="email" id="edOwnerEmailInput" class="ed-input" placeholder="you@example.com" style="flex:1; min-width:180px; margin:0;">
+                                <button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.78rem;" onclick="updateAdminEmail()">Update Email</button>
+                            </div>
+                            <div id="edEmailChangeMsg" style="font-size:0.76rem; margin-bottom:12px; font-weight:600;"></div>
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                                 <strong style="font-size:0.84rem; color:var(--text-dark);">Change Admin Password</strong>
                                 <button type="button" onclick="toggleAdminPwdVisibility(this)" style="background:none; border:none; color:var(--primary-pink); font-size:0.76rem; font-weight:600; text-decoration:underline; cursor:pointer;">Show</button>
@@ -4029,6 +4036,8 @@
             renderReviewsEditor();
             document.getElementById('adminLoginModal').style.display = 'none';
             document.getElementById('adminPwdInput').value = '';
+            const ownerEmailEl = document.getElementById('edOwnerEmailInput');
+            if (ownerEmailEl) ownerEmailEl.value = data.ownerEmail || '';
             renderPlatformNotice(data.platformNotice);
             const banner = document.getElementById('adminWelcomeBanner');
             if (banner) banner.style.display = 'flex';
@@ -5401,6 +5410,37 @@
         });
         btn.textContent = makeVisible ? "Hide" : "Show";
     }
+
+                async function updateAdminEmail() {
+            const emailInput = document.getElementById("edOwnerEmailInput");
+            const msg = document.getElementById("edEmailChangeMsg");
+            const newEmail = (emailInput.value || "").trim();
+            if (!newEmail || !newEmail.includes("@")) {
+                msg.style.color = "#c04055";
+                msg.textContent = "Please enter a valid email address.";
+                return;
+            }
+            msg.style.color = "#7a666d";
+            msg.textContent = "Updating...";
+            try {
+                const res = await fetch(apiUrl("/api/admin/change-email"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ newEmail })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    msg.style.color = "#16a34a";
+                    msg.textContent = "Account email updated!";
+                } else {
+                    msg.style.color = "#c04055";
+                    msg.textContent = data.error || "Could not update email.";
+                }
+            } catch (e) {
+                msg.style.color = "#c04055";
+                msg.textContent = "Connection error.";
+            }
+        }
 
         async function updateAdminPassword() {
         const oldInput = document.getElementById("edOldPasswordInput");
