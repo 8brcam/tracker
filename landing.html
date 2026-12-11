@@ -1071,7 +1071,7 @@
     function updatePreview() {
       const cleanSlug = toSlug(slugInput.value) || "your-shop";
       const displayName = nameInput.value.trim() || "Your Boutique Shop";
-      urlPreview.textContent = `${window.location.origin}/s/${cleanSlug}`;
+      urlPreview.textContent = `${window.location.origin}/${cleanSlug}`;
       if (slipShopTitle) slipShopTitle.textContent = displayName;
     }
 
