@@ -2169,9 +2169,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     });
   }
 
-  if (downloads.length > 0 && buyerEmail) {
-    const storeName = data.shopSettings?.storeName || slug;
-    const baseUrl = origin || env.SITE_URL || "";
+    if (downloads.length > 0 && buyerEmail) {
     const linksHtml = downloads
       .map(
         (d) => `
