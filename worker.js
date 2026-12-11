@@ -2131,8 +2131,43 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     packed: false,
   });
 
-    await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
+  await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
   await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
+
+  const meta = await loadStoreMeta(slug);
+  const storeName = data.shopSettings?.storeName || meta?.storeName || slug;
+  const baseUrl = origin || env.SITE_URL || "";
+
+  if (meta && meta.ownerEmail) {
+    const orderTotal = ((session.amount_total || 0) / 100).toFixed(2);
+    const currencyCode = (session.currency || "usd").toUpperCase();
+    const itemsListHtml = orderItems
+      .map((i) => `<li>${i.qty}x ${i.name || i.id}</li>`)
+      .join("");
+    const noteHtml = session.metadata?.order_note
+      ? `<p style="background:#fff0f5;padding:10px;border-radius:8px;border:1px solid #f8dce4;"><strong>Customer Note:</strong> ${session.metadata.order_note}</p>`
+      : "";
+    const shipHtml = addrLines
+      ? `<p><strong>Shipping Address:</strong><br>${addrLines.replace(/\n/g, "<br>")}</p>`
+      : `<p><em>Digital-only order (no shipping required).</em></p>`;
+
+    await sendEmail(env, {
+      to: meta.ownerEmail,
+      subject: `New Order on ${storeName}! (${currencyCode} ${orderTotal})`,
+      html: `
+        <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+          <h2 style="color:#d85a82;margin-top:0;">You Made a Sale!</h2>
+          <p><strong>Customer:</strong> ${shipping.name || session.customer_details?.name || "Customer"} (${buyerEmail || "No email"})</p>
+          <p><strong>Total Paid:</strong> ${currencyCode} ${orderTotal}</p>
+          <p><strong>Items Ordered:</strong></p>
+          <ul>${itemsListHtml}</ul>
+          ${noteHtml}
+          ${shipHtml}
+          ${baseUrl ? `<p style="margin-top:20px;"><a href="${baseUrl}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p>` : ""}
+        </div>
+      `,
+    });
+  }
 
   if (downloads.length > 0 && buyerEmail) {
     const storeName = data.shopSettings?.storeName || slug;
