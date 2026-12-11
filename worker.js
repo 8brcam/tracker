@@ -1,3 +1,22 @@
+async function sendEmail(env, { to, subject, html }) {
+  if (!env.RESEND_API_KEY || !to) return false;
+  const from = env.EMAIL_FROM || "Boutique Store <onboarding@resend.dev>";
+  try {
+    const res = await fetch("https://resend.com", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to, subject, html }),
+    });
+    return res.ok;
+  } catch (e) {
+    console.error("Email send failed:", e);
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -520,12 +539,12 @@ export default {
           }
         }
 
-        if (event.type === "checkout.session.completed" && obj.mode === "payment") {
+          if (event.type === "checkout.session.completed" && obj.mode === "payment") {
           const slug = obj.metadata?.store_slug;
           const itemsStr = obj.metadata?.order_items;
           if (slug && itemsStr) {
             const orderItems = JSON.parse(itemsStr);
-            await recordAndDeductOrderOnce(env, slug, obj, orderItems);
+            await recordAndDeductOrderOnce(env, slug, obj, orderItems, url.origin);
           }
         }
 
@@ -945,13 +964,93 @@ export default {
         if (newPassword.length < 6) {
           return new Response(JSON.stringify({ error: "New password must be at least 6 characters." }), { status: 400, headers: jsonHeaders });
         }
-        meta.passwordHash = await hashPassword(newPassword);
+                meta.passwordHash = await hashPassword(newPassword);
         await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
 
+      if (subPath === "/api/admin/forgot-password" && request.method === "POST") {
+        const meta = await loadStoreMeta(slug);
+        if (!meta || !meta.ownerEmail) {
+          return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+        }
+
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const rateKey = `pwd_reset_limit:${slug}:${ip}`;
+        if (await env.SHOP_DATA.get(rateKey)) {
+          return new Response(
+            JSON.stringify({ error: "Reset link already sent recently. Please check your inbox or wait 5 minutes." }),
+            { status: 429, headers: jsonHeaders }
+          );
+        }
+
+        const resetToken = `${Date.now()}_${crypto.randomUUID().replace(/-/g, "")}`;
+        await env.SHOP_DATA.put(
+          `pwd_reset:${slug}:${resetToken}`,
+          JSON.stringify({ createdAt: Date.now() }),
+          { expirationTtl: 1800 }
+        );
+        await env.SHOP_DATA.put(rateKey, "1", { expirationTtl: 300 });
+
+        const resetLink = `${url.origin}/${slug}?reset_token=${resetToken}`;
+        await sendEmail(env, {
+          to: meta.ownerEmail,
+          subject: `Reset your ${meta.storeName} admin password`,
+          html: `
+            <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+              <h2 style="color:#d85a82;margin-top:0;">Password Reset Request</h2>
+              <p>We received a request to reset the admin password for <strong>${meta.storeName}</strong>.</p>
+              <p style="margin:24px 0;">
+                <a href="${resetLink}" style="background:#d85a82;color:#fff;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:bold;">
+                  Reset My Password
+                </a>
+              </p>
+              <p style="font-size:13px;color:#7a666d;">This link expires in 30 minutes. If you didn't request this, you can safely ignore this email.</p>
+            </div>
+          `,
+        });
+
+        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      }
+
+      if (subPath === "/api/admin/reset-password" && request.method === "POST") {
+        const meta = await loadStoreMeta(slug);
+        if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+
+        const body = await request.json().catch(() => ({}));
+        const token = String(body.token || "").trim();
+        const newPassword = String(body.newPassword || "");
+
+        if (!token || newPassword.length < 6) {
+          return new Response(
+            JSON.stringify({ error: "Invalid link or password must be at least 6 characters." }),
+            { status: 400, headers: jsonHeaders }
+          );
+        }
+
+        const kvKey = `pwd_reset:${slug}:${token}`;
+        const validToken = await env.SHOP_DATA.get(kvKey);
+        if (!validToken) {
+          return new Response(
+            JSON.stringify({ error: "This reset link has expired or already been used." }),
+            { status: 400, headers: jsonHeaders }
+          );
+        }
+
+        meta.passwordHash = await hashPassword(newPassword);
+        await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+        await env.SHOP_DATA.delete(kvKey);
+
+        const headers = new Headers(jsonHeaders);
+        if (env.SESSION_SECRET) {
+          const expMs = Date.now() + 4 * 3600 * 1000;
+          const sessionToken = await signSessionToken(slug, expMs, env.SESSION_SECRET);
+          headers.append("Set-Cookie", buildSessionCookie(slug, sessionToken, url.protocol === "https:"));
+        }
+        return new Response(JSON.stringify({ success: true }), { headers });
+      }
+
       if (subPath === "/api/admin/delete" && request.method === "POST") {
-        try {
           const meta = await loadStoreMeta(slug);
           if (!meta) {
             return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
@@ -1911,9 +2010,9 @@ export default {
           );
           const session = await stripeRes.json();
 
-          if (stripeRes.ok && session.payment_status === "paid" && session.metadata?.order_items) {
+             if (stripeRes.ok && session.payment_status === "paid" && session.metadata?.order_items) {
             const orderItems = JSON.parse(session.metadata.order_items);
-            const downloads = await recordAndDeductOrderOnce(env, slug, session, orderItems);
+            const downloads = await recordAndDeductOrderOnce(env, slug, session, orderItems, url.origin);
             return new Response(JSON.stringify({ ok: true, updated: true, downloads }), { headers: jsonHeaders });
           }
 
@@ -1943,7 +2042,7 @@ export default {
   },
 };
 
-async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
+async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin = "") {
   const sessionId = session.id;
   const lockKey = `processed_order:${slug}:${sessionId}`;
   const existing = await env.SHOP_DATA.get(lockKey);
@@ -2013,7 +2112,40 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems) {
     packed: false,
   });
 
-  await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
+    await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
   await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
+
+  if (downloads.length > 0 && buyerEmail) {
+    const storeName = data.shopSettings?.storeName || slug;
+    const baseUrl = origin || env.SITE_URL || "";
+    const linksHtml = downloads
+      .map(
+        (d) => `
+          <div style="margin-bottom:12px;">
+            <a href="${baseUrl}${d.url}" style="display:inline-block;background:#d85a82;color:#fff;padding:11px 20px;border-radius:99px;text-decoration:none;font-weight:bold;">
+              Download ${d.name}
+            </a>
+          </div>`
+      )
+      .join("");
+
+    await sendEmail(env, {
+      to: buyerEmail,
+      subject: `Your digital download from ${storeName} is ready!`,
+      html: `
+        <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+          <h2 style="color:#d85a82;margin-top:0;">Thank You for Your Order!</h2>
+          <p>Hi ${shipping.name || session.customer_details?.name || "there"},</p>
+          <p>Your digital purchase from <strong>${storeName}</strong> is ready to download below:</p>
+          <div style="margin:22px 0;">${linksHtml}</div>
+          <p style="font-size:13px;color:#7a666d;">
+            <strong>Note:</strong> Download links remain active for <strong>7 days</strong>. Please save your files to your device!
+          </p>
+        </div>
+      `,
+    });
+  }
+
   return downloads;
 }
+
