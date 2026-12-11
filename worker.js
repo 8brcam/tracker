@@ -2302,13 +2302,13 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
       ? `<div style="background:#ffffff;border:1px solid #f8dce4;border-radius:12px;padding:12px 14px;margin:14px 0;">
            <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.06em;color:#b76e79;margin-bottom:4px;">Shipping To</div>
            <div style="font-size:13.5px;color:#3a2e32;line-height:1.5;">${addrLines.replace(/\n/g, "<br>")}</div>
-           <div style="font-size:12px;color:#7a666d;margin-top:6px;">We're carefully packing your goodies and will get them on the way soon!</div>
+           <div style="font-size:12px;color:#7a666d;margin-top:6px;">We're carefully packing your items and will get them on the way soon!</div>
          </div>`
       : "";
 
     const downloadsHtml = downloads.length > 0
       ? `<div style="background:#ffffff;border:1.5px dashed #d85a82;border-radius:14px;padding:16px;margin:16px 0;text-align:center;">
-           <div style="font-size:14px;font-weight:bold;color:#d85a82;margin-bottom:4px;">Your Digital Goodies Are Ready!</div>
+           <div style="font-size:14px;font-weight:bold;color:#d85a82;margin-bottom:4px;">Your Digital items Are Ready!</div>
             <div style="font-size:12.5px;color:#7a666d;margin-bottom:14px;">Tap below to download your files anytime:</div>
            ${downloads.map((d) => `
              <div style="margin-bottom:10px;">
@@ -2348,7 +2348,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
 
             <div style="text-align:center;margin-top:20px;padding-top:14px;border-top:1px solid #f8dce4;">
               <p style="font-size:12.5px;font-style:italic;color:#7a666d;margin:0 0 12px;">
-                Thank you so much for supporting a small business!
+                Thank you so much for supporting my small business!
               </p>
               ${baseUrl ? `<a href="${baseUrl}/${slug}" style="display:inline-block;background:#ffffff;border:1.5px solid #d85a82;color:#d85a82;padding:8px 18px;border-radius:99px;text-decoration:none;font-size:12.5px;font-weight:bold;">Visit ${storeName}</a>` : ""}
             </div>
