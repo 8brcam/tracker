@@ -2011,12 +2011,18 @@ export default {
             return new Response(JSON.stringify({ ok: false }), { status: 400, headers: jsonHeaders });
           }
 
-          const alreadyProcessed = await env.SHOP_DATA.get(`processed_order:${slug}:${sessionId}`);
+           const alreadyProcessed = await env.SHOP_DATA.get(`processed_order:${slug}:${sessionId}`);
           if (alreadyProcessed) {
             const cached = alreadyProcessed !== "1" ? JSON.parse(alreadyProcessed) : {};
-            return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, downloads: cached.downloads || [] }), { headers: jsonHeaders });
+            let dls = cached.downloads || [];
+            if (dls.length === 0) {
+              const rawStore = await env.SHOP_DATA.get(`store:${slug}:data`);
+              const parsedStore = rawStore ? JSON.parse(rawStore) : {};
+              const matchedOrder = (parsedStore.recentOrders || []).find(o => o.id === sessionId);
+              if (matchedOrder && Array.isArray(matchedOrder.downloads)) dls = matchedOrder.downloads;
+            }
+            return new Response(JSON.stringify({ ok: true, alreadyProcessed: true, downloads: dls }), { headers: jsonHeaders });
           }
-
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const stripeRes = await fetch(
             `https://${stripeHost}/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
