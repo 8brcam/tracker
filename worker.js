@@ -945,13 +945,13 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-      if (subPath === "/api/admin/logout" && request.method === "POST") {
+            if (subPath === "/api/admin/logout" && request.method === "POST") {
         const headers = new Headers(jsonHeaders);
         headers.append("Set-Cookie", clearSessionCookie(slug, url.protocol === "https:"));
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-         if (subPath === "/api/admin/change-password" && request.method === "POST") {
+      if (subPath === "/api/admin/change-password" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
         if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
         const body = await request.json().catch(() => ({}));
@@ -964,7 +964,7 @@ export default {
         if (newPassword.length < 6) {
           return new Response(JSON.stringify({ error: "New password must be at least 6 characters." }), { status: 400, headers: jsonHeaders });
         }
-                meta.passwordHash = await hashPassword(newPassword);
+        meta.passwordHash = await hashPassword(newPassword);
         await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
@@ -1050,7 +1050,8 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers });
       }
 
-      if (subPath === "https://api.resend.com/emails" && request.method === "POST") {
+      if (subPath === "/api/admin/delete" && request.method === "POST") {
+        try {
           const meta = await loadStoreMeta(slug);
           if (!meta) {
             return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
