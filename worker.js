@@ -624,68 +624,245 @@ export default {
       }
     }
 
-        // =========================================================================
+           // =========================================================================
     // PLATFORM ADMIN DASHBOARD (/platform-admin)
     // =========================================================================
     if (url.pathname === "/platform-admin" && request.method === "GET") {
       const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>Platform Admin</title>
+      <title>Command Center | MyLittleShopPage</title>
       <style>
-        body{font-family:system-ui,sans-serif;background:#fdf6f8;color:#3a2e32;max-width:820px;margin:24px auto;padding:0 16px}
-        .card{background:#fff;border:1.5px solid #f8dce4;border-radius:16px;padding:16px;margin-bottom:14px}
-        input,textarea{padding:9px 11px;border:1px solid #e5c5ce;border-radius:10px;font-size:14px;width:100%;box-sizing:border-box;margin-top:4px;font-family:inherit}
-        button{background:#d85a82;color:#fff;border:none;padding:8px 15px;border-radius:99px;font-weight:700;cursor:pointer;font-size:13px}
-        button.sec{background:#fff;color:#d85a82;border:1.5px solid #d85a82}
-        .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700}
-        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+        *{box-sizing:border-box}
+        body{font-family:system-ui,-apple-system,sans-serif;background:#0b1120;color:#e2e8f0;max-width:880px;margin:20px auto;padding:0 14px 44px}
+        .card{background:#111827;border:1.5px solid #1f2937;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,0.35)}
+        input,textarea,select{padding:9px 11px;border:1.5px solid #334155;border-radius:9px;font-size:14px;width:100%;margin-top:4px;font-family:inherit;background:#0f172a;color:#f8fafc}
+        input:focus,textarea:focus,select:focus{outline:none;border-color:#38bdf8}
+        button{background:#2563eb;color:#fff;border:none;padding:8px 15px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;transition:background .15s}
+        button:hover{background:#1d4ed8}
+        button.sec{background:#1e293b;color:#38bdf8;border:1.5px solid #334155}
+        button.sec:hover{border-color:#38bdf8}
+        button.danger{background:#1e293b;color:#f87171;border:1.5px solid #7f1d1d}
+        button.danger:hover{background:#7f1d1d;color:#fff}
+        button.pill{background:#0f172a;color:#94a3b8;border:1.5px solid #334155;padding:5px 12px;font-size:12px;border-radius:99px}
+        button.pill.active{background:#2563eb;color:#fff;border-color:#38bdf8}
+        .badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.02em}
+        .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+        .stat-box{background:#111827;border:1.5px solid #1f2937;border-radius:12px;padding:12px 8px;text-align:center}
+        .stat-num{font-size:22px;font-weight:800;color:#38bdf8;line-height:1.2}
+        .stat-lbl{font-size:11px;color:#94a3b8;font-weight:600;margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
+        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        details.drawer{background:#111827;border:1.5px solid #1f2937;border-radius:14px;margin-bottom:14px;overflow:hidden}
+        details.drawer summary{padding:14px 16px;font-weight:700;color:#f8fafc;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;background:#162033}
+        details.drawer summary::-webkit-details-marker{display:none}
+        .drawer-body{padding:14px 16px;border-top:1px solid #1f2937}
+        .switch{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0}
+        .switch input{opacity:0;width:0;height:0}
+        .slider{position:absolute;cursor:pointer;inset:0;background:#334155;transition:.2s;border-radius:34px}
+        .slider:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
+        .switch input:checked + .slider{background:#10b981}
+        .switch input:checked + .slider:before{transform:translateX(18px)}
+        @media(max-width:640px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
       </style></head><body>
-      <h1 style="color:#d85a82;margin-bottom:12px;">Platform Admin</h1>
-      <div id="loginBox" class="card">
-        <label><strong>Master Admin Password</strong></label>
-        <input type="password" id="pwd" placeholder="Enter ADMIN_PASSWORD..." onkeydown="if(event.key==='Enter')loadDash()">
-        <button style="margin-top:10px;" onclick="loadDash()">Unlock</button>
-        <p id="err" style="color:#c04055;font-size:13px;margin-bottom:0;"></p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#38bdf8;text-transform:uppercase;">MyLittleShopPage</div>
+          <h1 style="color:#f8fafc;margin:0;font-size:1.5rem;">Command Center</h1>
+        </div>
+        <button id="refreshTopBtn" class="sec" style="display:none;" onclick="loadDash()">Refresh</button>
       </div>
+
+      <div id="loginBox" class="card">
+        <label style="font-size:13px;color:#94a3b8;"><strong>MASTER ADMIN PASSWORD</strong></label>
+        <input type="password" id="pwd" placeholder="Enter ADMIN_PASSWORD..." onkeydown="if(event.key==='Enter')loadDash()">
+        <button style="margin-top:10px;width:100%;padding:11px;" onclick="loadDash()">Unlock Console</button>
+        <p id="err" style="color:#f87171;font-size:13px;margin:8px 0 0;font-weight:600;"></p>
+      </div>
+
       <div id="dashArea" style="display:none;">
-        <div class="grid2">
-          <div class="card">
-            <h3 style="margin-top:0;color:#d85a82;">Reset Store Password</h3>
-            <input id="resetSlug" placeholder="Store slug (e.g. pinkbudgetco)">
-            <input id="resetNewPwd" placeholder="Temp password (6+ chars)" style="margin-top:8px;">
-            <button style="margin-top:10px;" onclick="resetPwd()">Set Password</button>
-            <p id="resetMsg" style="font-size:12px;margin:8px 0 0;font-weight:600;"></p>
+        <div class="stats">
+          <div class="stat-box"><div class="stat-num" id="stPaid" style="color:#10b981;">0</div><div class="stat-lbl">Paid ($20/mo)</div></div>
+          <div class="stat-box"><div class="stat-num" id="stTrial" style="color:#f59e0b;">0</div><div class="stat-lbl">Active Trials</div></div>
+          <div class="stat-box"><div class="stat-num" id="stCustom">0</div><div class="stat-lbl">Pending Games</div></div>
+          <div class="stat-box"><div class="stat-num" id="stTotal" style="color:#f8fafc;">0</div><div class="stat-lbl">Total Shops</div></div>
+        </div>
+
+        <details class="drawer" id="customOrdersDrawer" open>
+          <summary>
+            <span>Custom Game Orders (<span id="customCountLabel">0</span>)</span>
+            <span style="font-size:12px;color:#94a3b8;font-weight:500;">Tap to toggle</span>
+          </summary>
+          <div class="drawer-body" id="ordersArea"></div>
+        </details>
+
+        <details class="drawer" id="gamesCatalogDrawer">
+          <summary>
+            <span>Manage Arcade Games (<span id="liveGamesCountLabel">2</span> Live)</span>
+            <span style="font-size:12px;color:#94a3b8;font-weight:500;">Tap to manage</span>
+          </summary>
+          <div class="drawer-body">
+            <p style="font-size:13px;color:#94a3b8;margin-top:0;"><strong>Scratch</strong> &amp; <strong>Cash Catch</strong> stay ON for all shops. Toggle paid games ON as you upload their <code>.html</code> files.</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+              <div>
+                <strong style="font-size:14px;color:#f8fafc;">Custom Branded Game Orders ($35 / $45)</strong>
+                <div style="font-size:12px;color:#94a3b8;">Allow shop owners to order custom reskinned games</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="customOrdersLiveChk"><span class="slider"></span></label>
+            </div>
+            <div id="gamesManagerList"></div>
+            <button style="width:100%;margin-top:10px;padding:11px;" onclick="saveGameOverrides()">Save Game Settings</button>
+            <p id="gamesSaveMsg" style="font-size:13px;font-weight:700;text-align:center;margin:8px 0 0;"></p>
           </div>
-          <div class="card">
-            <h3 style="margin-top:0;color:#d85a82;">In-Editor Notice</h3>
+        </details>
+
+        <div class="grid2">
+          <div class="card" id="noticeCard">
+            <h3 style="margin-top:0;color:#38bdf8;font-size:1.05rem;">Bren the Developer Notice</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" class="pill" onclick="fillPreset('welcome')">Welcome</button>
+              <button type="button" class="pill" onclick="fillPreset('feature')">New Feature</button>
+              <button type="button" class="pill" onclick="fillPreset('update')">Update</button>
+            </div>
             <input id="noticeSlug" placeholder="Blank = ALL stores, or store slug">
-            <textarea id="noticeMsg" rows="2" placeholder="Notice message (blank to clear)" style="margin-top:8px;"></textarea>
+            <textarea id="noticeMsg" rows="3" placeholder="Message shown in shop editor (blank to clear)" style="margin-top:8px;"></textarea>
             <div style="display:flex;gap:8px;margin-top:10px;">
-              <button onclick="setNotice()">Publish</button>
+              <button onclick="setNotice()">Publish Notice</button>
               <button class="sec" onclick="document.getElementById('noticeMsg').value='';setNotice()">Clear</button>
             </div>
             <p id="noticeStatus" style="font-size:12px;margin:8px 0 0;font-weight:600;"></p>
+            <div id="activeStoreNotices" style="margin-top:8px;font-size:12px;color:#94a3b8;"></div>
           </div>
-        </div>      
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h3 style="margin:0;color:#d85a82;">Arcade Games Launch Lock</h3>
-            <p id="gamesLockStatusText" style="font-size:13px;color:#7a666d;margin:4px 0 0;">Loading lock status...</p>
+
+          <div class="card">
+            <h3 style="margin-top:0;color:#38bdf8;font-size:1.05rem;">Manual Password Set</h3>
+            <p style="font-size:12px;color:#94a3b8;margin:0 0 8px;">Or tap <strong>Reset Email</strong> on any store card below.</p>
+            <input id="resetSlug" placeholder="Store slug (e.g. pinkbudgetco)">
+            <input id="resetNewPwd" placeholder="Temp password (6+ chars)" style="margin-top:8px;">
+            <button style="margin-top:10px;" onclick="resetPwd()">Set Temp Password</button>
+            <p id="resetMsg" style="font-size:12px;margin:8px 0 0;font-weight:600;"></p>
           </div>
-          <button id="toggleGamesLockBtn" onclick="toggleGamesLock()">Toggle Lock</button>
         </div>
+
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <h3 style="margin:0;color:#d85a82;">Stores (<span id="storeCount">0</span>)</h3>
-            <button class="sec" onclick="loadDash()">Refresh</button>
+          <h3 style="margin:0 0 10px;color:#38bdf8;font-size:1.05rem;">Stores Directory (<span id="storeCount">0</span>)</h3>
+          <input id="storeSearch" placeholder="Search by shop name, slug, or email..." oninput="renderStores()" style="margin-bottom:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="storeFilters">
+            <button type="button" class="pill active" onclick="setFilter('all',this)">All</button>
+            <button type="button" class="pill" onclick="setFilter('paid',this)">Paid</button>
+            <button type="button" class="pill" onclick="setFilter('trial',this)">Trialing</button>
+            <button type="button" class="pill" onclick="setFilter('expiring',this)">Expiring (&le;3d)</button>
+            <button type="button" class="pill" onclick="setFilter('nostripe',this)">No Stripe</button>
           </div>
           <div id="storesList"></div>
         </div>
-        <h3 style="color:#d85a82;">Custom Game Orders</h3>
-        <div id="ordersArea"></div>
       </div>
+
       <script>
         let savedPwd = "";
+                let allStores = [], currentFilter = "all", catalogData = null, overridesData = {};
+        function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+        function fillPreset(t){
+          const b = document.getElementById("noticeMsg");
+          if(t==="welcome") b.value = "Hey there, welcome! I'm so excited to have your shop here. Set up your theme and Stripe payouts below, and send me any feedback via the homepage anytime!";
+          if(t==="feature") b.value = "New feature just dropped! Check out the Mini-Games Arcade & Rewards drawer below to unlock new games for your shoppers.";
+          if(t==="update") b.value = "Quick heads-up: I just pushed a fresh update to make your shop editor faster on mobile. Send feedback anytime!";
+        }
+        function setFilter(f, btn){
+          currentFilter = f;
+          document.querySelectorAll("#storeFilters .pill").forEach(b=>b.classList.remove("active"));
+          if(btn) btn.classList.add("active");
+          renderStores();
+        }
+        function renderStores(){
+          const q = (document.getElementById("storeSearch")?.value || "").toLowerCase().trim();
+          const filtered = allStores.filter(s => {
+            if(q && !(s.storeName||"").toLowerCase().includes(q) && !(s.slug||"").toLowerCase().includes(q) && !(s.ownerEmail||"").toLowerCase().includes(q)) return false;
+            if(currentFilter === "paid") return s.planStatus === "active";
+            if(currentFilter === "trial") return s.planStatus === "trialing" && s.trialDaysLeft > 0;
+            if(currentFilter === "expiring") return s.planStatus === "trialing" && s.trialDaysLeft <= 3;
+            if(currentFilter === "nostripe") return !s.stripeChargesEnabled;
+            return true;
+          });
+          document.getElementById("storeCount").textContent = filtered.length;
+          document.getElementById("storesList").innerHTML = !filtered.length
+            ? "<p style='font-size:13px;color:#94a3b8;text-align:center;'>No matching stores.</p>"
+            : filtered.map(s => {
+              const isPaid = s.planStatus === "active";
+              const isExp = s.planStatus === "trialing" && s.trialDaysLeft <= 0;
+              const pLbl = isPaid ? "UNLIMITED / PRO" : (isExp ? "TRIAL EXPIRED" : "TRIAL (" + s.trialDaysLeft + "d left)");
+              const pBg = isPaid ? "#064e3b" : (isExp ? "#7f1d1d" : "#78350f");
+              const pCol = isPaid ? "#34d399" : (isExp ? "#fca5a5" : "#fbbf24");
+              return \`<div style="border:1px solid #1f2937;border-radius:10px;padding:12px;margin-bottom:8px;background:#0f172a;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <div style="font-size:14px;color:#f8fafc;"><strong>\${esc(s.storeName)}</strong> (<a href="/\${esc(s.slug)}" target="_blank" style="color:#38bdf8;">/\${esc(s.slug)}</a>)</div>
+                    <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;">
+                      <span class="badge" style="background:\${pBg};color:\${pCol};">\${pLbl}</span>
+                      <span class="badge" style="background:\${s.stripeChargesEnabled?'#1e3a8a':'#7f1d1d'};color:\${s.stripeChargesEnabled?'#93c5fd':'#fca5a5'};">\${s.stripeChargesEnabled?'Stripe Ready':'No Stripe'}</span>
+                      <span class="badge" style="background:#1e293b;color:#cbd5e1;">\${s.productCount} items &bull; \${s.orderCount} orders</span>
+                    </div>
+                    <div style="font-size:12px;color:#94a3b8;margin-top:5px;">\${esc(s.ownerEmail)} &bull; \${esc(s.country||'US')}</div>
+                  </div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                    <select onchange="if(this.value){updPlan('\${esc(s.slug)}',this.value);this.value='';}" style="width:auto;margin:0;padding:4px 8px;font-size:11px;font-weight:700;">
+                      <option value="">Set Trial / Plan...</option>
+                      <option value="14d">14-Day Trial</option>
+                      <option value="30d">1 Month Trial</option>
+                      <option value="60d">2 Months Trial</option>
+                      <option value="90d">3 Months Trial</option>
+                      <option value="unlimited">Unlimited VIP Free</option>
+                      <option value="expire">Expire Trial Now</option>
+                    </select>
+                    <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="msgStore('\${esc(s.slug)}')">Message</button>
+                    <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="sendResetEmail('\${esc(s.slug)}',this)">Reset Email</button>
+                    <button class="danger" style="padding:5px 9px;font-size:11px;" onclick="delStore('\${esc(s.slug)}')">Delete</button>
+                  </div>
+                </div>
+              </div>\`;
+            }).join("");
+        }
+        function renderGamesManager(){
+          if(!catalogData) return;
+          document.getElementById("customOrdersLiveChk").checked = Boolean(overridesData._customGamesLive);
+          let liveCount = 0;
+          const makeRow = (g) => {
+            const ov = overridesData[g.id] || {};
+            const isLive = g.free ? true : Boolean(ov.live);
+            if(isLive) liveCount++;
+            return \`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:7px 10px;margin-bottom:6px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:170px;">
+                \${g.free ? \`<span class="badge" style="background:#064e3b;color:#34d399;">ALWAYS ON</span>\` : \`<label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>\`}
+                <strong style="font-size:13px;color:#f8fafc;">\${esc(g.label)}</strong>
+              </div>
+              <input data-game-file="\${g.id}" value="\${esc(ov.file || g.file)}" placeholder="/game.html" style="width:185px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;">
+            </div>\`;
+          };
+          let html = "<h4 style='margin:6px 0;color:#38bdf8;'>Standard Games (5)</h4>" + catalogData.standard.map(makeRow).join("");
+          ["Halloween","Christmas","Valentine's","Easter"].forEach(hol => {
+            const list = catalogData.seasonal.filter(x => x.holiday === hol);
+            const activeInHol = list.filter(x => Boolean((overridesData[x.id]||{}).live)).length;
+            html += \`<details style="border:1px solid #1f2937;border-radius:9px;margin-top:8px;background:#0f172a;">
+              <summary style="padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#162033;color:#e2e8f0;">\${hol} Games (\${activeInHol}/\${list.length} Live)</summary>
+              <div style="padding:8px 10px;">\${list.map(makeRow).join("")}</div>
+            </details>\`;
+          });
+          document.getElementById("gamesManagerList").innerHTML = html;
+          document.getElementById("liveGamesCountLabel").textContent = liveCount;
+        }
+                async function saveGameOverrides(){
+          const msg = document.getElementById("gamesSaveMsg");
+          msg.style.color = "#94a3b8"; msg.textContent = "Saving...";
+          const next = { _customGamesLive: document.getElementById("customOrdersLiveChk").checked };
+          document.querySelectorAll("[data-game-file]").forEach(inp => {
+            const id = inp.dataset.gameFile;
+            const chk = document.querySelector(\`[data-game-live="\${id}"]\`);
+            next[id] = { file: inp.value.trim(), live: chk ? chk.checked : true };
+          });
+          const res = await fetch("/api/platform/save-games", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, overrides: next })
+          });
+          if(res.ok){ overridesData = next; renderGamesManager(); msg.style.color = "#34d399"; msg.textContent = "Saved! Game toggles & file paths are live."; }
+          else { msg.style.color = "#f87171"; msg.textContent = "Error saving games."; }
+        }
         async function loadDash() {
           savedPwd = document.getElementById("pwd").value;
           const res = await fetch("/api/platform/custom-orders", {
@@ -694,93 +871,60 @@ export default {
           });
           if (!res.ok) { document.getElementById("err").textContent = "Wrong password."; return; }
           const data = await res.json();
-         document.getElementById("loginBox").style.display = "none";
+          document.getElementById("loginBox").style.display = "none";
           document.getElementById("dashArea").style.display = "block";
+          document.getElementById("refreshTopBtn").style.display = "inline-block";
           if (data.globalNotice) document.getElementById("noticeMsg").value = data.globalNotice;
-          window.currentGamesLocked = Boolean(data.gamesLocked);
-          const lockTxt = document.getElementById("gamesLockStatusText");
-          const lockBtn = document.getElementById("toggleGamesLockBtn");
-          if (lockTxt && lockBtn) {
-            lockTxt.innerHTML = window.currentGamesLocked
-              ? "<strong style='color:#d97706;'>LOCKED (Coming Soon):</strong> Only the 2 free games are active. Paid, seasonal &amp; custom orders show Coming Soon."
-              : "<strong style='color:#16a34a;'>UNLOCKED (Live):</strong> All games, bundles &amp; custom orders are open for purchase.";
-            lockBtn.textContent = window.currentGamesLocked ? "Unlock All Games" : "Lock Paid Games";
-          }
-          const stores = data.stores || [];
-          document.getElementById("storeCount").textContent = stores.length;
-          document.getElementById("storesList").innerHTML = !stores.length ? "<p style='font-size:13px;color:#7a666d;'>No stores yet.</p>" : stores.map(s => \`
-            <div style="border:1px solid #f8dce4;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff9fb;">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                <div><strong>\${s.storeName}</strong> (<a href="/\${s.slug}" target="_blank">/\${s.slug}</a>)
-                  <span class="badge" style="background:\${s.planStatus==='active'?'#dcfce7':'#fef3c7'};color:\${s.planStatus==='active'?'#166534':'#92400e'};">\${(s.planStatus||'trialing').toUpperCase()}</span>
-                  <span class="badge" style="background:\${s.stripeChargesEnabled?'#dbeafe':'#fee2e2'};color:\${s.stripeChargesEnabled?'#1e40af':'#991b1b'};">\${s.stripeChargesEnabled?'Stripe Ready':'No Stripe'}</span>
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button class="sec" style="padding:4px 9px;font-size:11px;" onclick="updPlan('\${s.slug}','extend')">+14d Trial</button>
-                  <button style="padding:4px 9px;font-size:11px;" onclick="updPlan('\${s.slug}','comp')">Free Active</button>
-                </div>
+          const directList = data.directNotices || [];
+          document.getElementById("activeStoreNotices").innerHTML = directList.length
+            ? "Active store notices: " + directList.map(n => \`<strong>/\${esc(n.slug)}</strong> <a href="#" onclick="clearDirectNotice('\${esc(n.slug)}');return false;" style="color:#f87171;">(clear)</a>\`).join(", ") : "";
+          allStores = data.stores || [];
+          catalogData = data.catalog || null;
+          overridesData = data.gameOverrides || {};
+          renderGamesManager();
+          renderStores();
+          const orders = (data.orders || []).slice().sort((a,b) => (a.status === "pending" ? -1 : 1));
+          const pendingCount = orders.filter(o => o.status !== "delivered").length;
+          document.getElementById("stPaid").textContent = allStores.filter(s => s.planStatus === "active").length;
+          document.getElementById("stTrial").textContent = allStores.filter(s => s.planStatus === "trialing" && s.trialDaysLeft > 0).length;
+          document.getElementById("stCustom").textContent = pendingCount;
+          document.getElementById("stTotal").textContent = allStores.length;
+          document.getElementById("customCountLabel").textContent = pendingCount + " pending / " + orders.length + " total";
+          document.getElementById("customOrdersDrawer").open = pendingCount > 0;
+          document.getElementById("ordersArea").innerHTML = !orders.length ? "<p style='font-size:13px;color:#94a3b8;margin:0;'>No custom game orders yet!</p>" : orders.map(o => {
+            const done = o.status === "delivered";
+            const fileVal = o.file || "/cashcatch.html";
+            return \`<div style="border:1.5px solid \${done?'#1f2937':'#38bdf8'};border-radius:10px;padding:12px;margin-bottom:10px;background:#0f172a;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
+                <strong style="color:#f8fafc;">\${esc(o.storeName)} (/\${esc(o.slug)})</strong>
+                <span class="badge" style="background:\${done?'#064e3b':'#78350f'};color:\${done?'#34d399':'#fbbf24'};">\${done?'ORDER COMPLETED':'PENDING'}</span>
               </div>
-              <div style="font-size:12px;color:#7a666d;margin-top:4px;">\${s.ownerEmail} &bull; \${s.country||'US'}</div>
-            </div>
-          \`).join("");
-          const area = document.getElementById("ordersArea");
-          area.innerHTML = !data.orders.length ? "<div class='card'>No custom game orders yet!</div>" : data.orders.map(o => \`
-            <div class="card">
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-                <strong>\${o.storeName} (/\${o.slug})</strong>
-                <span class="badge" style="background:\${o.status==='delivered'?'#dcfce7':'#fef3c7'};color:\${o.status==='delivered'?'#166534':'#92400e'};">\${o.status.toUpperCase()}</span>
+              <div style="font-size:13px;margin-bottom:8px;color:#94a3b8;">
+                <strong style="color:#e2e8f0;">\${esc(o.baseGame)}</strong> \${o.holiday ? '(' + esc(o.holiday) + ')' : ''} &bull;
+                <a href="\${esc(o.websiteUrl)}" target="_blank" style="color:#38bdf8;">Visit Shop</a> &bull;
+                <a href="\${esc(fileVal)}" target="_blank" style="color:#34d399;">Test Game</a> &bull; \${esc(o.ownerEmail)}
               </div>
-              <div style="font-size:13px;margin-bottom:8px;">\${o.baseGame} &bull; <a href="\${o.websiteUrl}" target="_blank">\${o.websiteUrl}</a> &bull; \${o.ownerEmail}</div>
               <div class="grid2" style="margin-bottom:8px;">
-                <input id="lbl-\${o.id}" value="\${o.label || 'Custom ' + o.baseGame}">
-                <input id="file-\${o.id}" value="\${o.file || '/cashcatch.html'}">
+                <input id="lbl-\${o.id}" value="\${esc(o.label || 'Custom ' + o.baseGame)}" placeholder="Game Title">
+                <input id="file-\${o.id}" value="\${esc(fileVal)}" placeholder="/custom-game.html">
               </div>
-              <button onclick="deliver('\${o.slug}','\${o.id}')">Save &amp; Deliver</button>
-            </div>
-          \`).join("");
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button onclick="deliver('\${esc(o.slug)}','\${o.id}')">\${done?'Update Game':'Complete Order & Deliver'}</button>
+                <button class="danger" onclick="delCustom('\${esc(o.slug)}','\${o.id}')">Delete Order</button>
+              </div>
+            </div>\`;
+          }).join("");
         }
-        async function resetPwd() {
-          const msg = document.getElementById("resetMsg");
-          const res = await fetch("/api/platform/reset-store-password", {
-            method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ password: savedPwd, slug: document.getElementById("resetSlug").value, newPassword: document.getElementById("resetNewPwd").value })
-          });
-          const d = await res.json();
-          msg.style.color = res.ok ? "#16a34a" : "#c04055";
-          msg.textContent = res.ok ? "Updated! Email: " + (d.ownerEmail || "") : (d.error || "Error");
-        }
-                async function toggleGamesLock() {
-          const res = await fetch("/api/platform/toggle-games-lock", {
-            method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ password: savedPwd, locked: !window.currentGamesLocked })
-          });
-          if (res.ok) loadDash();
-        }
+        function msgStore(slug){ document.getElementById("noticeSlug").value = slug; document.getElementById("noticeCard").scrollIntoView({behavior:"smooth"}); document.getElementById("noticeMsg").focus(); }
+        async function clearDirectNotice(slug){ await fetch("/api/platform/set-notice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,message:""})}); loadDash(); }
+        async function sendResetEmail(slug, btn){ const o=btn.textContent; btn.disabled=true; btn.textContent="Sending..."; const r=await fetch(\`/\${slug}/api/admin/forgot-password\`,{method:"POST"}); btn.textContent=r.ok?"Sent!":"Wait 5m"; setTimeout(()=>{btn.disabled=false;btn.textContent=o;},2500); }
+        async function resetPwd(){ const m=document.getElementById("resetMsg"), r=await fetch("/api/platform/reset-store-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug:document.getElementById("resetSlug").value,newPassword:document.getElementById("resetNewPwd").value})}), d=await r.json(); m.style.color=r.ok?"#34d399":"#f87171"; m.textContent=r.ok?"Updated! Email: "+(d.ownerEmail||""):(d.error||"Error"); }
+        async function setNotice(){ const s=document.getElementById("noticeStatus"), r=await fetch("/api/platform/set-notice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug:document.getElementById("noticeSlug").value,message:document.getElementById("noticeMsg").value})}); s.style.color=r.ok?"#34d399":"#f87171"; s.textContent=r.ok?"Published!":"Error"; if(r.ok)loadDash(); }
+        async function updPlan(slug, action){ const r=await fetch("/api/platform/update-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,action})}); if(r.ok)loadDash(); }
+        async function deliver(slug, orderId){ const r=await fetch("/api/platform/deliver-custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,orderId,label:document.getElementById("lbl-"+orderId).value,file:document.getElementById("file-"+orderId).value})}); if(r.ok){alert("Order completed & owner notified!");loadDash();} }
+        async function delCustom(slug, orderId){ if(!confirm("Delete this custom game order?"))return; const r=await fetch("/api/platform/delete-custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,orderId})}); if(r.ok)loadDash(); }
+        async function delStore(slug){ if(!confirm("Permanently delete /"+slug+" and all its photos/data?"))return; const r=await fetch("/api/platform/delete-store",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug})}); if(r.ok)loadDash(); }
 
-        async function setNotice() {
-          const st = document.getElementById("noticeStatus");
-          const message = document.getElementById("noticeMsg").value;
-          const res = await fetch("/api/platform/set-notice", {
-            method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ password: savedPwd, slug: document.getElementById("noticeSlug").value, message })
-          });
-          st.style.color = res.ok ? "#16a34a" : "#c04055";
-          st.textContent = res.ok ? "Saved!" : "Error";
-        }
-        async function updPlan(slug, action) {
-          const res = await fetch("/api/platform/update-plan", {
-            method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ password: savedPwd, slug, action })
-          });
-          if (res.ok) loadDash();
-        }
-        async function deliver(slug, orderId) {
-          const res = await fetch("/api/platform/deliver-custom", {
-            method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ password: savedPwd, slug, orderId, label: document.getElementById("lbl-" + orderId).value, file: document.getElementById("file-" + orderId).value })
-          });
-          if (res.ok) { alert("Delivered!"); loadDash(); }
-        }
       <\/script></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
@@ -854,7 +998,7 @@ export default {
       return new Response(JSON.stringify({ success: true, ownerEmail: meta.ownerEmail }), { headers: jsonHeaders });
     }
 
-    if (url.pathname === "/api/platform/set-notice" && request.method === "POST") {
+        if (url.pathname === "/api/platform/set-notice" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
@@ -870,57 +1014,104 @@ export default {
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
-        if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
+    if (url.pathname === "/api/platform/update-plan" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const [queueRaw, globalNoticeRaw, overridesRaw, noticeKeysList, keyList] = await Promise.all([
-        env.SHOP_DATA.get("platform:custom_orders"),
-        env.SHOP_DATA.get("platform:notice:global"),
-        env.SHOP_DATA.get("platform:game_overrides"),
-        env.SHOP_DATA.list({ prefix: "platform:notice:" }),
-        env.SHOP_DATA.list({ prefix: "store:" })
-      ]);
-      const orders = queueRaw ? JSON.parse(queueRaw) : [];
-      const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
-      const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
-      const directNotices = noticeKeysList.keys
-        .filter(k => k.name !== "platform:notice:global")
-        .map(k => ({ slug: k.name.replace("platform:notice:", "") }));
-
-      const metaKeys = keyList.keys.filter(k => k.name.endsWith(":meta"));
-      const stores = (await Promise.all(metaKeys.map(async k => {
-        const raw = await env.SHOP_DATA.get(k.name);
-        if (!raw) return null;
-        const m = JSON.parse(raw);
-        const dataRaw = await env.SHOP_DATA.get(`store:${m.slug}:data`);
-        const d = dataRaw ? JSON.parse(dataRaw) : {};
-        const trialDaysLeft = m.trialEndsAt
-          ? Math.max(0, Math.ceil((new Date(m.trialEndsAt).getTime() - Date.now()) / 86400000))
-          : 0;
-        return {
-          slug: m.slug, storeName: m.storeName, ownerEmail: m.ownerEmail, country: m.country,
-          planStatus: m.planStatus, trialEndsAt: m.trialEndsAt, trialDaysLeft,
-          productCount: Array.isArray(d.products) ? d.products.length : 0,
-          orderCount: Array.isArray(d.recentOrders) ? d.recentOrders.length : 0,
-          stripeChargesEnabled: Boolean(m.stripeChargesEnabled), createdAt: m.createdAt
-        };
-      }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-
-      return new Response(JSON.stringify({
-        orders, stores, catalog: GAME_CATALOG, gameOverrides, directNotices,
-        globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
-      }), { headers: jsonHeaders });
+      const targetSlug = sanitizeSlug(body.slug);
+      const meta = await loadStoreMeta(targetSlug);
+      if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+      const act = String(body.action || "");
+      if (act === "unlimited") {
+        meta.planStatus = "active";
+        meta.trialEndsAt = "";
+      } else if (act === "expire") {
+        meta.planStatus = "trialing";
+        meta.trialEndsAt = new Date(Date.now() - 86400000).toISOString();
+      } else {
+        const daysMap = { "14d": 14, "30d": 30, "60d": 60, "90d": 90 };
+        const days = daysMap[act] || 14;
+        meta.planStatus = "trialing";
+        meta.trialEndsAt = new Date(Date.now() + days * 86400000).toISOString();
+      }
+      await env.SHOP_DATA.put(`store:${targetSlug}:meta`, JSON.stringify(meta));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
-    if (url.pathname === "/api/platform/save-games" && request.method === "POST") {
+    if (url.pathname === "/api/platform/deliver-custom" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const overrides = body.overrides && typeof body.overrides === "object" ? body.overrides : {};
-      await env.SHOP_DATA.put("platform:game_overrides", JSON.stringify(overrides));
+      const slug = sanitizeSlug(body.slug);
+      const orderId = String(body.orderId || "");
+      const file = String(body.file || "").trim();
+      const label = String(body.label || "Custom Branded Game").trim();
+      const meta = await loadStoreMeta(slug);
+      if (!meta) return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
+      const order = (meta.customOrders || []).find(o => o.id === orderId);
+      if (!order) return new Response(JSON.stringify({ error: "Order not found" }), { status: 404, headers: jsonHeaders });
+      const wasPending = order.status !== "delivered";
+      order.status = "delivered";
+      order.file = file.startsWith("/") ? file : "/" + file;
+      order.label = label;
+      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+      if (queueRaw) {
+        const queue = JSON.parse(queueRaw);
+        const qItem = queue.find(x => x.id === orderId);
+        if (qItem) { qItem.status = "delivered"; qItem.file = order.file; qItem.label = label; await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue)); }
+      }
+      if (wasPending && meta.ownerEmail) {
+        await sendEmail(env, {
+          to: meta.ownerEmail,
+          subject: `Your Custom Mini-Game "${label}" Is Ready!`,
+          html: `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;"><h2 style="color:#d85a82;margin-top:0;">Your Custom Game Is Live!</h2><p>Hi ${meta.storeName},</p><p>Your custom branded mini-game (<strong>${label}</strong>) is ready! Open your Store Editor and expand <strong>Mini-Games Arcade &amp; Rewards</strong> to set up your prize and publish it live.</p><p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p></div>`
+        });
+      }
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/delete-custom" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const slug = sanitizeSlug(body.slug);
+      const orderId = String(body.orderId || "");
+      const meta = await loadStoreMeta(slug);
+      if (meta && Array.isArray(meta.customOrders)) {
+        meta.customOrders = meta.customOrders.filter(o => o.id !== orderId);
+        await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+      }
+      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+      if (queueRaw) {
+        await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(JSON.parse(queueRaw).filter(x => x.id !== orderId)));
+      }
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/delete-store" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const targetSlug = sanitizeSlug(body.slug);
+      if (!targetSlug) return new Response(JSON.stringify({ error: "Invalid slug" }), { status: 400, headers: jsonHeaders });
+      const meta = await loadStoreMeta(targetSlug);
+      for (const prefix of [`img/${targetSlug}/`, `digital/${targetSlug}/`]) {
+        let cursor;
+        do {
+          const listed = await env.MEDIA_BUCKET.list({ prefix, cursor });
+          if (listed.objects.length > 0) await env.MEDIA_BUCKET.delete(listed.objects.map(o => o.key));
+          cursor = listed.truncated ? listed.cursor : undefined;
+        } while (cursor);
+      }
+      await env.SHOP_DATA.delete(`store:${targetSlug}:meta`);
+      await env.SHOP_DATA.delete(`store:${targetSlug}:data`);
+      await env.SHOP_DATA.delete(`platform:notice:${targetSlug}`);
+      if (meta && meta.stripeCustomerId) await env.SHOP_DATA.delete(`billing_cust:${meta.stripeCustomerId}`);
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
