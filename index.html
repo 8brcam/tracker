@@ -5630,14 +5630,18 @@
         const subBtn = document.getElementById("subscribePlanBtn");
         const connBtn = document.getElementById("connectStripeBtn");
 
-        if (planEl) {
+            if (planEl) {
             if (billing.planStatus === "active") {
-                planEl.innerHTML = `<span style="color:#16a34a;">● Pro Plan Active ($20/mo)</span>`;
+                planEl.innerHTML = billing.isVipFree
+                    ? `<span style="color:#16a34a;"> Unlimited VIP Plan (Active)</span>`
+                    : `<span style="color:#16a34a;"> Pro Plan Active ($20/mo)</span>`;
                 if (subBtn) subBtn.style.display = "none";
             } else if (billing.planActive) {
-                planEl.innerHTML = `<span style="color:#d97706;">● Free Trial (${billing.trialDaysLeft} days left)</span>`;
+                planEl.innerHTML = `<span style="color:#d97706;"> Free Trial (${billing.trialDaysLeft} ${billing.trialDaysLeft === 1 ? "day" : "days"} left)</span>`;
+                if (subBtn) subBtn.style.display = "inline-block";
             } else {
-                planEl.innerHTML = `<span style="color:#c04055;">● Trial Expired — Subscribe to Publish Live</span>`;
+                planEl.innerHTML = `<span style="color:#c04055;"> Trial Expired — Subscribe to Publish Live</span>`;
+                if (subBtn) subBtn.style.display = "inline-block";
             }
         }
         if (stripeEl) {
