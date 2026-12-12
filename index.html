@@ -4605,10 +4605,32 @@
         const footerNameEl = document.getElementById("footerStoreName");
         if (footerNameEl) footerNameEl.textContent = storeName;
 
-                const contactSection = document.getElementById("contact");
+        const contactSection = document.getElementById("contact");
         if (contactSection) {
             contactSection.style.display = shopSettings.contactEmail ? "block" : "none";
         }
+
+        const commentsBtn = document.getElementById("open-comments-btn");
+        if (commentsBtn) {
+            commentsBtn.style.display = shopSettings.youtubeChannelId ? "inline-block" : "none";
+        }
+        const wrap = document.getElementById("dynamicSocialLinks");
+
+        if (!wrap) return;
+
+        const links = Array.isArray(shopSettings.socialLinks) && shopSettings.socialLinks.length > 0
+            ? shopSettings.socialLinks
+            : DEFAULT_SOCIAL_LINKS;
+
+        wrap.innerHTML = links
+            .filter(l => l.enabled !== false && l.url && l.url.trim())
+            .map(l => {
+                const cls = l.style === "yt" ? "yt-btn" : "social-pill-btn";
+                return `<a href="${escapeHtml(l.url.trim())}" target="_blank" rel="noopener" class="${cls}">${escapeHtml(l.label)}</a>`;
+            })
+            .join("");
+    }
+
     async function submitStoreContactForm(e) {
         e.preventDefault();
         const btn = document.getElementById("contactSubmitBtn");
@@ -4649,27 +4671,6 @@
             btn.innerText = "Send Message";
         }
     }
-
-
-        const commentsBtn = document.getElementById("open-comments-btn");
-        if (commentsBtn) {
-            commentsBtn.style.display = shopSettings.youtubeChannelId ? "inline-block" : "none";
-        }
-        const wrap = document.getElementById("dynamicSocialLinks");
-
-        if (!wrap) return;
-
-        const links = Array.isArray(shopSettings.socialLinks) && shopSettings.socialLinks.length > 0
-            ? shopSettings.socialLinks
-            : DEFAULT_SOCIAL_LINKS;
-
-        wrap.innerHTML = links
-            .filter(l => l.enabled !== false && l.url && l.url.trim())
-            .map(l => {
-                const cls = l.style === "yt" ? "yt-btn" : "social-pill-btn";
-                return `<a href="${escapeHtml(l.url.trim())}" target="_blank" rel="noopener" class="${cls}">${escapeHtml(l.label)}</a>`;
-            })
-            .join("");
     }
     function renderEditorSnapshot() {
         const totalEl = document.getElementById('statTotalProducts');
