@@ -928,11 +928,19 @@ export default {
       <\/script></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
-       if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
+      if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const failKey = `platform_fails:${ip}`;
+      const fails = Number(await env.SHOP_DATA.get(failKey) || 0);
+      if (fails >= 5) {
+        return new Response(JSON.stringify({ error: "Too many failed tries. Locked for 30 mins." }), { status: 429, headers: jsonHeaders });
+      }
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        await env.SHOP_DATA.put(failKey, String(fails + 1), { expirationTtl: 1800 });
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
+      if (fails > 0) await env.SHOP_DATA.delete(failKey);
       const [queueRaw, globalNoticeRaw, overridesRaw, noticeKeysList, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
