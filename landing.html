@@ -14,8 +14,11 @@
   <meta name="twitter:title" content="MyLittleShopPage | Launch Your Boutique & Digital Storefront" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
   <style>
+
     :root {
       --bg-color: #fdf6f8;
       --card-bg: #ffffff;
@@ -933,13 +936,14 @@
         <button type="button" class="modal-x" onclick="closeFeedbackModal()">&times;</button>
         <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px;">Send Developer Feedback</h3>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Spotted something clunky or have an idea? Let me know below!</p>
-        <form action="https://formsubmit.co" method="POST">
+        <form action="https://formsubmit.co/brendenmartin@msn.com" method="POST">
           <input type="hidden" name="_subject" value="New My Little Shop Page Feedback" />
           <input type="hidden" name="_captcha" value="false" />
           <label for="fbEmail">Your Email (Optional)</label>
           <input type="email" id="fbEmail" name="email" placeholder="you@example.com" />
-          <label for="fbMessage">Your Feedback</label>
+           <label for="fbMessage">Your Feedback</label>
           <textarea id="fbMessage" name="message" rows="4" required placeholder="Tell me what you think or what could be smoother..." style="resize:vertical;"></textarea>
+          <div id="fbTurnstileBox" style="margin-bottom: 12px;"></div>
           <button type="submit" class="btn">Send Note</button>
         </form>
       </div>
@@ -1015,9 +1019,24 @@
       document.getElementById("cashCatchFrame").src = "";
     }
 
-    function openFeedbackModal() {
+     function openFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "flex";
+      const box = document.getElementById("fbTurnstileBox");
+      if (window.turnstile && box && !box.querySelector("iframe")) {
+        turnstile.render(box, {
+          sitekey: "0x4AAAAAAGa9UcBQLERoQY2P",
+          theme: "light"
+        });
+      }
     }
+
+    document.querySelector("#feedbackModal form")?.addEventListener("submit", function (e) {
+      const token = this.querySelector('input[name="cf-turnstile-response"]')?.value;
+      if (!token) {
+        e.preventDefault();
+        alert("Please complete the quick security check before sending.");
+      }
+    });
     function closeFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "none";
     }
