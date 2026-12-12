@@ -1444,8 +1444,14 @@ export default {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
       }
-      // 3. ADMIN LOAD (POST /s/<slug>/api/admin/load)
+            // 3. ADMIN LOAD (POST /s/<slug>/api/admin/load)
       if (subPath === "/api/admin/load" && request.method === "POST") {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const loginFailKey = `login_fails:${slug}:${ip}`;
+        const fails = Number(await env.SHOP_DATA.get(loginFailKey) || 0);
+        if (fails >= 5) {
+          return new Response(JSON.stringify({ error: "Too many failed attempts. Wait 15 minutes." }), { status: 429, headers: jsonHeaders });
+        }
         const meta = await loadStoreMeta(slug);
         if (!meta) {
           return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
@@ -1453,8 +1459,10 @@ export default {
         const body = await request.json().catch(() => ({}));
         const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
         if (!authorized) {
+          if (body.password) await env.SHOP_DATA.put(loginFailKey, String(fails + 1), { expirationTtl: 900 });
           return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
         }
+        if (fails > 0) await env.SHOP_DATA.delete(loginFailKey);
 
         // Auto-sync Stripe Connect status
         if (meta.stripeAccountId && !meta.stripeChargesEnabled && env.STRIPE_SECRET_KEY) {
