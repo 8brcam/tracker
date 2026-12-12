@@ -2557,16 +2557,22 @@ export default {
     // =========================================================================
     // G. STATIC ASSET & SPA PAGE ROUTING
     // =========================================================================
-    if (slug && (subPath === "/" || subPath === "")) {
+       if (slug && (subPath === "/" || subPath === "")) {
       const meta = await loadStoreMeta(slug);
       if (!meta) {
         return Response.redirect(`${url.origin}/?notfound=${encodeURIComponent(slug)}`, 302);
       }
-      return env.ASSETS.fetch(new Request(`${url.origin}/index.html`, request));
+      const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
+      const headers = new Headers(assetRes.headers);
+      headers.set("Cache-Control", "no-store, must-revalidate");
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
     if (url.pathname === "/" || url.pathname === "") {
-      return env.ASSETS.fetch(new Request(`${url.origin}/landing.html`, request));
+      const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/landing.html`));
+      const headers = new Headers(assetRes.headers);
+      headers.set("Cache-Control", "no-store, must-revalidate");
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
     return env.ASSETS.fetch(request);
