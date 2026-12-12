@@ -2277,6 +2277,20 @@ export default {
             }
           }
 
+                    const CURRENCY_BY_COUNTRY = {
+            GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
+            IE: "eur", AT: "eur", BE: "eur", BG: "bgn", HR: "eur",
+            CY: "eur", CZ: "czk", DK: "dkk", EE: "eur", FI: "eur",
+            FR: "eur", DE: "eur", GI: "gip", GR: "eur", HK: "hkd",
+            HU: "huf", IT: "eur", JP: "jpy", LV: "eur", LI: "chf",
+            LT: "eur", LU: "eur", MY: "myr", MT: "eur", MX: "mxn",
+            NL: "eur", NO: "nok", PL: "pln", PT: "eur", RO: "ron",
+            SG: "sgd", SK: "eur", SI: "eur", ES: "eur", SE: "sek",
+            CH: "chf", TH: "thb", AE: "aed"
+          };
+          const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
+          const mult = storeCurrency === "jpy" ? 1 : 100;
+
           const productMap = new Map(products.map((p) => [String(p.id), p]));
           const validatedItems = [];
           let subtotalCents = 0;
@@ -2301,20 +2315,6 @@ export default {
                 );
               }
             }
-                        const CURRENCY_BY_COUNTRY = {
-              GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
-              IE: "eur", AT: "eur", BE: "eur", BG: "bgn", HR: "eur",
-              CY: "eur", CZ: "czk", DK: "dkk", EE: "eur", FI: "eur",
-              FR: "eur", DE: "eur", GI: "gip", GR: "eur", HK: "hkd",
-              HU: "huf", IT: "eur", JP: "jpy", LV: "eur", LI: "chf",
-              LT: "eur", LU: "eur", MY: "myr", MT: "eur", MX: "mxn",
-              NL: "eur", NO: "nok", PL: "pln", PT: "eur", RO: "ron",
-              SG: "sgd", SK: "eur", SI: "eur", ES: "eur", SE: "sek",
-              CH: "chf", TH: "thb", AE: "aed"
-            };
-            const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
-            const mult = storeCurrency === "jpy" ? 1 : 100;
-            const minCharge = storeCurrency === "jpy" ? 50 : 50;
 
             const unitAmountCents = isWonFreeGift ? 0 : Math.round(Math.max(0.5, Number(dbProd.price) || 0) * mult);
             subtotalCents += unitAmountCents * qty;
@@ -2338,8 +2338,6 @@ export default {
               { status: 400, headers: jsonHeaders }
             );
           }
-
-          const mult = storeCurrency === "jpy" ? 1 : 100;
           if (discountPct > 0) {
             subtotalCents = 0;
             for (const item of validatedItems) {
