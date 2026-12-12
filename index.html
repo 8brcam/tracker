@@ -937,7 +937,7 @@
             animation: devGlowPulse 2.4s ease-in-out infinite;
         }
 
-        .dev-badge-glow::after {
+                .dev-badge-glow::after {
             content: "";
             position: absolute;
             top: 0;
@@ -947,6 +947,46 @@
             background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
             transform: skewX(-25deg);
             animation: devShimmerSweep 3.2s ease-in-out infinite;
+        }
+
+        @keyframes vipPinkPulse {
+            0%, 100% {
+                box-shadow: 0 0 8px rgba(236, 72, 153, 0.55), 0 0 18px rgba(216, 90, 130, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.3);
+                border-color: #f472b6;
+            }
+            50% {
+                box-shadow: 0 0 14px rgba(236, 72, 153, 0.95), 0 0 26px rgba(244, 114, 182, 0.75), inset 0 0 10px rgba(255, 255, 255, 0.55);
+                border-color: #fbcfe8;
+            }
+        }
+
+        .vip-pink-glow {
+            position: relative;
+            display: inline-block;
+            overflow: hidden;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #ec4899, #d85a82, #b76e79);
+            border: 1.5px solid #f472b6;
+            padding: 3px 13px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            vertical-align: middle;
+            text-shadow: 0 1px 4px rgba(131, 24, 67, 0.45);
+            animation: vipPinkPulse 2.4s ease-in-out infinite;
+        }
+
+        .vip-pink-glow::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -75%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+            transform: skewX(-25deg);
+            animation: devShimmerSweep 2.8s ease-in-out infinite;
         }
 
         .dev-notice-dismiss {
@@ -5630,10 +5670,10 @@
         const subBtn = document.getElementById("subscribePlanBtn");
         const connBtn = document.getElementById("connectStripeBtn");
 
-            if (planEl) {
+             if (planEl) {
             if (billing.planStatus === "active") {
                 planEl.innerHTML = billing.isVipFree
-                    ? `<span style="color:#16a34a;"> Unlimited VIP Plan (Active)</span>`
+                    ? `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`
                     : `<span style="color:#16a34a;"> Pro Plan Active ($20/mo)</span>`;
                 if (subBtn) subBtn.style.display = "none";
             } else if (billing.planActive) {
