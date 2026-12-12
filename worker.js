@@ -68,12 +68,35 @@ export default {
         standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 1500 },
         seasonal_all: { label: "All-Seasons VIP Bundle (All 20 Holiday Games)", priceCents: 4500 }
       },
-      custom: {
+            custom: {
         custom_standard: { label: "Custom Branded Game", priceCents: 3500 },
         custom_seasonal: { label: "Custom Seasonal Game", priceCents: 4500 }
       }
     };
 
+    async function getEffectiveGameCatalog(env) {
+      const [overridesRaw, legacyLockRaw] = await Promise.all([
+        env.SHOP_DATA.get("platform:game_overrides"),
+        env.SHOP_DATA.get("platform:games_locked")
+      ]);
+      const overrides = overridesRaw ? JSON.parse(overridesRaw) : {};
+      const legacyLocked = legacyLockRaw === "true";
+
+      const mapGame = (g) => {
+        const ov = overrides[g.id] || {};
+        const file = (typeof ov.file === "string" && ov.file.trim())
+          ? (ov.file.trim().startsWith("/") ? ov.file.trim() : "/" + ov.file.trim())
+          : g.file;
+        const isLive = g.free ? true : (ov.live !== undefined ? Boolean(ov.live) : !legacyLocked);
+        return { ...g, file, comingSoon: !isLive };
+      };
+
+      const standard = GAME_CATALOG.standard.map(mapGame);
+      const seasonal = GAME_CATALOG.seasonal.map(mapGame);
+      const customLive = overrides._customGamesLive !== undefined ? Boolean(overrides._customGamesLive) : !legacyLocked;
+
+      return { ...GAME_CATALOG, locked: !customLive, standard, seasonal };
+    }
     function toHex(buffer) {
       return [...new Uint8Array(buffer)]
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -761,54 +784,59 @@ export default {
       <\/script></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
-    if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
+       if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const [queueRaw, globalNoticeRaw, gamesLockRaw, keyList] = await Promise.all([
+      const [queueRaw, globalNoticeRaw, overridesRaw, noticeKeysList, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
-        env.SHOP_DATA.get("platform:games_locked"),
+        env.SHOP_DATA.get("platform:game_overrides"),
+        env.SHOP_DATA.list({ prefix: "platform:notice:" }),
         env.SHOP_DATA.list({ prefix: "store:" })
       ]);
       const orders = queueRaw ? JSON.parse(queueRaw) : [];
       const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
-      const gamesLocked = gamesLockRaw === "true";
+      const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
+      const directNotices = noticeKeysList.keys
+        .filter(k => k.name !== "platform:notice:global")
+        .map(k => ({ slug: k.name.replace("platform:notice:", "") }));
+
       const metaKeys = keyList.keys.filter(k => k.name.endsWith(":meta"));
       const stores = (await Promise.all(metaKeys.map(async k => {
         const raw = await env.SHOP_DATA.get(k.name);
         if (!raw) return null;
         const m = JSON.parse(raw);
+        const dataRaw = await env.SHOP_DATA.get(`store:${m.slug}:data`);
+        const d = dataRaw ? JSON.parse(dataRaw) : {};
+        const trialDaysLeft = m.trialEndsAt
+          ? Math.max(0, Math.ceil((new Date(m.trialEndsAt).getTime() - Date.now()) / 86400000))
+          : 0;
         return {
-          slug: m.slug,
-          storeName: m.storeName,
-          ownerEmail: m.ownerEmail,
-          country: m.country,
-          planStatus: m.planStatus,
-          trialEndsAt: m.trialEndsAt,
-          stripeChargesEnabled: Boolean(m.stripeChargesEnabled),
-          createdAt: m.createdAt
+          slug: m.slug, storeName: m.storeName, ownerEmail: m.ownerEmail, country: m.country,
+          planStatus: m.planStatus, trialEndsAt: m.trialEndsAt, trialDaysLeft,
+          productCount: Array.isArray(d.products) ? d.products.length : 0,
+          orderCount: Array.isArray(d.recentOrders) ? d.recentOrders.length : 0,
+          stripeChargesEnabled: Boolean(m.stripeChargesEnabled), createdAt: m.createdAt
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-        return new Response(JSON.stringify({
-        orders,
-        stores,
-        gamesLocked,
+      return new Response(JSON.stringify({
+        orders, stores, catalog: GAME_CATALOG, gameOverrides, directNotices,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
     }
 
-    if (url.pathname === "/api/platform/toggle-games-lock" && request.method === "POST") {
+    if (url.pathname === "/api/platform/save-games" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      await env.SHOP_DATA.put("platform:games_locked", body.locked ? "true" : "false");
-      return new Response(JSON.stringify({ success: true, gamesLocked: Boolean(body.locked) }), { headers: jsonHeaders });
+      const overrides = body.overrides && typeof body.overrides === "object" ? body.overrides : {};
+      await env.SHOP_DATA.put("platform:game_overrides", JSON.stringify(overrides));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
-
     if (url.pathname === "/api/platform/reset-store-password" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
@@ -842,57 +870,57 @@ export default {
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
-    if (url.pathname === "/api/platform/update-plan" && request.method === "POST") {
+        if (url.pathname === "/api/platform/custom-orders" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const targetSlug = sanitizeSlug(body.slug);
-      const meta = await loadStoreMeta(targetSlug);
-      if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-      if (body.action === "comp") {
-        meta.planStatus = "active";
-      } else if (body.action === "extend") {
-        const base = meta.trialEndsAt ? Math.max(Date.now(), new Date(meta.trialEndsAt).getTime()) : Date.now();
-        meta.planStatus = "trialing";
-        meta.trialEndsAt = new Date(base + 14 * 86400000).toISOString();
-      }
-      await env.SHOP_DATA.put(`store:${targetSlug}:meta`, JSON.stringify(meta));
-      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      const [queueRaw, globalNoticeRaw, overridesRaw, noticeKeysList, keyList] = await Promise.all([
+        env.SHOP_DATA.get("platform:custom_orders"),
+        env.SHOP_DATA.get("platform:notice:global"),
+        env.SHOP_DATA.get("platform:game_overrides"),
+        env.SHOP_DATA.list({ prefix: "platform:notice:" }),
+        env.SHOP_DATA.list({ prefix: "store:" })
+      ]);
+      const orders = queueRaw ? JSON.parse(queueRaw) : [];
+      const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
+      const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
+      const directNotices = noticeKeysList.keys
+        .filter(k => k.name !== "platform:notice:global")
+        .map(k => ({ slug: k.name.replace("platform:notice:", "") }));
+
+      const metaKeys = keyList.keys.filter(k => k.name.endsWith(":meta"));
+      const stores = (await Promise.all(metaKeys.map(async k => {
+        const raw = await env.SHOP_DATA.get(k.name);
+        if (!raw) return null;
+        const m = JSON.parse(raw);
+        const dataRaw = await env.SHOP_DATA.get(`store:${m.slug}:data`);
+        const d = dataRaw ? JSON.parse(dataRaw) : {};
+        const trialDaysLeft = m.trialEndsAt
+          ? Math.max(0, Math.ceil((new Date(m.trialEndsAt).getTime() - Date.now()) / 86400000))
+          : 0;
+        return {
+          slug: m.slug, storeName: m.storeName, ownerEmail: m.ownerEmail, country: m.country,
+          planStatus: m.planStatus, trialEndsAt: m.trialEndsAt, trialDaysLeft,
+          productCount: Array.isArray(d.products) ? d.products.length : 0,
+          orderCount: Array.isArray(d.recentOrders) ? d.recentOrders.length : 0,
+          stripeChargesEnabled: Boolean(m.stripeChargesEnabled), createdAt: m.createdAt
+        };
+      }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+
+      return new Response(JSON.stringify({
+        orders, stores, catalog: GAME_CATALOG, gameOverrides, directNotices,
+        globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
+      }), { headers: jsonHeaders });
     }
 
-    if (url.pathname === "/api/platform/deliver-custom" && request.method === "POST") {
+    if (url.pathname === "/api/platform/save-games" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
-      const slug = sanitizeSlug(body.slug);
-      const orderId = String(body.orderId || "");
-      const file = String(body.file || "").trim();
-      const label = String(body.label || "Custom Branded Game").trim();
-
-      const meta = await loadStoreMeta(slug);
-      if (!meta) return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
-
-      const order = (meta.customOrders || []).find(o => o.id === orderId);
-      if (!order) return new Response(JSON.stringify({ error: "Order not found" }), { status: 404, headers: jsonHeaders });
-
-      order.status = "delivered";
-      order.file = file.startsWith("/") ? file : "/" + file;
-      order.label = label;
-      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
-
-      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
-      if (queueRaw) {
-        const queue = JSON.parse(queueRaw);
-        const qItem = queue.find(x => x.id === orderId);
-        if (qItem) {
-          qItem.status = "delivered";
-          qItem.file = order.file;
-          qItem.label = label;
-          await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue));
-        }
-      }
+      const overrides = body.overrides && typeof body.overrides === "object" ? body.overrides : {};
+      await env.SHOP_DATA.put("platform:game_overrides", JSON.stringify(overrides));
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
@@ -975,7 +1003,7 @@ export default {
               planActive,
               stripeReady: Boolean(meta.stripeAccountId),
             },
-            gameCatalog: GAME_CATALOG,
+           gameCatalog: await getEffectiveGameCatalog(env),
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
             customGameRewards: activeRewardsMap,
@@ -1266,23 +1294,14 @@ export default {
           headers.append("Set-Cookie", buildSessionCookie(slug, token, url.protocol === "https:"));
         }
 
-          const [directNoticeRaw, globalNoticeRaw, gamesLockRaw] = await Promise.all([
+          const [directNoticeRaw, globalNoticeRaw, effectiveCatalog] = await Promise.all([
           env.SHOP_DATA.get(`platform:notice:${slug}`),
           env.SHOP_DATA.get("platform:notice:global"),
-          env.SHOP_DATA.get("platform:games_locked")
+          getEffectiveGameCatalog(env)
         ]);
         const platformNotice = directNoticeRaw
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
-        const gamesLocked = gamesLockRaw === "true";
-        const effectiveCatalog = gamesLocked
-          ? {
-              ...GAME_CATALOG,
-              locked: true,
-              standard: GAME_CATALOG.standard.map(g => g.free ? g : { ...g, comingSoon: true }),
-              seasonal: GAME_CATALOG.seasonal.map(g => ({ ...g, comingSoon: true }))
-            }
-          : { ...GAME_CATALOG, locked: false };
 
                 return new Response(
           JSON.stringify({
@@ -1587,37 +1606,41 @@ export default {
           const body = await request.json().catch(() => ({}));
           const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
-          const gamesLocked = (await env.SHOP_DATA.get("platform:games_locked")) === "true";
-          if (gamesLocked) {
-            return new Response(JSON.stringify({ error: "Additional mini-games and custom games are coming soon!" }), { status: 400, headers: jsonHeaders });
-          }
-
-                    const { purchaseType, targetId, websiteUrl, holiday, baseGame } = body;
+                    const effectiveCatalog = await getEffectiveGameCatalog(env);
+          const { purchaseType, targetId, websiteUrl, holiday, baseGame } = body;
           let itemName = "";
           let priceCents = 0;
 
           if (purchaseType === "single_standard") {
-            const g = GAME_CATALOG.standard.find(x => x.id === targetId && !x.free && !x.comingSoon);
-            if (!g) return new Response(JSON.stringify({ error: "Game unavailable." }), { status: 400, headers: jsonHeaders });
+            const g = effectiveCatalog.standard.find(x => x.id === targetId && !x.free && !x.comingSoon);
+            if (!g) return new Response(JSON.stringify({ error: "This game is coming soon!" }), { status: 400, headers: jsonHeaders });
             itemName = `Mini-Game Unlock: ${g.label}`;
             priceCents = g.priceCents;
           } else if (purchaseType === "bundle_standard") {
-            itemName = GAME_CATALOG.bundles.standard_all.label;
-            priceCents = GAME_CATALOG.bundles.standard_all.priceCents;
+            if (effectiveCatalog.standard.filter(x => !x.free && !x.comingSoon).length < 2) {
+              return new Response(JSON.stringify({ error: "Full Arcade Bundle is coming soon!" }), { status: 400, headers: jsonHeaders });
+            }
+            itemName = effectiveCatalog.bundles.standard_all.label;
+            priceCents = effectiveCatalog.bundles.standard_all.priceCents;
           } else if (purchaseType === "single_seasonal") {
-            const g = GAME_CATALOG.seasonal.find(x => x.id === targetId && !x.comingSoon);
-            if (!g) return new Response(JSON.stringify({ error: "Seasonal game unavailable." }), { status: 400, headers: jsonHeaders });
+            const g = effectiveCatalog.seasonal.find(x => x.id === targetId && !x.comingSoon);
+            if (!g) return new Response(JSON.stringify({ error: "This seasonal game is coming soon!" }), { status: 400, headers: jsonHeaders });
             itemName = `Seasonal Mini-Game: ${g.label}`;
             priceCents = g.priceCents;
           } else if (purchaseType === "bundle_seasonal") {
-            itemName = GAME_CATALOG.bundles.seasonal_all.label;
-            priceCents = GAME_CATALOG.bundles.seasonal_all.priceCents;
+            if (effectiveCatalog.seasonal.filter(x => !x.comingSoon).length < 2) {
+              return new Response(JSON.stringify({ error: "All-Seasons VIP Bundle is coming soon!" }), { status: 400, headers: jsonHeaders });
+            }
+            itemName = effectiveCatalog.bundles.seasonal_all.label;
+            priceCents = effectiveCatalog.bundles.seasonal_all.priceCents;
           } else if (purchaseType === "custom_standard") {
-            itemName = `${GAME_CATALOG.custom.custom_standard.label}${baseGame ? ` (${baseGame})` : ""}`;
-            priceCents = GAME_CATALOG.custom.custom_standard.priceCents;
+            if (effectiveCatalog.locked) return new Response(JSON.stringify({ error: "Custom games are coming soon!" }), { status: 400, headers: jsonHeaders });
+            itemName = `${effectiveCatalog.custom.custom_standard.label}${baseGame ? ` (${baseGame})` : ""}`;
+            priceCents = effectiveCatalog.custom.custom_standard.priceCents;
           } else if (purchaseType === "custom_seasonal") {
-            itemName = `${GAME_CATALOG.custom.custom_seasonal.label}${baseGame ? ` (${baseGame})` : ""} - ${holiday || "Holiday"}`;
-            priceCents = GAME_CATALOG.custom.custom_seasonal.priceCents;
+            if (effectiveCatalog.locked) return new Response(JSON.stringify({ error: "Custom seasonal games are coming soon!" }), { status: 400, headers: jsonHeaders });
+            itemName = `${effectiveCatalog.custom.custom_seasonal.label}${baseGame ? ` (${baseGame})` : ""} - ${holiday || "Holiday"}`;
+            priceCents = effectiveCatalog.custom.custom_seasonal.priceCents;
           } else {
             return new Response(JSON.stringify({ error: "Invalid selection." }), { status: 400, headers: jsonHeaders });
           }
