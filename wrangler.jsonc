@@ -14,5 +14,11 @@
       "binding": "SHOP_DATA",
       "id": "e74bb3f93abf4dd49fd2bfbef306d080"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "your-r2-bucket-name"
+    }
   ]
 }
