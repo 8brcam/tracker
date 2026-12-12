@@ -122,14 +122,41 @@ export default {
       return toHex(hash);
     }
 
+        async function pbkdf2Hex(password, saltHex) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveBits"]
+      );
+      const bits = await crypto.subtle.deriveBits(
+        {
+          name: "PBKDF2",
+          salt: enc.encode(saltHex),
+          iterations: 100000,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        256
+      );
+      return toHex(bits);
+    }
+
     async function hashPassword(password, saltHex) {
       const salt = saltHex || toHex(crypto.getRandomValues(new Uint8Array(16)));
-      const digest = await sha256Hex(`${salt}:${password}`);
-      return `${salt}:${digest}`;
+      const digest = await pbkdf2Hex(password, salt);
+      return `pbkdf2:${salt}:${digest}`;
     }
 
     async function verifyPassword(password, storedHash) {
       if (!storedHash || !storedHash.includes(":")) return false;
+      if (storedHash.startsWith("pbkdf2:")) {
+        const [, salt, expected] = storedHash.split(":");
+        const actual = await pbkdf2Hex(password, salt);
+        return timingSafeEqual(actual, expected);
+      }
       const [salt, expected] = storedHash.split(":");
       const actual = await sha256Hex(`${salt}:${password}`);
       return timingSafeEqual(actual, expected);
@@ -169,14 +196,14 @@ export default {
       return "";
     }
 
-    function buildSessionCookie(slug, token, isSecure) {
+        function buildSessionCookie(slug, token, isSecure) {
       const secureFlag = isSecure ? "; Secure" : "";
-      return `bd_session_${slug}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=14400${secureFlag}`;
+      return `bd_session_${slug}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=14400${secureFlag}`;
     }
 
     function clearSessionCookie(slug, isSecure) {
       const secureFlag = isSecure ? "; Secure" : "";
-      return `bd_session_${slug}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`;
+      return `bd_session_${slug}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureFlag}`;
     }
 
     function sanitizeSlug(raw) {
@@ -474,9 +501,10 @@ export default {
           const purchaseType = obj.metadata?.purchase_type;
           const targetId = obj.metadata?.target_id || "";
 
-          if (slug && purchaseType) {
+             if (slug && purchaseType) {
             const meta = await loadStoreMeta(slug);
             if (meta) {
+              const liveCatalog = await getEffectiveGameCatalog(env);
               if (!Array.isArray(meta.unlockedGames)) meta.unlockedGames = [];
               const addUnlock = (id) => {
                 if (!meta.unlockedGames.includes(id)) meta.unlockedGames.push(id);
@@ -485,10 +513,10 @@ export default {
               if (purchaseType === "single_standard" || purchaseType === "single_seasonal") {
                 addUnlock(targetId);
               } else if (purchaseType === "bundle_standard") {
-                GAME_CATALOG.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
+                liveCatalog.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
               } else if (purchaseType === "bundle_seasonal") {
-                GAME_CATALOG.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
-               } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
+                liveCatalog.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
+              } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
                 if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
                 const newCustomOrder = {
                   id: "cust_" + Date.now(),
@@ -1868,9 +1896,10 @@ export default {
             return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
           }
 
-          if (!env.STRIPE_PRICE_ID_30MO) {
+          const planPriceId = env.STRIPE_PRICE_ID_20MO || env.STRIPE_PRICE_ID_30MO;
+          if (!planPriceId) {
             return new Response(
-              JSON.stringify({ error: "Subscription price ID (STRIPE_PRICE_ID_30MO) is not configured." }),
+              JSON.stringify({ error: "Subscription price ID (STRIPE_PRICE_ID_20MO) is not configured." }),
               { status: 500, headers: jsonHeaders }
             );
           }
@@ -1878,7 +1907,7 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "subscription");
-          params.append("line_items[0][price]", env.STRIPE_PRICE_ID_30MO);
+          params.append("line_items[0][price]", planPriceId);
           params.append("line_items[0][quantity]", "1");
           params.append("customer_email", meta.ownerEmail);
           params.append("metadata[store_slug]", slug);
@@ -2091,9 +2120,14 @@ export default {
           if (!meta || !isStorePlanActive(meta)) {
             return new Response(JSON.stringify({ error: "Store unavailable." }), { status: 403, headers: jsonHeaders });
           }
+          const ip = request.headers.get("CF-Connecting-IP") || "unknown";
           const body = await request.json().catch(() => ({}));
           const gameId = String(body.gameId || "");
           const beatenLevel = Number(body.beatenLevel) || 0;
+          const claimLockKey = `claim_limit:${slug}:${gameId}:${ip}`;
+          if (await env.SHOP_DATA.get(claimLockKey)) {
+            return new Response(JSON.stringify({ error: "You've already claimed a reward for this game recently!" }), { status: 429, headers: jsonHeaders });
+          }
 
           const storeData = rawData ? JSON.parse(rawData) : {};
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
@@ -2148,7 +2182,7 @@ export default {
           const baseCode = String(rw.code || "SAVE15").trim().toUpperCase();
           const tokenCode = `${baseCode}-${randSuffix}`;
 
-          await env.SHOP_DATA.put(
+            await env.SHOP_DATA.put(
             `reward_token:${slug}:${tokenCode}`,
             JSON.stringify({
               rewardType: "discount",
@@ -2160,6 +2194,7 @@ export default {
             }),
             { expirationTtl: 172800 }
           );
+          await env.SHOP_DATA.put(claimLockKey, "1", { expirationTtl: 172800 });
 
           return new Response(
             JSON.stringify({
@@ -2266,10 +2301,26 @@ export default {
                 );
               }
             }
-            const unitAmountCents = isWonFreeGift ? 0 : Math.round(Math.max(0.5, Number(dbProd.price) || 0) * 100);
+                        const CURRENCY_BY_COUNTRY = {
+              GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
+              IE: "eur", AT: "eur", BE: "eur", BG: "bgn", HR: "eur",
+              CY: "eur", CZ: "czk", DK: "dkk", EE: "eur", FI: "eur",
+              FR: "eur", DE: "eur", GI: "gip", GR: "eur", HK: "hkd",
+              HU: "huf", IT: "eur", JP: "jpy", LV: "eur", LI: "chf",
+              LT: "eur", LU: "eur", MY: "myr", MT: "eur", MX: "mxn",
+              NL: "eur", NO: "nok", PL: "pln", PT: "eur", RO: "ron",
+              SG: "sgd", SK: "eur", SI: "eur", ES: "eur", SE: "sek",
+              CH: "chf", TH: "thb", AE: "aed"
+            };
+            const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
+            const mult = storeCurrency === "jpy" ? 1 : 100;
+            const minCharge = storeCurrency === "jpy" ? 50 : 50;
+
+            const unitAmountCents = isWonFreeGift ? 0 : Math.round(Math.max(0.5, Number(dbProd.price) || 0) * mult);
             subtotalCents += unitAmountCents * qty;
             validatedItems.push({
               id: String(dbProd.id),
+              cleanName: dbProd.name,
               name: isWonFreeGift ? `Free Game Prize: ${dbProd.name}` : dbProd.name,
               qty,
               isDigital,
@@ -2288,6 +2339,7 @@ export default {
             );
           }
 
+          const mult = storeCurrency === "jpy" ? 1 : 100;
           if (discountPct > 0) {
             subtotalCents = 0;
             for (const item of validatedItems) {
@@ -2301,22 +2353,9 @@ export default {
 
           const hasPhysicalItems = validatedItems.some(i => !i.isDigital);
           const physicalSubtotalCents = validatedItems.filter(i => !i.isDigital).reduce((s, i) => s + i.unitAmountCents * i.qty, 0);
-          const freeThresholdCents = Math.round(Number(settings.freeShippingThreshold ?? 50) * 100);
-          const flatRateCents = Math.round(Number(settings.flatShippingRate ?? 6) * 100);
+          const freeThresholdCents = Math.round(Number(settings.freeShippingThreshold ?? 50) * mult);
+          const flatRateCents = Math.round(Number(settings.flatShippingRate ?? 6) * mult);
           const shippingCents = (!hasPhysicalItems || freeThresholdCents === 0 || physicalSubtotalCents >= freeThresholdCents) ? 0 : flatRateCents;
-
-          const CURRENCY_BY_COUNTRY = {
-            GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd",
-            IE: "eur", AT: "eur", BE: "eur", BG: "bgn", HR: "eur",
-            CY: "eur", CZ: "czk", DK: "dkk", EE: "eur", FI: "eur",
-            FR: "eur", DE: "eur", GI: "gip", GR: "eur", HK: "hkd",
-            HU: "huf", IT: "eur", JP: "jpy", LV: "eur", LI: "chf",
-            LT: "eur", LU: "eur", MY: "myr", MT: "eur", MX: "mxn",
-            NL: "eur", NO: "nok", PL: "pln", PT: "eur", RO: "ron",
-            SG: "sgd", SK: "eur", SI: "eur", ES: "eur", SE: "sek",
-            CH: "chf", TH: "thb", AE: "aed"
-          };
-          const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
 
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
@@ -2364,7 +2403,7 @@ export default {
             "metadata[order_items]",
             JSON.stringify(validatedItems.map((i) => ({
               id: i.id,
-              name: i.name,
+              name: i.cleanName || i.name,
               qty: i.qty,
               isDigital: i.isDigital,
               digitalFileId: i.digitalFileId,
@@ -2549,11 +2588,12 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
   if (usedToken) {
     await env.SHOP_DATA.delete(`reward_token:${slug}:${usedToken}`);
   }
-  if (usedBaseCode && buyerEmail) {
+  if (usedBaseCode && usedBaseCode !== "undefined" && buyerEmail) {
     await env.SHOP_DATA.put(`used_promo:${slug}:${usedBaseCode}:${buyerEmail}`, "1", { expirationTtl: 7776000 });
   }
 
-  const data = JSON.parse(raw);
+  const freshRaw = await env.SHOP_DATA.get(`store:${slug}:data`);
+  const data = JSON.parse(freshRaw || raw);
   const downloads = [];
   if (Array.isArray(data.products)) {
     for (const ordered of orderItems) {
@@ -2607,23 +2647,28 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
   await env.SHOP_DATA.put(lockKey, JSON.stringify({ downloads }), { expirationTtl: 2592000 });
   await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(data));
 
+    const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const metaRaw = await env.SHOP_DATA.get(`store:${slug}:meta`);
   const meta = metaRaw ? JSON.parse(metaRaw) : null;
   const ownerRecipient = (meta?.ownerEmail || data.shopSettings?.contactEmail || "").trim();
   const storeName = data.shopSettings?.storeName || meta?.storeName || slug;
+  const safeCustomerName = escHtml(shipping.name || session.customer_details?.name || "Customer");
+  const safeBuyerEmail = escHtml(buyerEmail || "No email");
+  const safeNote = escHtml(session.metadata?.order_note || "");
+  const safeAddrHtml = escHtml(addrLines).replace(/\n/g, "<br>");
   const baseUrl = origin || env.SITE_URL || "";
 
   if (ownerRecipient) {
     const orderTotal = ((session.amount_total || 0) / 100).toFixed(2);
     const currencyCode = (session.currency || "usd").toUpperCase();
     const itemsListHtml = orderItems
-      .map((i) => `<li>${i.qty}x ${i.name || i.id}</li>`)
+      .map((i) => `<li>${i.qty}x ${escHtml(i.name || i.id)}</li>`)
       .join("");
-    const noteHtml = session.metadata?.order_note
-      ? `<p style="background:#fff0f5;padding:10px;border-radius:8px;border:1px solid #f8dce4;"><strong>Customer Note:</strong> ${session.metadata.order_note}</p>`
+    const noteHtml = safeNote
+      ? `<p style="background:#fff0f5;padding:10px;border-radius:8px;border:1px solid #f8dce4;"><strong>Customer Note:</strong> ${safeNote}</p>`
       : "";
-    const shipHtml = addrLines
-      ? `<p><strong>Shipping Address:</strong><br>${addrLines.replace(/\n/g, "<br>")}</p>`
+    const shipHtml = safeAddrHtml
+      ? `<p><strong>Shipping Address:</strong><br>${safeAddrHtml}</p>`
       : `<p><em>Digital-only order (no shipping required).</em></p>`;
 
     await sendEmail(env, {
@@ -2632,7 +2677,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
       html: `
         <div style="font-family:sans-serif;max-width:500px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
           <h2 style="color:#d85a82;margin-top:0;">You Made a Sale!</h2>
-          <p><strong>Customer:</strong> ${shipping.name || session.customer_details?.name || "Customer"} (${buyerEmail || "No email"})</p>
+          <p><strong>Customer:</strong> ${safeCustomerName} (${safeBuyerEmail})</p>
           <p><strong>Total Paid:</strong> ${currencyCode} ${orderTotal}</p>
           <p><strong>Items Ordered:</strong></p>
           <ul>${itemsListHtml}</ul>
@@ -2651,22 +2696,22 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     const orderTotal = ((session.amount_total || 0) / 100).toFixed(2);
     const currencyCode = (session.currency || "usd").toUpperCase();
     const shortOrderNum = String(sessionId || "").slice(-8).toUpperCase();
-    const customerFirstName = String(shipping.name || session.customer_details?.name || "there").trim().split(/\s+/)[0];
+    const customerFirstName = escHtml(String(shipping.name || session.customer_details?.name || "there").trim().split(/\s+/)[0]);
 
     const itemsListHtml = orderItems
-      .map((i) => `<li style="margin-bottom:6px;color:#3a2e32;"><strong>${i.qty}x</strong> ${i.name || i.id}</li>`)
+      .map((i) => `<li style="margin-bottom:6px;color:#3a2e32;"><strong>${i.qty}x</strong> ${escHtml(i.name || i.id)}</li>`)
       .join("");
 
-    const noteHtml = session.metadata?.order_note
+    const noteHtml = safeNote
       ? `<div style="background:#fff9fb;border:1px solid #f8dce4;border-radius:10px;padding:10px 12px;margin:14px 0;font-size:13px;color:#3a2e32;">
-           <strong style="color:#d85a82;">Your Order Note:</strong> ${session.metadata.order_note}
+           <strong style="color:#d85a82;">Your Order Note:</strong> ${safeNote}
          </div>`
       : "";
 
-    const shipConfirmHtml = addrLines
+    const shipConfirmHtml = safeAddrHtml
       ? `<div style="background:#ffffff;border:1px solid #f8dce4;border-radius:12px;padding:12px 14px;margin:14px 0;">
            <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.06em;color:#b76e79;margin-bottom:4px;">Shipping To</div>
-           <div style="font-size:13.5px;color:#3a2e32;line-height:1.5;">${addrLines.replace(/\n/g, "<br>")}</div>
+           <div style="font-size:13.5px;color:#3a2e32;line-height:1.5;">${safeAddrHtml}</div>
            <div style="font-size:12px;color:#7a666d;margin-top:6px;">We're carefully packing your items and will get them on the way soon!</div>
          </div>`
       : "";
