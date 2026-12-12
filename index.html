@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Boutique Store</title>
 
-    <!-- Favicon & App Icon -->
-    <link rel="icon" type="image/png" href="/queenclown-Photoroom.png">
-    <link rel="apple-touch-icon" href="/queenclown-Photoroom.png">
+        <!-- Favicon & App Icon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
 
     <!-- Open Graph / Social Media Link Previews -->
     <meta property="og:type" content="website">
@@ -1538,11 +1537,16 @@
                         const savedClaim = claimedMap[gameId];
                         const reqLevel = Math.min(3, Math.max(1, Number(activeCustomReward.unlockLevel) || 1));
 
-                        if (savedClaim && appliedPromoCode && appliedPromoCode === savedClaim.token && Date.now() < savedClaim.expiresAt) {
+                             if (savedClaim && appliedPromoCode && appliedPromoCode === savedClaim.token && Date.now() < savedClaim.expiresAt) {
                             progWrap.style.display = 'none';
                             if (banner) {
-                                document.getElementById('cgPromoMsg').textContent = savedClaim.winMessage;
-                                document.getElementById('cgPromoCode').textContent = `${savedClaim.token} (${savedClaim.discountText})`;
+                                const isSavedGift = savedClaim.rewardType === 'digital_product';
+                                document.getElementById('cgPromoMsg').textContent = isSavedGift
+                                    ? `${savedClaim.winMessage} Add any item to your basket to check out with your free gift!`
+                                    : savedClaim.winMessage;
+                                document.getElementById('cgPromoCode').textContent = isSavedGift
+                                    ? `FREE: ${savedClaim.freeProductName || 'Digital Prize'}`
+                                    : `${savedClaim.token} (${savedClaim.discountText})`;
                                 banner.style.display = 'block';
                             }
                             } else {
@@ -2409,7 +2413,7 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? { type: "youtube", src: "https://youtube.com/embed/" + videoId } : null;
+                return videoId ? { type: "youtube", src: "https://youtube.com/embed/" + encodeURIComponent(videoId) } : null;
             } catch (e) {
                 return null;
             }
@@ -2553,6 +2557,16 @@
             updateBasketUI();
         }
          function updateBasketUI() {
+            basket = basket.filter(b => {
+                if (b.isFreeGift) return true;
+                const prod = productDetails[b.id];
+                if (!prod || (prod.category || '').trim().toUpperCase() === 'HIDE') return false;
+                if (prod.productType === 'digital') { b.qty = 1; return true; }
+                const maxStock = prod.stock !== undefined ? Number(prod.stock) : 99;
+                if (maxStock <= 0) return false;
+                if (b.qty > maxStock) b.qty = maxStock;
+                return true;
+            });
             localStorage.setItem('basket_' + STORE_SLUG, JSON.stringify(basket));
             const totalItems = basket.reduce((sum, item) => sum + item.qty, 0);
             document.getElementById('basketCount').innerText = totalItems;
@@ -2623,8 +2637,9 @@
                     localStorage.removeItem('promo_' + STORE_SLUG);
                     localStorage.removeItem('promo_meta_' + STORE_SLUG);
                 }
-                if (basket.some(b => b.isFreeGift)) {
+                 if (basket.some(b => b.isFreeGift)) {
                     basket = basket.filter(b => !b.isFreeGift);
+                    localStorage.setItem('basket_' + STORE_SLUG, JSON.stringify(basket));
                 }
                 if (discRow) discRow.style.display = 'none';
                 if (statusEl) statusEl.style.display = 'none';
@@ -3151,6 +3166,7 @@
                 if (!editorItems[idx].images) editorItems[idx].images = [];
                 editorItems[idx].images[slot] = dataUrl;
                 if (slot === 0) editorItems[idx].image = dataUrl;
+                markEditorDirty();
                 renderEditor();
             } catch (err) {
                 if (statusEl) statusEl.textContent = "Error";
@@ -3678,7 +3694,7 @@
                         <div>
                             <label class="ed-label">Stars (1–5)</label>
                             <select class="ed-input" onchange="editorReviews[${idx}].stars = parseInt(this.value) || 5">
-                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${Number(rev.stars || 5) === s ? 'selected' : ''}>${'⭐'.repeat(s)} (${s})</option>`).join('')}
+                                ${[5, 4, 3, 2, 1].map(s => `<option value="${s}" ${Number(rev.stars || 5) === s ? 'selected' : ''}>${'&#9733;'.repeat(s)} (${s})</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -3700,10 +3716,14 @@
             });
         }
 
-                function saveLiveStore() {
+          window.confirmAndPublish = async function() {};
+
+        function saveLiveStore() {
+            const modal = document.getElementById('publishConfirmModal');
+            if (!modal) return;
             document.getElementById('publishPwdInput').value = '';
             document.getElementById('publishPwdError').style.display = 'none';
-            document.getElementById('publishConfirmModal').style.display = 'flex';
+            modal.style.display = 'flex';
             setTimeout(() => document.getElementById('publishPwdInput').focus(), 100);
         }
 
@@ -3817,6 +3837,13 @@
         renderStore();
         renderReviews();
         window.addEventListener('hashchange', checkUrlHash);
+        window.addEventListener('pageshow', () => {
+            const btn = document.getElementById('checkoutBtn');
+            if (btn && !shopSettings.vacationMode) {
+                btn.disabled = false;
+                btn.innerText = 'Proceed to Checkout';
+            }
+        });
     </script>
     <script>
     document.addEventListener("DOMContentLoaded", function() {
@@ -4497,7 +4524,7 @@
             document.getElementById('custText').value = c.text;
         }
         const bannerPrev = document.getElementById('edBannerPreview');
-        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'northcountrycashqueenbanner.jpg';
+        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co';
     }
 
     function renderTopBannerAndVacation() {
@@ -5564,17 +5591,19 @@
         const btn = document.getElementById("connectStripeBtn");
         btn.disabled = true;
         btn.innerText = "Connecting...";
-        try {
-            const res = await fetch(apiUrl("/api/stripe/connect"), { method: "POST" });
+                try {
+        const res = await fetch(apiUrl("/api/stripe/connect"), { method: "POST" });
             const data = await res.json();
-            if (data.url) window.location.href = data.url;
-            else alert(data.error || "Could not start Stripe onboarding.");
+            if (data.url) {
+                window.location.href = data.url;
+                return;
+            }
+            alert(data.error || "Could not start Stripe onboarding.");
         } catch (e) {
             alert("Connection error: " + e.message);
-        } finally {
-            btn.disabled = false;
-            btn.innerText = "Connect Stripe Payouts";
         }
+        btn.disabled = false;
+        btn.innerText = "Connect Stripe Payouts";
     }
 
     async function startPlanSubscription() {
@@ -5872,7 +5901,7 @@
         <div class="ed-item-box" style="padding:12px; margin-bottom:12px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <img id="edPrintLogoPreview" src="/queenclown-Photoroom.png" style="width:42px; height:42px; object-fit:contain; border-radius:8px; border:1px solid #f8dce4; background:#fff;">
+                    <img id="edPrintLogoPreview" src="https://placehold.co" style="width:42px; height:42px; object-fit:contain; border-radius:8px; border:1px solid #f8dce4; background:#fff;">
                     <div>
                         <label style="font-size:0.82rem; font-weight:600; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
                             <input type="checkbox" id="edPrintShowLogo" onchange="savePrintPrefsFromModal()"> Show Logo on Slip
@@ -5935,8 +5964,8 @@ function getActivePrintPrefs() {
         printPreset: editorSettings.printPreset || local.printPreset || 'letter',
         printWidth: editorSettings.printWidth || local.printWidth || 4,
         printHeight: editorSettings.printHeight || local.printHeight || 6,
-        printShowLogo: editorSettings.printShowLogo !== undefined ? editorSettings.printShowLogo : (local.printShowLogo !== false),
-        printLogoUrl: editorSettings.printLogoUrl || local.printLogoUrl || '/queenclown-Photoroom.png',
+        printShowLogo: editorSettings.printShowLogo !== undefined ? editorSettings.printShowLogo : Boolean(local.printShowLogo && local.printLogoUrl),
+        printLogoUrl: editorSettings.printLogoUrl || local.printLogoUrl || '',
         printShopTitle: editorSettings.printShopTitle || local.printShopTitle || shopSettings.storeName || 'My Boutique',
         printTagline: editorSettings.printTagline ?? local.printTagline ?? 'Handmade Goods & Boutique Favorites',
         printShowReturn: Boolean(editorSettings.printShowReturn ?? local.printShowReturn),
@@ -5982,7 +6011,7 @@ function savePrintPrefsFromModal() {
         printWidth: parseFloat(document.getElementById('edPrintWidth').value) || 4,
         printHeight: parseFloat(document.getElementById('edPrintHeight').value) || 6,
         printShowLogo: document.getElementById('edPrintShowLogo').checked,
-        printLogoUrl: editorSettings.printLogoUrl || '/queenclown-Photoroom.png',
+        printLogoUrl: editorSettings.printLogoUrl || '',
         printShopTitle: document.getElementById('edPrintShopTitle').value,
         printTagline: document.getElementById('edPrintTagline').value,
         printShowReturn: document.getElementById('edPrintShowReturn').checked,
@@ -6024,8 +6053,8 @@ function handlePrintLogoUpload(event) {
 }
 
 function resetPrintLogo() {
-    editorSettings.printLogoUrl = '/queenclown-Photoroom.png';
-    document.getElementById('edPrintLogoPreview').src = '/queenclown-Photoroom.png';
+    editorSettings.printLogoUrl = '';
+    document.getElementById('edPrintLogoPreview').src = 'https://placehold.co';
     savePrintPrefsFromModal();
 }
 function applyDynamicPageSize() {
