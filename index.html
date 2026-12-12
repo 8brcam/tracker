@@ -956,8 +956,36 @@
             transition: background 0.2s ease;
         }
 
-        .dev-notice-dismiss:hover {
+            .dev-notice-dismiss:hover {
             background: rgba(255, 255, 255, 0.25) !important;
+        }
+
+        @media (max-width: 600px) {
+            .dev-notice-banner {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 12px 14px;
+                gap: 8px;
+            }
+            .dev-notice-text {
+                display: contents;
+            }
+            .dev-badge-glow {
+                order: 1;
+                align-self: flex-start;
+                margin-right: 0;
+            }
+            .dev-notice-dismiss {
+                order: 2;
+                align-self: flex-end;
+                margin-top: -31px;
+            }
+            #platformNoticeText {
+                order: 3;
+                display: block;
+                font-size: 0.82rem;
+                line-height: 1.5;
+            }
         }
 
         /* --- New Shop Launchpad & Floating Pill --- */
