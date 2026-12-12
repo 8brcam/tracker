@@ -2271,10 +2271,15 @@
                 `;
             }).join('');
         }
-        function getYouTubeEmbedUrl(url) {
-            if (!url) return "";
+            function getVideoEmbedInfo(url) {
+            if (!url) return null;
             try {
                 const clean = url.trim();
+                if (clean.includes("tiktok.com")) {
+                    const match = clean.match(/\/video\/(\d+)/);
+                    const vidId = match ? match[1] : "";
+                    return vidId ? { type: "tiktok", src: "https://www.tiktok.com/embed/v2/" + vidId } : null;
+                }
                 let videoId = "";
                 if (clean.includes("youtu.be/")) {
                     videoId = clean.split("youtu.be/").pop().split(/[?&#/]/).shift();
@@ -2285,10 +2290,9 @@
                 } else if (clean.includes("/embed/")) {
                     videoId = clean.split("/embed/").pop().split(/[?&#/]/).shift();
                 }
-                return videoId ? "https://www.youtube.com/embed/" + videoId : "";
-
+                return videoId ? { type: "youtube", src: "https://youtube.com/embed/" + videoId } : null;
             } catch (e) {
-                return "";
+                return null;
             }
         }
          function openModal(id) {
@@ -2319,10 +2323,19 @@
 
             const ytWrap = document.getElementById('modalYoutubeWrap');
             const ytFrame = document.getElementById('modalYoutube');
-            const embedUrl = getYouTubeEmbedUrl(item.youtube);
+            const videoInfo = getVideoEmbedInfo(item.youtube);
 
-            if (embedUrl) {
-                ytFrame.src = embedUrl;
+            if (videoInfo) {
+                ytFrame.src = videoInfo.src;
+                if (videoInfo.type === 'tiktok') {
+                    ytWrap.style.aspectRatio = '9 / 16';
+                    ytWrap.style.maxWidth = '290px';
+                    ytWrap.style.margin = '0 auto 20px';
+                } else {
+                    ytWrap.style.aspectRatio = '16 / 9';
+                    ytWrap.style.maxWidth = '100%';
+                    ytWrap.style.margin = '0 0 20px';
+                }
                 ytWrap.style.display = 'block';
             } else {
                 ytFrame.src = '';
@@ -3464,8 +3477,9 @@
                         <label class="ed-label">Full Pop-Up Description</label>
                         <textarea class="ed-textarea" oninput="editorItems[${idx}].fullDesc = this.value">${item.fullDesc}</textarea>
 
-                        <label class="ed-label">YouTube Video URL (Optional — embeds in pop-up description)</label>
-                        <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://youtu.be...">
+                        <label class="ed-label">YouTube or TikTok Video URL (Optional — embeds in pop-up description)</label>
+                        <input class="ed-input" type="url" value="${(item.youtube || '').replace(/"/g, '&quot;')}" oninput="editorItems[${idx}].youtube = this.value.trim()" placeholder="https://youtube.com... or https://tiktok.com...">
+
                     </div>
                     ` : ''}
                 </div>
