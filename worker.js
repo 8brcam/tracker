@@ -242,7 +242,14 @@ export default {
       };
     }
 
-        async function extractImagesToKV(env, slug, obj) {
+            function dataUrlToBinary(dataUrl) {
+      const [header, b64] = dataUrl.split(",");
+      const mime = header.match(/data:(.*?);/)?.[1] || "application/octet-stream";
+      const bytes = Uint8Array.from(atob(b64 || ""), (c) => c.charCodeAt(0));
+      return { mime, bytes };
+    }
+
+    async function extractImagesToKV(env, slug, obj) {
       if (!obj || typeof obj !== "object") return obj;
       if (Array.isArray(obj)) {
         return Promise.all(obj.map((item) => extractImagesToKV(env, slug, item)));
@@ -251,7 +258,10 @@ export default {
       for (const [k, v] of Object.entries(obj)) {
         if (typeof v === "string" && v.startsWith("data:image/")) {
           const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-          await env.SHOP_DATA.put(`img:${slug}:${id}`, v);
+          const { mime, bytes } = dataUrlToBinary(v);
+          await env.MEDIA_BUCKET.put(`img/${slug}/${id}`, bytes, {
+            httpMetadata: { contentType: mime }
+          });
           out[k] = `/${slug}/img/${id}`;
         } else {
           out[k] = await extractImagesToKV(env, slug, v);
@@ -260,33 +270,31 @@ export default {
       return out;
     }
 
-      const imgMatch = url.pathname.match(/^\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
+    const imgMatch = url.pathname.match(/^\/([a-z0-9-]+)\/img\/([a-zA-Z0-9_-]+)$/);
     if (imgMatch && request.method === "GET") {
-      const dataUrl = await env.SHOP_DATA.get(`img:${imgMatch[1]}:${imgMatch[2]}`);
-      if (!dataUrl) return new Response("Not found", { status: 404 });
-      const [header, b64] = dataUrl.split(",");
-      const mime = header.match(/data:(.*?);/)?.[1] || "image/jpeg";
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      return new Response(bytes, {
-        headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable" }
+      const r2Obj = await env.MEDIA_BUCKET.get(`img/${imgMatch[1]}/${imgMatch[2]}`);
+      if (!r2Obj) return new Response("Not found", { status: 404 });
+      return new Response(r2Obj.body, {
+        headers: {
+          "Content-Type": r2Obj.httpMetadata?.contentType || "image/jpeg",
+          "Cache-Control": "public, max-age=31536000, immutable"
+        }
       });
     }
 
-      const dlMatch = url.pathname.match(/^\/([a-z0-9-]+)\/download\/([a-zA-Z0-9_-]+)$/);
+          const dlMatch = url.pathname.match(/^\/([a-z0-9-]+)\/download\/([a-zA-Z0-9_-]+)$/);
     if (dlMatch && request.method === "GET") {
       const [, dlSlug, dlToken] = dlMatch;
       const grantRaw = await env.SHOP_DATA.get(`dl_token:${dlSlug}:${dlToken}`);
       if (!grantRaw) return new Response("Download link expired or invalid.", { status: 404 });
       const grant = JSON.parse(grantRaw);
-      const fileRaw = await env.SHOP_DATA.get(`digital:${dlSlug}:${grant.fileId}`);
-      if (!fileRaw) return new Response("Digital file not found.", { status: 404 });
-      const fileObj = JSON.parse(fileRaw);
-      const b64 = fileObj.dataUrl.split(",")[1] || "";
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const safeName = (fileObj.fileName || "download").replace(/[^a-zA-Z0-9._-]/g, "_");
-      return new Response(bytes, {
+      const r2File = await env.MEDIA_BUCKET.get(`digital/${dlSlug}/${grant.fileId}`);
+      if (!r2File) return new Response("Digital file not found.", { status: 404 });
+      const origName = r2File.customMetadata?.fileName || "download";
+      const safeName = origName.replace(/[^a-zA-Z0-9._-]/g, "_");
+      return new Response(r2File.body, {
         headers: {
-          "Content-Type": fileObj.mime || "application/octet-stream",
+          "Content-Type": r2File.httpMetadata?.contentType || "application/octet-stream",
           "Content-Disposition": `attachment; filename="${safeName}"`,
           "Cache-Control": "no-store"
         }
@@ -1185,6 +1193,17 @@ export default {
             } catch (e) {}
           }
 
+                    for (const prefix of [`img/${slug}/`, `digital/${slug}/`]) {
+            let cursor;
+            do {
+              const listed = await env.MEDIA_BUCKET.list({ prefix, cursor });
+              if (listed.objects.length > 0) {
+                await env.MEDIA_BUCKET.delete(listed.objects.map((o) => o.key));
+              }
+              cursor = listed.truncated ? listed.cursor : undefined;
+            } while (cursor);
+          }
+
           await env.SHOP_DATA.delete(`store:${slug}:meta`);
           await env.SHOP_DATA.delete(`store:${slug}:data`);
           if (meta.stripeCustomerId) {
@@ -2055,7 +2074,7 @@ export default {
         }
       }
 
-                  // 9A. ADMIN FETCH PRIVATE DIGITAL FILE FOR MULTI-PAGE PREVIEW (POST /s/<slug>/api/admin/get-digital)
+      // 9A. ADMIN FETCH PRIVATE DIGITAL FILE FOR MULTI-PAGE PREVIEW (POST /s/<slug>/api/admin/get-digital)
       if (subPath === "/api/admin/get-digital" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
@@ -2065,15 +2084,24 @@ export default {
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
           const fileId = String(body.fileId || "");
-          const fileRaw = await env.SHOP_DATA.get(`digital:${slug}:${fileId}`);
-          if (!fileRaw) return new Response(JSON.stringify({ error: "File not found." }), { status: 404, headers: jsonHeaders });
-          return new Response(fileRaw, { headers: jsonHeaders });
+          const r2File = await env.MEDIA_BUCKET.get(`digital/${slug}/${fileId}`);
+          if (!r2File) return new Response(JSON.stringify({ error: "File not found." }), { status: 404, headers: jsonHeaders });
+          const buf = await r2File.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let binary = "";
+          for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+          const mime = r2File.httpMetadata?.contentType || "application/octet-stream";
+          return new Response(JSON.stringify({
+            fileName: r2File.customMetadata?.fileName || "digital-product",
+            mime,
+            dataUrl: `data:${mime};base64,${btoa(binary)}`
+          }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
       }
 
-      // 9B. UPLOAD PRIVATE DIGITAL FILE TO KV (POST /s/<slug>/api/admin/upload-digital)
+      // 9B. UPLOAD PRIVATE DIGITAL FILE TO R2 (POST /s/<slug>/api/admin/upload-digital)
       if (subPath === "/api/admin/upload-digital" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
@@ -2087,11 +2115,13 @@ export default {
             return new Response(JSON.stringify({ error: "Invalid file data." }), { status: 400, headers: jsonHeaders });
           }
           const fileId = `dig_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-          await env.SHOP_DATA.put(`digital:${slug}:${fileId}`, JSON.stringify({
-            fileName: String(fileName || "digital-product").slice(0, 120),
-            mime: String(mime || "application/octet-stream").slice(0, 80),
-            dataUrl
-          }));
+          const cleanName = String(fileName || "digital-product").slice(0, 120);
+          const cleanMime = String(mime || "application/octet-stream").slice(0, 80);
+          const { bytes } = dataUrlToBinary(dataUrl);
+          await env.MEDIA_BUCKET.put(`digital/${slug}/${fileId}`, bytes, {
+            httpMetadata: { contentType: cleanMime },
+            customMetadata: { fileName: cleanName }
+          });
           return new Response(JSON.stringify({ success: true, fileId, fileName }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
