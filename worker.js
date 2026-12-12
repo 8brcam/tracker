@@ -4,7 +4,7 @@ async function sendEmail(env, { to, subject, html, replyTo }) {
   const payload = { from, to, subject, html };
   if (replyTo) payload.reply_to = replyTo;
   try {
-    const res = await fetch("https://resend.com", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${env.RESEND_API_KEY}`,
@@ -1714,7 +1714,7 @@ export default {
             return new Response(JSON.stringify({ error: "Please complete the security check." }), { status: 400, headers: jsonHeaders });
           }
 
-          const verifyRes = await fetch("https://cloudflare.com", {
+          const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: `secret=${encodeURIComponent(env.TURNSTILE_SECRET_KEY)}&response=${encodeURIComponent(token)}&remoteip=${encodeURIComponent(ip)}`,
