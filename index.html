@@ -6,7 +6,7 @@
     <title>Boutique Store</title>
 
         <!-- Favicon & App Icon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
 
     <!-- Open Graph / Social Media Link Previews -->
     <meta property="og:type" content="website">
@@ -4524,7 +4524,7 @@
             document.getElementById('custText').value = c.text;
         }
         const bannerPrev = document.getElementById('edBannerPreview');
-        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co';
+        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner';
     }
 
     function renderTopBannerAndVacation() {
@@ -5901,7 +5901,7 @@
         <div class="ed-item-box" style="padding:12px; margin-bottom:12px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <img id="edPrintLogoPreview" src="https://placehold.co" style="width:42px; height:42px; object-fit:contain; border-radius:8px; border:1px solid #f8dce4; background:#fff;">
+                    <img id="edPrintLogoPreview" src="https://placehold.co/120x120/fdf6f8/d85a82.png?text=Logo" style="width:42px; height:42px; object-fit:contain; border-radius:8px; border:1px solid #f8dce4; background:#fff;">
                     <div>
                         <label style="font-size:0.82rem; font-weight:600; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px;">
                             <input type="checkbox" id="edPrintShowLogo" onchange="savePrintPrefsFromModal()"> Show Logo on Slip
@@ -6054,7 +6054,7 @@ function handlePrintLogoUpload(event) {
 
 function resetPrintLogo() {
     editorSettings.printLogoUrl = '';
-    document.getElementById('edPrintLogoPreview').src = 'https://placehold.co';
+    document.getElementById('edPrintLogoPreview').src = 'https://placehold.co/120x120/fdf6f8/d85a82.png?text=Logo';
     savePrintPrefsFromModal();
 }
 function applyDynamicPageSize() {
