@@ -1561,9 +1561,9 @@ export default {
             gameCatalog: effectiveCatalog,
             unlockedGames: meta.unlockedGames || [],
             customOrders: meta.customOrders || [],
-            billing: {
-
+              billing: {
               planStatus: meta.planStatus,
+              isVipFree: meta.planStatus === "active" && !meta.stripeSubscriptionId,
               planActive: isStorePlanActive(meta),
               trialEndsAt: meta.trialEndsAt,
               trialDaysLeft,
