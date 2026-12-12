@@ -1060,17 +1060,21 @@ export default {
       const targetSlug = sanitizeSlug(body.slug);
       const meta = await loadStoreMeta(targetSlug);
       if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-      const act = String(body.action || "");
+        const act = String(body.action || "");
       if (act === "unlimited") {
         meta.planStatus = "active";
+        meta.isVipFree = true;
+        meta.stripeSubscriptionId = "";
         meta.trialEndsAt = "";
       } else if (act === "expire") {
         meta.planStatus = "trialing";
+        meta.isVipFree = false;
         meta.trialEndsAt = new Date(Date.now() - 86400000).toISOString();
       } else {
         const daysMap = { "14d": 14, "30d": 30, "60d": 60, "90d": 90 };
         const days = daysMap[act] || 14;
         meta.planStatus = "trialing";
+        meta.isVipFree = false;
         meta.trialEndsAt = new Date(Date.now() + days * 86400000).toISOString();
       }
       await env.SHOP_DATA.put(`store:${targetSlug}:meta`, JSON.stringify(meta));
@@ -1563,7 +1567,7 @@ export default {
             customOrders: meta.customOrders || [],
               billing: {
               planStatus: meta.planStatus,
-              isVipFree: meta.planStatus === "active" && !meta.stripeSubscriptionId,
+              isVipFree: Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId)),
               planActive: isStorePlanActive(meta),
               trialEndsAt: meta.trialEndsAt,
               trialDaysLeft,
