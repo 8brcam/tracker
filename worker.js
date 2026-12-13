@@ -2124,35 +2124,38 @@ export default {
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
 
-      if (subPath === "/api/admin/import-kofi" && request.method === "POST") {
+            if (subPath === "/api/admin/import-kofi" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
         const body = await request.json().catch(() => ({}));
         if (!await isStoreAdminAuthorized(request, env, slug, meta, body.password)) {
           return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
         }
-        const shopUrl = String(body.shopUrl || "").trim();
+        const shopUrl = String(body.shopUrl || "").trim().replace(/\/+$/, "");
         if (!/^https:\/\/(www\.)?ko-fi\.com\/[a-zA-Z0-9._-]+/i.test(shopUrl)) {
-          return new Response(JSON.stringify({ error: "Enter a valid https://ko-fi.com link." }), { status: 400, headers: jsonHeaders });
+          return new Response(JSON.stringify({ error: "Enter a valid ko-fi.com link." }), { status: 400, headers: jsonHeaders });
         }
-        const targetUrl = shopUrl.replace(/\/+$/, "").endsWith("/shop") ? shopUrl : shopUrl.replace(/\/+$/, "") + "/shop";
-        const pageRes = await fetch(targetUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
+        const profileUrl = shopUrl.replace(/\/shop$/i, "");
+        const pageRes = await fetch(profileUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         const html = await pageRes.text();
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
         if (!skipVerify && body.verifyCode && !html.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
         }
         const items = [];
-        for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-          try {
-            const parsed = JSON.parse(m[1]);
-            const list = Array.isArray(parsed) ? parsed : (parsed["@graph"] || [parsed]);
-            for (const p of list) {
-              if (p["@type"] === "Product" && p.name && items.length < 6) {
-                const img = Array.isArray(p.image) ? p.image[0] : (p.image || "");
-                items.push({ name: String(p.name).slice(0, 90), price: parseFloat(p.offers?.price) || 10, stock: 10, images: [img || "https://placehold.co/600x400/fdf6f8/d85a82.png?text=Ko-fi+Item"], shortDesc: String(p.description || p.name).slice(0, 100), fullDesc: String(p.description || "Imported from Ko-fi.") });
-              }
+        const pidMatch = html.match(/pageId["']?\s*[:=]\s*["']([A-Z0-9]{6,16})["']/i) || html.match(/data-page-id=["']([A-Z0-9]{6,16})["']/i);
+        if (pidMatch) {
+          const apiRes = await fetch(`https://ko-fi.com{pidMatch[1]}&pageNumber=1&pageSize=6`, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
+          if (apiRes.ok) {
+            const shopJson = await apiRes.json().catch(() => ({}));
+            const rawItems = shopJson.Items || shopJson.items || (Array.isArray(shopJson) ? shopJson : []);
+            for (const p of rawItems.slice(0, 6)) {
+              const title = p.Name || p.name || "";
+              if (!title) continue;
+              const rawImg = p.PreviewImageUrl || (Array.isArray(p.Thumbnails) && p.Thumbnails[0]?.Url) || "";
+              const imgUrl = rawImg.startsWith("http") ? rawImg : (rawImg ? "https://ko-fi.com" + rawImg : "");
+              items.push({ name: String(title).slice(0, 90), price: parseFloat(p.Price ?? p.price) || 0, stock: Number.isFinite(Number(p.RemainingStock)) ? Number(p.RemainingStock) : 10, images: imgUrl ? [imgUrl] : [], shortDesc: String(p.Description || title).replace(/<[^>]*>/g, "").slice(0, 100), fullDesc: String(p.Description || "Imported from Ko-fi.").replace(/<[^>]*>/g, "") });
             }
-          } catch (e) {}
+          }
         }
         return new Response(JSON.stringify({ items }), { headers: jsonHeaders });
       }
