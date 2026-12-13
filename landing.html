@@ -1083,27 +1083,28 @@
       document.getElementById("feedbackModal").style.display = "none";
     }
 
-    function openLegalModal(type) {
+      function openLegalModal(type) {
       const titleEl = document.getElementById("legalModalTitle");
       const bodyEl = document.getElementById("legalModalBody");
       if (type === "privacy") {
         titleEl.textContent = "Privacy Policy";
         bodyEl.innerHTML = `
-          <p style="margin-bottom:10px;"><strong>1. Information We Collect:</strong> When you create a storefront, we collect your store name, chosen URL slug, email address, country, and encrypted password hash.</p>
-          <p style="margin-bottom:10px;"><strong>2. Payments &amp; Stripe:</strong> All subscription payments and customer storefront payouts are processed securely by Stripe. We never store your credit card or bank account numbers on our servers.</p>
-          <p style="margin-bottom:10px;"><strong>3. Storefront Data:</strong> Your product listings, uploaded photos, customer reviews, and order records are stored solely to operate your storefront and are never sold or shared with third-party advertisers.</p>
-          <p style="margin-bottom:0;"><strong>4. Account Deletion:</strong> You may permanently delete your storefront, data, and active subscription at any time from your store editor settings.</p>
+          <p style="margin-bottom:10px;"><strong>1. Information We Collect:</strong> When you create a storefront, we collect your store name, chosen URL slug, email address, country, and encrypted password hash. When a customer places an order on a storefront, we process their name, email, and shipping address solely to display the order and packing slip to that shop owner.</p>
+          <p style="margin-bottom:10px;"><strong>2. Service Providers &amp; Payments:</strong> We use trusted infrastructure providers to run the platform: <strong>Stripe</strong> (payments and seller payouts), <strong>Cloudflare</strong> (hosting, file storage, and bot protection), and <strong>Resend</strong> (order and account emails). We never store credit card or bank account numbers on our servers.</p>
+          <p style="margin-bottom:10px;"><strong>3. Data Responsibility &amp; Cookies:</strong> Shop owners act as the independent data controller for their own customers' order details. We do not sell your data or use third-party advertising cookies—only essential session cookies to keep shop owners logged in.</p>
+          <p style="margin-bottom:0;"><strong>4. Your Rights &amp; Account Deletion:</strong> You may access, update, or permanently delete your storefront, data, and active subscription at any time from your store editor settings, or by contacting us via the Contact / Feedback form.</p>
         `;
       } else {
         titleEl.textContent = "Terms of Service";
         bodyEl.innerHTML = `
-          <p style="margin-bottom:10px;"><strong>1. Your Storefront:</strong> You are responsible for the products you list, order fulfillment, customer support, and complying with applicable laws in your region.</p>
-          <p style="margin-bottom:10px;"><strong>2. Free Trial &amp; Subscription:</strong> New accounts receive a 14-day free trial. After the trial ends, an active $20/month subscription is required to publish storefront updates. You can cancel anytime.</p>
-          <p style="margin-bottom:10px;"><strong>3. Zero Sales Commission:</strong> We charge 0% platform commission on your storefront orders. Standard Stripe payment processing fees apply directly to your Stripe account.</p>
-          <p style="margin-bottom:0;"><strong>4. Mini-Games &amp; Custom Orders:</strong> Standard and seasonal game add-ons unlock immediately upon purchase. Custom branded games are built to match your storefront and delivered ready to play.</p>
+          <p style="margin-bottom:10px;"><strong>1. Platform Role &amp; Merchant Responsibility:</strong> My Little Shop Page provides storefront software only and is not a party to transactions between shop owners and buyers. As a shop owner, you are the sole Merchant of Record responsible for your listings, order fulfillment, customer support, refunds, and Stripe chargebacks or disputes.</p>
+          <p style="margin-bottom:10px;"><strong>2. Intellectual Property &amp; Acceptable Use:</strong> You confirm that you own or hold valid commercial rights to all products, digital downloads, images, and imported listings you upload. Listing illegal items, counterfeit goods, or copyrighted/trademarked material without permission is prohibited and may result in immediate store suspension without refund.</p>
+          <p style="margin-bottom:10px;"><strong>3. Taxes &amp; Sales Tax:</strong> My Little Shop Page is not a Marketplace Facilitator and does not calculate, collect, or remit US state sales tax, VAT, or income taxes on your behalf. Shop owners are solely responsible for their own tax compliance.</p>
+          <p style="margin-bottom:10px;"><strong>4. Free Trial, Subscription &amp; Add-Ons:</strong> New accounts receive a 14-day free trial, followed by a $20/month subscription billed in advance (cancel anytime; no partial-month refunds). We charge 0% sales commission, though standard Stripe processing fees apply. Digital add-ons, themes, mini-games, and custom branded games are non-refundable once unlocked or delivered.</p>
+          <p style="margin-bottom:0;"><strong>5. Limitation of Liability &amp; Governing Law:</strong> To the fullest extent permitted by law, you agree to indemnify My Little Shop Page against claims arising from your shop or products, and our total liability is limited to the subscription fees paid by you in the preceding 3 months. These Terms are governed by the laws of England and Wales.</p>
         `;
       }
-      document.getElementById("legalModal").style.display = "flex";
+            document.getElementById("legalModal").style.display = "flex";
     }
 
     function closeLegalModal() {
