@@ -510,6 +510,32 @@ export default {
                 if (!meta.unlockedGames.includes(id)) meta.unlockedGames.push(id);
               };
 
+                            if (purchaseType === "single_theme" || purchaseType === "bundle_themes") {
+                if (!Array.isArray(meta.unlockedThemes)) meta.unlockedThemes = [];
+                const themesRaw = await env.SHOP_DATA.get("platform:custom_themes");
+                const allCustomThemes = themesRaw ? JSON.parse(themesRaw) : {};
+                if (purchaseType === "single_theme" && targetId) {
+                  if (!meta.unlockedThemes.includes(targetId)) meta.unlockedThemes.push(targetId);
+                } else if (purchaseType === "bundle_themes") {
+                  Object.entries(allCustomThemes).forEach(([k, t]) => {
+                    if (t && t.live !== false && !meta.unlockedThemes.includes(k)) meta.unlockedThemes.push(k);
+                  });
+                }
+                await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+                if (meta.ownerEmail) {
+                  await sendEmail(env, {
+                    to: meta.ownerEmail,
+                    subject: `New Storefront Theme Unlocked on ${meta.storeName}!`,
+                    html: `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+                      <h2 style="color:#d85a82;margin-top:0;">Your New Theme Is Ready!</h2>
+                      <p>Hi ${meta.storeName},</p>
+                      <p>Your new storefront theme is unlocked! Open your Store Editor, expand <strong>Theme &amp; Branding</strong>, select your theme, and click <strong>Save &amp; Publish Live</strong>.</p>
+                      <p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p>
+                    </div>`
+                  });
+                }
+                return new Response(JSON.stringify({ received: true }), { status: 200, headers: jsonHeaders });
+              }
               if (purchaseType === "single_standard" || purchaseType === "single_seasonal") {
                 addUnlock(targetId);
               } else if (purchaseType === "bundle_standard") {
@@ -743,6 +769,99 @@ export default {
           </div>
         </details>
 
+                <details class="drawer" id="themesManagerDrawer">
+          <summary>
+            <span>Manage Storefront Themes (<span id="customThemesCountLabel">0</span> Added)</span>
+            <span style="font-size:12px;color:#94a3b8;font-weight:500;">Tap to create / toggle / bundle</span>
+          </summary>
+          <div class="drawer-body">
+            <p style="font-size:13px;color:#94a3b8;margin-top:0;">Your 8 original themes stay free for all shops. Create new paid themes below using a <strong>1-Click Idea Starter</strong> or the <strong>Auto-Match</strong> generator, then toggle them <strong>On / Off</strong> anytime.</p>
+
+            <!-- Option A Bundle Deal Box -->
+            <div style="background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:12px;margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                <div>
+                  <strong style="font-size:13px;color:#38bdf8;">All-Access Theme Bundle Deal (Option A)</strong>
+                  <div style="font-size:11px;color:#94a3b8;">Unlocks all active paid themes at once when 2+ paid themes are live</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="themeBundleEnabledChk" onchange="saveThemeBundleSettings()"><span class="slider"></span></label>
+              </div>
+              <div class="grid2">
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">Bundle Title</label>
+                  <input id="themeBundleLabel" value="All-Access Theme Bundle" placeholder="e.g. 5-Theme Creator Pack" onchange="saveThemeBundleSettings()">
+                </div>
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">Bundle Price ($ USD)</label>
+                  <input type="number" id="themeBundlePrice" value="15" min="1" step="1" onchange="saveThemeBundleSettings()">
+                </div>
+              </div>
+              <p id="bundleSaveMsg" style="font-size:11px;color:#34d399;margin:6px 0 0;font-weight:600;"></p>
+            </div>
+
+            <!-- Active Custom Themes List -->
+            <div id="platformThemesList" style="margin-bottom:14px;"></div>
+
+            <!-- Theme Creator + 24 Idea Starters + Auto-Match + Live Preview -->
+            <div style="background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;padding:12px;">
+              <strong style="font-size:13px;color:#f8fafc;display:block;margin-bottom:6px;">+ Create New Theme</strong>
+
+              <div style="margin-bottom:10px;">
+                <div style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;">1-Click Idea Starters (24 Curated Palettes):</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;" id="starterCatTabs">
+                  <button type="button" class="pill active" onclick="renderIdeaStarters('pastel',this)">Pastel &amp; Cute (6)</button>
+                  <button type="button" class="pill" onclick="renderIdeaStarters('neutral',this)">Aesthetic &amp; Neutral (6)</button>
+                  <button type="button" class="pill" onclick="renderIdeaStarters('luxe',this)">Bold &amp; Luxe (6)</button>
+                  <button type="button" class="pill" onclick="renderIdeaStarters('seasonal',this)">Seasonal Drops (6)</button>
+                </div>
+                <div id="ideaStartersGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;background:#111827;border:1px solid #1f2937;border-radius:8px;padding:8px;margin-bottom:10px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:#cbd5e1;">Or pick 1 main color:</span>
+                <input type="color" id="autoMatchSeed" value="#8b5cf6" style="width:42px;height:30px;padding:1px;margin:0;cursor:pointer;">
+                <button type="button" class="sec" style="padding:5px 11px;font-size:12px;" onclick="autoMatchThemeColors(false)">Auto-Match Light</button>
+                <button type="button" class="sec" style="padding:5px 11px;font-size:12px;" onclick="autoMatchThemeColors(true)">Auto-Match Dark</button>
+              </div>
+
+              <div class="grid2" style="margin-bottom:8px;">
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">Theme Name</label>
+                  <input id="newThemeName" placeholder="e.g. Lavender Luxe" oninput="updateThemePreviewCard()">
+                </div>
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">Unlock Price ($ USD, 0 = Free)</label>
+                  <input type="number" id="newThemePrice" value="5" min="0" step="1">
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+                <label style="font-size:11px;color:#cbd5e1;">Page BG <input type="color" id="ntBg" value="#f8f5fc" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+                <label style="font-size:11px;color:#cbd5e1;">Card / Modal <input type="color" id="ntCard" value="#ffffff" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+                <label style="font-size:11px;color:#cbd5e1;">Buttons <input type="color" id="ntPrimary" value="#8b5cf6" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+                <label style="font-size:11px;color:#cbd5e1;">Borders <input type="color" id="ntSoft" value="#e9d5ff" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+                <label style="font-size:11px;color:#cbd5e1;">Accent <input type="color" id="ntAccent" value="#7e22ce" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+                <label style="font-size:11px;color:#cbd5e1;">Main Text <input type="color" id="ntText" value="#2e1065" oninput="updateThemePreviewCard()" style="height:32px;padding:2px;cursor:pointer;"></label>
+              </div>
+
+              <!-- Live Mini-Preview Card -->
+              <div id="themeLivePreviewBox" style="border-radius:12px;padding:12px;margin-bottom:10px;border:1.5px solid #e9d5ff;background:#f8f5fc;color:#2e1065;">
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;opacity:.8;" id="prevThemeHeader">Live Theme Preview</div>
+                <div id="prevThemeCard" style="background:#ffffff;border:1.5px solid #e9d5ff;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <div id="prevThemeTitle" style="font-weight:700;font-size:13px;">Sample Boutique Item</div>
+                    <div id="prevThemeAccent" style="font-size:11px;font-weight:600;color:#7e22ce;">Only 3 left in stock!</div>
+                  </div>
+                  <span id="prevThemeBtn" style="background:#8b5cf6;color:#fff;padding:6px 12px;border-radius:99px;font-size:11px;font-weight:700;">Add to Basket</span>
+                </div>
+              </div>
+
+              <button type="button" style="width:100%;padding:10px;" onclick="addPlatformTheme()">+ Add Theme (Starts Toggled On)</button>
+              <p id="themeSaveMsg" style="font-size:12px;font-weight:700;text-align:center;margin:8px 0 0;"></p>
+            </div>
+          </div>
+        </details>
+
         <div class="grid2">
           <div class="card" id="noticeCard">
             <h3 style="margin-top:0;color:#38bdf8;font-size:1.05rem;">Bren the Developer Notice</h3>
@@ -787,7 +906,195 @@ export default {
 
       <script>
         let savedPwd = "";
-                let allStores = [], currentFilter = "all", catalogData = null, overridesData = {};
+                        let allStores = [], currentFilter = "all", catalogData = null, overridesData = {}, themesData = {}, themeBundleData = { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+
+        const IDEA_STARTERS = {
+          pastel: [
+            { label: "Lavender Luxe",      bg: "#f8f5fc", card: "#ffffff", primary: "#8b5cf6", soft: "#e9d5ff", accent: "#7e22ce", text: "#2e1065" },
+            { label: "Peach Bellini",      bg: "#fff7f2", card: "#ffffff", primary: "#f97316", soft: "#fed7aa", accent: "#c2410c", text: "#431407" },
+            { label: "Baby Blue Cloud",    bg: "#f0f7ff", card: "#ffffff", primary: "#3b82f6", soft: "#dbeafe", accent: "#1d4ed8", text: "#172554" },
+            { label: "Mint Macaron",       bg: "#f0fdf9", card: "#ffffff", primary: "#10b981", soft: "#d1fae5", accent: "#047857", text: "#064e3b" },
+            { label: "Buttercream Yellow", bg: "#fefce8", card: "#ffffff", primary: "#eab308", soft: "#fef08a", accent: "#a16207", text: "#422006" },
+            { label: "Cotton Candy",       bg: "#fdf4ff", card: "#ffffff", primary: "#d946ef", soft: "#f5d0fe", accent: "#a21caf", text: "#4a044e" }
+          ],
+          neutral: [
+            { label: "Mocha Latte",        bg: "#f7f3ef", card: "#ffffff", primary: "#6f4e37", soft: "#e6dcd3", accent: "#a47148", text: "#2c1e16" },
+            { label: "Sage & Cream",       bg: "#f4f7f4", card: "#ffffff", primary: "#52796f", soft: "#cad2c5", accent: "#354f52", text: "#1b2a26" },
+            { label: "Warm Terracotta",    bg: "#fbf5f2", card: "#ffffff", primary: "#c85a32", soft: "#edd5c8", accent: "#9a3412", text: "#3b170b" },
+            { label: "Champagne Silk",     bg: "#faf7f2", card: "#ffffff", primary: "#b08d57", soft: "#ebe2d5", accent: "#856537", text: "#2e2414" },
+            { label: "Matcha Oat",         bg: "#f5f8f2", card: "#ffffff", primary: "#658354", soft: "#dce5d5", accent: "#425936", text: "#1e2b18" },
+            { label: "Charcoal & Clay",    bg: "#f4f4f5", card: "#ffffff", primary: "#27272a", soft: "#e4e4e7", accent: "#a1626b", text: "#18181b" }
+          ],
+          luxe: [
+            { label: "Midnight Rose",      bg: "#18121e", card: "#241b2d", primary: "#f43f5e", soft: "#3f2e4d", accent: "#fda4af", text: "#fff1f2" },
+            { label: "Emerald & Gold",     bg: "#0d1f18", card: "#152e24", primary: "#eab308", soft: "#244739", accent: "#fde047", text: "#ecfdf5" },
+            { label: "Cherry Cola",        bg: "#fdf2f4", card: "#ffffff", primary: "#9f1239", soft: "#fecdd3", accent: "#881337", text: "#4c0519" },
+            { label: "Royal Plum",         bg: "#faf5ff", card: "#ffffff", primary: "#6b21a8", soft: "#e9d5ff", accent: "#86198f", text: "#3b0764" },
+            { label: "Ocean Breeze",       bg: "#f0f9ff", card: "#ffffff", primary: "#0284c7", soft: "#bae6fd", accent: "#0369a1", text: "#0c4a6e" },
+            { label: "Cyber Neon",         bg: "#0f1020", card: "#181a31", primary: "#ec4899", soft: "#312e81", accent: "#22d3ee", text: "#f8fafc" }
+          ],
+          seasonal: [
+            { label: "Easter Pastel",      bg: "#fdf8ff", card: "#ffffff", primary: "#c084fc", soft: "#e9d5ff", accent: "#14b8a6", text: "#3b0764" },
+            { label: "Summer Sunset",      bg: "#fff8f1", card: "#ffffff", primary: "#f43f5e", soft: "#fed7aa", accent: "#ea580c", text: "#431407" },
+            { label: "Autumn Pumpkin",     bg: "#fdf6ee", card: "#ffffff", primary: "#d97706", soft: "#fde68a", accent: "#92400e", text: "#451a03" },
+            { label: "Cozy Cranberry",     bg: "#fdf4f5", card: "#ffffff", primary: "#be123c", soft: "#fecdd3", accent: "#15803d", text: "#4c0519" },
+            { label: "St. Patrick's Clover",bg: "#f2fbf5", card: "#ffffff", primary: "#16a34a", soft: "#bbf7d0", accent: "#ca8a04", text: "#052e16" },
+            { label: "Winter Frost",       bg: "#f2f8fc", card: "#ffffff", primary: "#0ea5e9", soft: "#bae6fd", accent: "#0369a1", text: "#082f49" }
+          ]
+        };
+
+        function renderIdeaStarters(cat, btn){
+          if(btn){
+            document.querySelectorAll("#starterCatTabs .pill").forEach(b=>b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+          const list = IDEA_STARTERS[cat] || IDEA_STARTERS.pastel;
+          document.getElementById("ideaStartersGrid").innerHTML = list.map((s, idx) => \`
+            <button type="button" class="pill" style="display:inline-flex;align-items:center;gap:6px;color:#f8fafc;" onclick="applyIdeaStarter('\${cat}', \${idx})">
+              <span style="width:10px;height:10px;border-radius:50%;background:\${s.primary};border:1px solid #fff;"></span>\${esc(s.label)}
+            </button>
+          \`).join("");
+        }
+
+        function applyIdeaStarter(cat, idx){
+          const s = (IDEA_STARTERS[cat] || [])[idx];
+          if(!s) return;
+          document.getElementById("newThemeName").value = s.label;
+          document.getElementById("ntBg").value = s.bg;
+          document.getElementById("ntCard").value = s.card;
+          document.getElementById("ntPrimary").value = s.primary;
+          document.getElementById("ntSoft").value = s.soft;
+          document.getElementById("ntAccent").value = s.accent;
+                    document.getElementById("ntText").value = s.text;
+          updateThemePreviewCard();
+        }
+
+        function autoMatchThemeColors(isDark){
+          const hex = document.getElementById("autoMatchSeed").value || "#8b5cf6";
+          const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+          const mix = (c, target, amt) => Math.round(c + (target - c) * amt).toString(16).padStart(2, "0");
+          const blend = (target, amt) => "#" + mix(r, target, amt) + mix(g, target, amt) + mix(b, target, amt);
+          if(isDark){
+            document.getElementById("ntBg").value = blend(14, 0.88);
+            document.getElementById("ntCard").value = blend(24, 0.82);
+            document.getElementById("ntPrimary").value = hex;
+            document.getElementById("ntSoft").value = blend(45, 0.68);
+            document.getElementById("ntAccent").value = blend(255, 0.45);
+            document.getElementById("ntText").value = "#f8fafc";
+          } else {
+            document.getElementById("ntBg").value = blend(255, 0.93);
+            document.getElementById("ntCard").value = "#ffffff";
+            document.getElementById("ntPrimary").value = hex;
+            document.getElementById("ntSoft").value = blend(255, 0.78);
+            document.getElementById("ntAccent").value = blend(0, 0.25);
+            document.getElementById("ntText").value = blend(0, 0.75);
+          }
+          updateThemePreviewCard();
+        }
+
+        function updateThemePreviewCard(){
+          const bg = document.getElementById("ntBg").value;
+          const card = document.getElementById("ntCard").value;
+          const primary = document.getElementById("ntPrimary").value;
+          const soft = document.getElementById("ntSoft").value;
+          const accent = document.getElementById("ntAccent").value;
+          const text = document.getElementById("ntText").value;
+          const name = document.getElementById("newThemeName").value.trim() || "Live Theme Preview";
+          const box = document.getElementById("themeLivePreviewBox");
+          const cEl = document.getElementById("prevThemeCard");
+          box.style.background = bg; box.style.borderColor = soft; box.style.color = text;
+          cEl.style.background = card; cEl.style.borderColor = soft;
+          document.getElementById("prevThemeHeader").textContent = name;
+          document.getElementById("prevThemeAccent").style.color = accent;
+          document.getElementById("prevThemeBtn").style.background = primary;
+        }
+
+        function renderThemesManager(){
+          document.getElementById("themeBundleEnabledChk").checked = Boolean(themeBundleData?.enabled);
+          document.getElementById("themeBundleLabel").value = themeBundleData?.label || "All-Access Theme Bundle";
+          document.getElementById("themeBundlePrice").value = Math.round(Number(themeBundleData?.priceCents || 1500) / 100);
+
+          const entries = Object.entries(themesData || {});
+          document.getElementById("customThemesCountLabel").textContent = entries.length;
+          document.getElementById("platformThemesList").innerHTML = !entries.length
+            ? "<p style='font-size:13px;color:#94a3b8;margin:0;text-align:center;'>No paid themes created yet (8 free starter themes active). Use an Idea Starter below to add your first one!</p>"
+            : entries.map(([key, t]) => {
+              const isLive = t.live !== false;
+              const priceDollars = Math.round(Number(t.priceCents || 500) / 100);
+              return \`
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:8px 12px;margin-bottom:6px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <label class="switch"><input type="checkbox" \${isLive ? 'checked' : ''} onchange="togglePlatformTheme('\${esc(key)}', this.checked)"><span class="slider"></span></label>
+                  <div style="display:flex;gap:3px;">
+                    \${[t.bg, t.card, t.primary, t.soft, t.accent, t.text].map(c => \`<span style="width:13px;height:13px;border-radius:4px;background:\${esc(c)};border:1px solid #475569;display:inline-block;"></span>\`).join("")}
+                  </div>
+                  <strong style="font-size:13px;color:\${isLive ? '#f8fafc' : '#64748b'};">\${esc(t.label)}</strong>
+                  <span class="badge" style="background:#064e3b;color:#34d399;">\${priceDollars > 0 ? '$' + priceDollars : 'FREE'}</span>
+                </div>
+                <button type="button" class="danger" style="padding:4px 10px;font-size:11px;" onclick="deletePlatformTheme('\${esc(key)}')">Delete</button>
+              </div>
+            \`;
+            }).join("");
+        }
+
+        async function persistThemesState(){
+          return fetch("/api/platform/save-themes", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, themes: themesData, themeBundle: themeBundleData })
+          });
+        }
+
+        async function saveThemeBundleSettings(){
+          themeBundleData = {
+            enabled: document.getElementById("themeBundleEnabledChk").checked,
+            label: document.getElementById("themeBundleLabel").value.trim() || "All-Access Theme Bundle",
+            priceCents: Math.max(100, Math.round((parseFloat(document.getElementById("themeBundlePrice").value) || 15) * 100))
+          };
+          const r = await persistThemesState();
+          const msg = document.getElementById("bundleSaveMsg");
+          if(r.ok && msg){ msg.textContent = "Bundle settings saved!"; setTimeout(() => { msg.textContent = ""; }, 2000); }
+        }
+
+        async function togglePlatformTheme(key, isOn){
+          if(!themesData[key]) return;
+          themesData[key].live = Boolean(isOn);
+          renderThemesManager();
+          await persistThemesState();
+        }
+
+        async function addPlatformTheme(){
+          const msg = document.getElementById("themeSaveMsg");
+          const label = document.getElementById("newThemeName").value.trim();
+          if(!label){ msg.style.color="#f87171"; msg.textContent="Enter a theme name first."; return; }
+          const key = "pt_" + label.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"") + "_" + Date.now().toString(36).slice(-3);
+          const textCol = document.getElementById("ntText").value;
+          const priceDollars = Math.max(0, parseFloat(document.getElementById("newThemePrice").value) || 0);
+          themesData[key] = {
+            label,
+            live: true,
+            priceCents: Math.round(priceDollars * 100),
+            bg: document.getElementById("ntBg").value,
+            card: document.getElementById("ntCard").value,
+            primary: document.getElementById("ntPrimary").value,
+            soft: document.getElementById("ntSoft").value,
+            accent: document.getElementById("ntAccent").value,
+            text: textCol,
+            muted: textCol
+          };
+          const r = await persistThemesState();
+          if(r.ok){
+            document.getElementById("newThemeName").value = "";
+            renderThemesManager();
+            msg.style.color="#34d399"; msg.textContent="Theme added & toggled ON! Live in all shop editors.";
+          } else { msg.style.color="#f87171"; msg.textContent="Error saving theme."; }
+        }
+
+        async function deletePlatformTheme(key){
+          if(!confirm("Delete this theme?")) return;
+          delete themesData[key];
+          const r = await persistThemesState();
+          if(r.ok) renderThemesManager();
+        }
         function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
         function fillPreset(t){
           const b = document.getElementById("noticeMsg");
@@ -911,6 +1218,10 @@ export default {
           allStores = data.stores || [];
           catalogData = data.catalog || null;
           overridesData = data.gameOverrides || {};
+          themesData = data.platformThemes || {};
+          themeBundleData = data.themeBundle || { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+          renderIdeaStarters("pastel");
+          renderThemesManager();
           renderGamesManager();
           renderStores();
           const orders = (data.orders || []).slice().sort((a,b) => (a.status === "pending" ? -1 : 1));
@@ -971,16 +1282,20 @@ export default {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
       if (fails > 0) await env.SHOP_DATA.delete(failKey);
-      const [queueRaw, globalNoticeRaw, overridesRaw, noticeKeysList, keyList] = await Promise.all([
+      const [queueRaw, globalNoticeRaw, overridesRaw, themesRaw, bundleRaw, noticeKeysList, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
         env.SHOP_DATA.get("platform:game_overrides"),
+        env.SHOP_DATA.get("platform:custom_themes"),
+        env.SHOP_DATA.get("platform:theme_bundle"),
         env.SHOP_DATA.list({ prefix: "platform:notice:" }),
         env.SHOP_DATA.list({ prefix: "store:" })
       ]);
       const orders = queueRaw ? JSON.parse(queueRaw) : [];
       const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
       const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
+      const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
+      const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
       const directNotices = noticeKeysList.keys
         .filter(k => k.name !== "platform:notice:global")
         .map(k => ({ slug: k.name.replace("platform:notice:", "") }));
@@ -1004,10 +1319,24 @@ export default {
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-      return new Response(JSON.stringify({
-        orders, stores, catalog: GAME_CATALOG, gameOverrides, directNotices,
+            return new Response(JSON.stringify({
+        orders, stores, catalog: GAME_CATALOG, gameOverrides, platformThemes, themeBundle, directNotices,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/save-themes" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const themes = body.themes && typeof body.themes === "object" ? body.themes : {};
+      const bundle = body.themeBundle && typeof body.themeBundle === "object" ? body.themeBundle : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+      await Promise.all([
+        env.SHOP_DATA.put("platform:custom_themes", JSON.stringify(themes)),
+        env.SHOP_DATA.put("platform:theme_bundle", JSON.stringify(bundle))
+      ]);
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
     if (url.pathname === "/api/platform/save-games" && request.method === "POST") {
@@ -1179,8 +1508,14 @@ export default {
           });
         }
         const planActive = isStorePlanActive(meta);
-        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+        const [raw, themesRaw, bundleRaw] = await Promise.all([
+          env.SHOP_DATA.get(`store:${slug}:data`),
+          env.SHOP_DATA.get("platform:custom_themes"),
+          env.SHOP_DATA.get("platform:theme_bundle")
+        ]);
         const parsed = raw ? JSON.parse(raw) : {};
+        const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
+        const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
         const shopSettings = normalizeShopSettings(parsed.shopSettings, meta.storeName);
 
                 const unlockedSet = new Set([
@@ -1228,7 +1563,7 @@ export default {
           }
         }
 
-        return new Response(
+          return new Response(
           JSON.stringify({
             storeMeta: {
               slug: meta.slug,
@@ -1236,6 +1571,9 @@ export default {
               planActive,
               stripeReady: Boolean(meta.stripeAccountId),
             },
+            platformThemes,
+            themeBundle,
+            unlockedThemes: meta.unlockedThemes || [],
            gameCatalog: await getEffectiveGameCatalog(env),
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
@@ -1548,11 +1886,15 @@ export default {
           headers.append("Set-Cookie", buildSessionCookie(slug, token, url.protocol === "https:"));
         }
 
-          const [directNoticeRaw, globalNoticeRaw, effectiveCatalog] = await Promise.all([
+        const [directNoticeRaw, globalNoticeRaw, effectiveCatalog, themesRaw, bundleRaw] = await Promise.all([
           env.SHOP_DATA.get(`platform:notice:${slug}`),
           env.SHOP_DATA.get("platform:notice:global"),
-          getEffectiveGameCatalog(env)
+          getEffectiveGameCatalog(env),
+          env.SHOP_DATA.get("platform:custom_themes"),
+          env.SHOP_DATA.get("platform:theme_bundle")
         ]);
+        const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
+        const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
         const platformNotice = directNoticeRaw
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
@@ -1562,6 +1904,9 @@ export default {
             ...data,
             ownerEmail: meta.ownerEmail || "",
             platformNotice,
+            platformThemes,
+            themeBundle,
+            unlockedThemes: meta.unlockedThemes || [],
             gameCatalog: effectiveCatalog,
             unlockedGames: meta.unlockedGames || [],
             customOrders: meta.customOrders || [],
@@ -1605,6 +1950,16 @@ export default {
           body.shopSettings || existingData.shopSettings,
           meta.storeName
         );
+        const FREE_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+        const chosenTheme = normalizedSettings.siteTheme || "pink";
+        if (!FREE_KEYS.has(chosenTheme) && !(meta.unlockedThemes || []).includes(chosenTheme)) {
+          const themesRaw = await env.SHOP_DATA.get("platform:custom_themes");
+          const allThemes = themesRaw ? JSON.parse(themesRaw) : {};
+          const tObj = allThemes[chosenTheme];
+          if (!tObj || Number(tObj.priceCents || 0) > 0) {
+            normalizedSettings.siteTheme = existingData.shopSettings?.siteTheme || "pink";
+          }
+        }
         if (normalizedSettings.storeName !== meta.storeName) {
           meta.storeName = normalizedSettings.storeName;
           await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
@@ -1936,6 +2291,77 @@ export default {
             );
           }
 
+          return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+                      // 7A. PURCHASE PAID THEME OR ALL-ACCESS THEME BUNDLE (POST /<slug>/api/themes/buy)
+      if (subPath === "/api/themes/buy" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+
+          const body = await request.json().catch(() => ({}));
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const [themesRaw, bundleRaw] = await Promise.all([
+            env.SHOP_DATA.get("platform:custom_themes"),
+            env.SHOP_DATA.get("platform:theme_bundle")
+          ]);
+          const allThemes = themesRaw ? JSON.parse(themesRaw) : {};
+          const bundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+          const { purchaseType, targetId } = body;
+
+          let itemName = "";
+          let priceCents = 0;
+
+          if (purchaseType === "single_theme") {
+            const t = allThemes[targetId];
+            if (!t || t.live === false || Number(t.priceCents || 0) <= 0) {
+              return new Response(JSON.stringify({ error: "This theme is not available for purchase." }), { status: 400, headers: jsonHeaders });
+            }
+            itemName = `Storefront Theme Unlock: ${t.label}`;
+            priceCents = Number(t.priceCents);
+          } else if (purchaseType === "bundle_themes") {
+            if (!bundle.enabled) {
+              return new Response(JSON.stringify({ error: "Theme bundle is not currently active." }), { status: 400, headers: jsonHeaders });
+            }
+            itemName = bundle.label || "All-Access Theme Bundle";
+            priceCents = Number(bundle.priceCents || 1500);
+          } else {
+            return new Response(JSON.stringify({ error: "Invalid theme selection." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          const params = new URLSearchParams();
+          params.append("mode", "payment");
+          params.append("line_items[0][price_data][currency]", "usd");
+          params.append("line_items[0][price_data][product_data][name]", itemName);
+          params.append("line_items[0][price_data][unit_amount]", String(priceCents));
+          params.append("line_items[0][quantity]", "1");
+          params.append("customer_email", meta.ownerEmail);
+          params.append("metadata[store_slug]", slug);
+          params.append("metadata[purchase_type]", purchaseType);
+          params.append("metadata[target_id]", targetId || "");
+          params.append("success_url", `${url.origin}/${slug}?theme_unlocked=true#admin`);
+          params.append("cancel_url", `${url.origin}/${slug}#admin`);
+
+          const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: params.toString(),
+          });
+
+          const session = await stripeRes.json();
+          if (!stripeRes.ok) {
+            return new Response(JSON.stringify({ error: session.error?.message || "Stripe error." }), { status: 400, headers: jsonHeaders });
+          }
           return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
