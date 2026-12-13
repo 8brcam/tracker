@@ -2138,17 +2138,18 @@ export default {
         const pageRes = await fetch(profileUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         const html = await pageRes.text();
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
+                const getMeta = (src, prop) => src.match(new RegExp(`(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)`, "i"))?.[1] || src.match(new RegExp(`content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, "i"))?.[1] || "";
         let bioHtml = html;
         if (/\/s\/[a-z0-9]+/i.test(shopUrl)) {
-          const creatorUser = html.match(/ko-fi\.com\/([a-zA-Z0-9._-]{3,40})/i)?.[1];
-          if (creatorUser && !["s", "shop", "gallery", "post"].includes(creatorUser.toLowerCase())) {
+          const creatorUser = (html.match(/ko-fi\.com\/([a-zA-Z0-9._-]{3,40})/i) || html.match(/href=["']\/([a-zA-Z0-9._-]{3,40})["']/i))?.[1];
+          if (creatorUser && !["s", "shop", "gallery", "post", "home", "explore", "manage"].includes(creatorUser.toLowerCase())) {
             bioHtml = await (await fetch(`https://ko-fi.com/${creatorUser}`, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
           }
         }
         if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
         }
-         const items = [];
+        const items = [];
         const itemCodes = [...new Set([...html.matchAll(/\/s\/([a-z0-9]{8,14})/gi)].map(m => m[1]))].slice(0, 6);
         if (/\/s\/([a-z0-9]{8,14})/i.test(shopUrl)) {
           const singleCode = shopUrl.match(/\/s\/([a-z0-9]{8,14})/i)[1];
@@ -2159,10 +2160,10 @@ export default {
           if (!itemRes.ok) continue;
           const itemHtml = await itemRes.text();
           const decodeHtml = (s) => String(s || "").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-          const title = decodeHtml(itemHtml.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] || "").replace(/\s*-\s*[^-]+'s Ko-fi Shop.*$/i, "").trim();
+          const title = decodeHtml(getMeta(itemHtml, "og:title")).replace(/\s*-\s*[^-]+'s Ko-fi Shop.*$/i, "").trim();
           if (!title) continue;
-          const img = itemHtml.match(/property=["']og:image["'][^>]*content=["']([^"']+)/i)?.[1] || "";
-          const desc = decodeHtml(itemHtml.match(/property=["']og:description["'][^>]*content=["']([^"']+)/i)?.[1] || title).trim();
+          const img = getMeta(itemHtml, "og:image");
+          const desc = decodeHtml(getMeta(itemHtml, "og:description") || title).trim();
           const priceMatch = itemHtml.match(/(?:USD|GBP|EUR|CAD|AUD|\$|£|€)\s*([0-9]+(?:\.[0-9]{1,2})?)/);
           items.push({ name: title.slice(0, 90), price: priceMatch ? parseFloat(priceMatch[1]) : 5, stock: 10, images: img ? [img] : [], shortDesc: desc.slice(0, 100), fullDesc: desc });
         }
