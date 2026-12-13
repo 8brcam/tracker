@@ -2134,28 +2134,29 @@ export default {
         if (!/^https:\/\/(www\.)?ko-fi\.com\/[a-zA-Z0-9._-]+/i.test(shopUrl)) {
           return new Response(JSON.stringify({ error: "Enter a valid ko-fi.com link." }), { status: 400, headers: jsonHeaders });
         }
-        const profileUrl = shopUrl.replace(/\/shop$/i, "");
+        const profileUrl = /\/s\/[a-z0-9]+/i.test(shopUrl) ? shopUrl : (shopUrl.endsWith("/shop") ? shopUrl : shopUrl + "/shop");
         const pageRes = await fetch(profileUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         const html = await pageRes.text();
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
         if (!skipVerify && body.verifyCode && !html.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
         }
-        const items = [];
-        const pidMatch = html.match(/pageId["']?\s*[:=]\s*["']([A-Z0-9]{6,16})["']/i) || html.match(/data-page-id=["']([A-Z0-9]{6,16})["']/i);
-        
-          if (pidMatch) {
-          const apiRes = await fetch(`https://ko-fi.com/api/shop-items?pageId=${pidMatch[1]}&pageNumber=1&pageSize=6`, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
-          if (apiRes.ok) {
-            const shopJson = await apiRes.json().catch(() => ({}));
-            const rawItems = shopJson.Items || shopJson.items || (Array.isArray(shopJson) ? shopJson : []);
-            for (const p of rawItems.slice(0, 6)) {
-              const title = p.Name || p.name || "";
-              if (!title) continue;
-              const rawImg = p.PreviewImageUrl || (Array.isArray(p.Thumbnails) && p.Thumbnails[0]?.Url) || "";
-              const imgUrl = rawImg.startsWith("http") ? rawImg : (rawImg ? "https://ko-fi.com" + rawImg : "");  items.push({ name: String(title).slice(0, 90), price: parseFloat(p.Price ?? p.price) || 0, stock: Number.isFinite(Number(p.RemainingStock)) ? Number(p.RemainingStock) : 10, images: imgUrl ? [imgUrl] : [], shortDesc: String(p.Description || title).replace(/<[^>]*>/g, "").slice(0, 100), fullDesc: String(p.Description || "Imported from Ko-fi.").replace(/<[^>]*>/g, "") });
-            }
-          }
+         const items = [];
+        const itemCodes = [...new Set([...html.matchAll(/\/s\/([a-z0-9]{8,14})/gi)].map(m => m[1]))].slice(0, 6);
+        if (/\/s\/([a-z0-9]{8,14})/i.test(shopUrl)) {
+          const singleCode = shopUrl.match(/\/s\/([a-z0-9]{8,14})/i)[1];
+          if (!itemCodes.includes(singleCode)) itemCodes.unshift(singleCode);
+        }
+        for (const code of itemCodes.slice(0, 6)) {
+          const itemRes = await fetch(`https://ko-fi.com/s/${code}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+          if (!itemRes.ok) continue;
+          const itemHtml = await itemRes.text();
+          const title = (itemHtml.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] || "").replace(/\s*-\s*[^-]+'s Ko-fi Shop.*$/i, "").trim();
+          if (!title) continue;
+          const img = itemHtml.match(/property=["']og:image["'][^>]*content=["']([^"']+)/i)?.[1] || "";
+          const desc = (itemHtml.match(/property=["']og:description["'][^>]*content=["']([^"']+)/i)?.[1] || title).trim();
+          const priceMatch = itemHtml.match(/(?:USD|GBP|EUR|CAD|AUD|\$|£|€)\s*([0-9]+(?:\.[0-9]{1,2})?)/);
+          items.push({ name: title.slice(0, 90), price: priceMatch ? parseFloat(priceMatch[1]) : 5, stock: 10, images: img ? [img] : [], shortDesc: desc.slice(0, 100), fullDesc: desc });
         }
         return new Response(JSON.stringify({ items }), { headers: jsonHeaders });
       }
