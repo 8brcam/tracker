@@ -6410,7 +6410,7 @@ function switchImportTab(tab) {
     : `<p style="font-size:0.78rem;margin-bottom:8px;">Paste <strong style="color:var(--primary-pink);">${getKofiCode()}</strong> in your Ko-fi bio, then paste your shop link:</p><div style="display:flex;gap:8px;margin-bottom:8px;"><input type="url" id="kofiUrlIn" class="ed-input" placeholder="https://ko-fi.com" style="margin:0;"><button type="button" id="kofiGoBtn" class="btn-pink" onclick="fetchKofiItems()">Fetch</button></div><div id="impResultsArea"></div>`;
 }
 function dlSampleCsv() {
-  const csv = 'TITLE,DESCRIPTION,PRICE,QUANTITY,IMAGE1\n"A6 Cash Envelope","Frosted envelope with gold label",6.50,15,"https://placehold.co"\n"100 Savings Challenge","Laminated tracker for A6 binder",12.00,20,"https://placehold.co"';
+  const csv = 'TITLE,DESCRIPTION,PRICE,QUANTITY,IMAGE1\n"A6 Cash Envelope","Frosted envelope with gold label",6.50,15,"https://placehold.co"\n"100 Savings Challenge","Laminated tracker for A6 binder",12.00,20,"https://placehold.co/600x400/f8dce4/b76e79.png?text=Challenge"';
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "sample-etsy.csv";
@@ -6426,7 +6426,7 @@ function readEtsyCsv(e) {
     const iT = hdr.indexOf("TITLE"), iD = hdr.indexOf("DESCRIPTION"), iP = hdr.indexOf("PRICE"), iQ = hdr.indexOf("QUANTITY"), iI = hdr.indexOf("IMAGE1");
     impCandidates = lines.slice(1).map(l => parseLine(l)).filter(c => c[iT]).map(c => ({
       selected: true, name: c[iT].slice(0, 90), price: parseFloat(c[iP]) || 10, stock: parseInt(c[iQ], 10) || 10,
-      images: [c[iI]?.startsWith("http") ? c[iI] : "https://placehold.co"],
+      images: [c[iI]?.startsWith("http") ? c[iI] : "https://placehold.co/600x400/fdf6f8/d85a82.png?text=Item"],
       shortDesc: (c[iD] || "Imported item").slice(0, 100), fullDesc: c[iD] || "Imported from Etsy."
     }));
         showImportPreview();
