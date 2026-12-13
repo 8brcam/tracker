@@ -2140,13 +2140,9 @@ export default {
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
                 const getMeta = (src, prop) => src.match(new RegExp(`(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)`, "i"))?.[1] || src.match(new RegExp(`content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, "i"))?.[1] || "";
         let bioHtml = html;
-          if (/\/s\/[a-z0-9]+/i.test(shopUrl)) {
-          const skipPaths = new Set(["s", "shop", "gallery", "post", "home", "explore", "manage", "account", "login", "signup", "gold", "about", "help", "terms", "privacy", "settings", "feed", "discord", "streamalerts", "api", "cdn-cgi", "img"]);
-          const matches = [...html.matchAll(/(?:ko-fi\.com\/|href=["']\/)([a-zA-Z0-9._-]{3,40})(?:\/shop)?["'\s/?#]/gi)].map(m => m[1]).filter(u => !skipPaths.has(u.toLowerCase()));
-          for (const u of [...new Set(matches)].slice(0, 3)) {
-            const pHtml = await (await fetch(`https://ko-fi.com/${u}`, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
-            if (body.verifyCode && pHtml.includes(String(body.verifyCode))) { bioHtml = pHtml; break; }
-          }
+        const pCheck = String(body.profileCheckUrl || "").trim();
+        if (/^https:\/\/(www\.)?ko-fi\.com\/[a-zA-Z0-9._-]+/i.test(pCheck)) {
+          bioHtml = await (await fetch(pCheck, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
         }
         if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
