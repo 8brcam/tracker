@@ -1066,7 +1066,7 @@ export default {
           const msg = document.getElementById("themeSaveMsg");
           const label = document.getElementById("newThemeName").value.trim();
           if(!label){ msg.style.color="#f87171"; msg.textContent="Enter a theme name first."; return; }
-          const key = "pt_" + label.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"") + "_" + Date.now().toString(36).slice(-3);
+          const key = "pt_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + Date.now().toString(36).slice(-3);
           const textCol = document.getElementById("ntText").value;
           const priceDollars = Math.max(0, parseFloat(document.getElementById("newThemePrice").value) || 0);
           themesData[key] = {
