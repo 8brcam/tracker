@@ -1909,24 +1909,11 @@
                     <div style="margin-bottom:14px;">
                         <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Website Theme &amp; Colors</strong>
                         <p style="font-size:0.78rem; color:#7a666d; margin-bottom:10px;">Tap any theme to preview it immediately. Click <strong>Save &amp; Publish</strong> to make it live!</p>
-                        <div id="themePresetButtons" style="margin-bottom:10px;">
-                            <button type="button" class="category-pill" data-theme="pink" onclick="selectEditorTheme('pink')"> Rose Gold Pink</button>
-                            <button type="button" class="category-pill" data-theme="minimal" onclick="selectEditorTheme('minimal')"> Clean Minimal</button>
-                            <button type="button" class="category-pill" data-theme="slate" onclick="selectEditorTheme('slate')"> Midnight Slate</button>
-                            <button type="button" class="category-pill" data-theme="forest" onclick="selectEditorTheme('forest')"> Forest &amp; Brass</button>
-                            <button type="button" class="category-pill" data-theme="obsidian" onclick="selectEditorTheme('obsidian')"> Obsidian Gold</button>
-                            <button type="button" class="category-pill" data-theme="valentine" onclick="selectEditorTheme('valentine')"> Valentine's</button>
-                            <button type="button" class="category-pill" data-theme="halloween" onclick="selectEditorTheme('halloween')"> Halloween</button>
-                            <button type="button" class="category-pill" data-theme="christmas" onclick="selectEditorTheme('christmas')"> Christmas</button>
-                            <button type="button" class="category-pill" data-theme="custom" onclick="selectEditorTheme('custom')"> Custom</button>
-                        </div>
-                        <div id="customThemePickers" style="display:none; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--bg-color); padding:10px; border-radius:10px; border:1px dashed var(--rose-gold);">
-                            <label style="font-size:0.75rem;">Page BG <input type="color" id="custBg" oninput="updateCustomColor('bg', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Card/Modal <input type="color" id="custCard" oninput="updateCustomColor('card', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Buttons <input type="color" id="custPrimary" oninput="updateCustomColor('primary', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Borders <input type="color" id="custSoft" oninput="updateCustomColor('soft', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Accent <input type="color" id="custAccent" oninput="updateCustomColor('accent', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
-                            <label style="font-size:0.75rem;">Main Text <input type="color" id="custText" oninput="updateCustomColor('text', this.value)" style="width:100%; height:28px; border:none; cursor:pointer;"></label>
+                        <div id="themeBundleBar" style="display:none; margin-bottom:10px;"></div>
+                        <div id="themePresetButtons" style="margin-bottom:10px;"></div>
+                        <div id="lockedThemeUnlockBar" style="display:none; background:#fff0f5; border:1.5px dashed #d85a82; border-radius:12px; padding:10px 12px; margin-bottom:10px; text-align:center;">
+                            <div id="lockedThemeNoticeText" style="font-size:0.8rem; color:#3a2e32; margin-bottom:8px;"></div>
+                            <button type="button" id="unlockSingleThemeBtn" class="btn-pink" style="width:100%; padding:8px 14px; font-size:0.84rem;"></button>
                         </div>
 
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
@@ -2872,6 +2859,12 @@
                         storeCategories.length = 0;
                         storeCategories.push(...data.categories);
                     }
+                   if (data.platformThemes && typeof data.platformThemes === 'object') {
+                        livePlatformThemes = data.platformThemes;
+                        Object.assign(SITE_THEMES, data.platformThemes);
+                    }
+                    if (data.themeBundle) liveThemeBundle = data.themeBundle;
+                    if (Array.isArray(data.unlockedThemes)) liveUnlockedThemes = data.unlockedThemes;
                     if (data.gameCatalog) liveGameCatalog = data.gameCatalog;
                     if (Array.isArray(data.unlockedGames)) liveUnlockedGames = data.unlockedGames;
                     if (Array.isArray(data.deliveredCustoms)) liveDeliveredCustoms = data.deliveredCustoms;
@@ -4270,6 +4263,13 @@
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
             editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
             editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
+                        if (data.platformThemes && typeof data.platformThemes === 'object') {
+                livePlatformThemes = data.platformThemes;
+                Object.assign(SITE_THEMES, data.platformThemes);
+            }
+            if (data.themeBundle) liveThemeBundle = data.themeBundle;
+            liveUnlockedThemes = data.unlockedThemes || [];
+            previewingLockedTheme = "";
             adminGameCatalog = data.gameCatalog || null;
             adminUnlockedGames = data.unlockedGames || [];
             adminCustomOrders = data.customOrders || [];
@@ -4475,21 +4475,33 @@
         }
     }
 
-            const SITE_THEMES = {
-        pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
-        minimal:   { bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
-        slate:     { bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
-        forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
-        obsidian:  { bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
-        valentine: { bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
-        halloween: { bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
-        christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
+                        const FREE_THEME_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+      const SITE_THEMES = {
+        pink:      { label: "Rose Gold Pink",  bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
+        minimal:   { label: "Clean Minimal",   bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
+        slate:     { label: "Midnight Slate",  bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
+        forest:    { label: "Forest & Brass",  bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
+        obsidian:  { label: "Obsidian Gold",   bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
+        valentine: { label: "Valentine's",     bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
+        halloween: { label: "Halloween",       bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
+        christmas: { label: "Christmas",       bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
     };
+    let livePlatformThemes = {};
+    let liveThemeBundle = { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+    let liveUnlockedThemes = [];
+    let previewingLockedTheme = "";
+
+    function isThemeUnlocked(key) {
+        if (FREE_THEME_KEYS.has(key)) return true;
+        const t = livePlatformThemes[key];
+        if (t && Number(t.priceCents || 0) <= 0) return true;
+        return (liveUnlockedThemes || []).includes(key);
+    }
 
     function applySiteTheme(settingsObj) {
         const s = settingsObj || shopSettings || {};
         const key = s.siteTheme || "pink";
-        const palette = (key === "custom" && s.customColors) ? s.customColors : (SITE_THEMES[key] || SITE_THEMES.pink);
+        const palette = SITE_THEMES[key] || SITE_THEMES.pink;
         const root = document.documentElement.style;
         root.setProperty("--bg-color", palette.bg);
         root.setProperty("--card-bg", palette.card);
@@ -4539,44 +4551,98 @@
         markEditorDirty();
     }
 
-    function selectEditorTheme(themeKey) {
-        editorSettings.siteTheme = themeKey;
-        if (themeKey === "custom" && !editorSettings.customColors) {
-            editorSettings.customColors = { ...SITE_THEMES.pink };
+        async function buyThemeItem(purchaseType, targetId = "") {
+        try {
+            const res = await fetch(apiUrl("/api/themes/buy"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ purchaseType, targetId })
+            });
+            const data = await res.json();
+            if (data.url) window.location.href = data.url;
+            else showBoutiqueNotice("Checkout Notice", data.error || "Unable to start checkout.");
+        } catch (err) {
+            showBoutiqueNotice("Connection Error", err.message);
         }
-        applySiteTheme(editorSettings);
-        renderThemeEditorControls();
-        markEditorDirty();
     }
 
-    function updateCustomColor(prop, hex) {
-        if (!editorSettings.customColors) editorSettings.customColors = { ...SITE_THEMES.pink };
-        editorSettings.customColors[prop] = hex;
-        editorSettings.customColors.muted = editorSettings.customColors.text;
-        applySiteTheme(editorSettings);
-        markEditorDirty();
+    function selectEditorTheme(themeKey) {
+        delete editorSettings.customColors;
+        if (isThemeUnlocked(themeKey)) {
+            previewingLockedTheme = "";
+            editorSettings.siteTheme = themeKey;
+            applySiteTheme(editorSettings);
+            markEditorDirty();
+        } else {
+            previewingLockedTheme = themeKey;
+            applySiteTheme({ ...editorSettings, siteTheme: themeKey });
+        }
+        renderThemeEditorControls();
     }
 
     function renderThemeEditorControls() {
-        const current = editorSettings.siteTheme || "pink";
-        document.querySelectorAll('#themePresetButtons .category-pill').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.theme === current);
-        });
-        const pickerWrap = document.getElementById('customThemePickers');
-        if (pickerWrap) {
-            pickerWrap.style.display = current === "custom" ? "grid" : "none";
-            const c = editorSettings.customColors || SITE_THEMES.pink;
-            document.getElementById('custBg').value = c.bg;
-            document.getElementById('custCard').value = c.card;
-            document.getElementById('custPrimary').value = c.primary;
-            document.getElementById('custSoft').value = c.soft;
-            document.getElementById('custAccent').value = c.accent;
-            document.getElementById('custText').value = c.text;
-        }
-        const bannerPrev = document.getElementById('edBannerPreview');
-        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner';
-    }
+        const activeThemeKey = previewingLockedTheme || editorSettings.siteTheme || "pink";
+        const wrap = document.getElementById('themePresetButtons');
+        const bundleBar = document.getElementById('themeBundleBar');
+        const unlockBar = document.getElementById('lockedThemeUnlockBar');
 
+        const visibleKeys = [
+            ...FREE_THEME_KEYS,
+            ...Object.entries(livePlatformThemes || {})
+                .filter(([k, t]) => t && (t.live !== false || (liveUnlockedThemes || []).includes(k) || editorSettings.siteTheme === k))
+                .map(([k]) => k)
+        ];
+
+        const lockedPaidThemes = visibleKeys
+            .filter(k => !isThemeUnlocked(k) && livePlatformThemes[k] && livePlatformThemes[k].live !== false)
+            .map(k => ({ key: k, ...livePlatformThemes[k] }));
+
+        if (bundleBar) {
+            if (liveThemeBundle && liveThemeBundle.enabled && lockedPaidThemes.length >= 2) {
+                const individualSumCents = lockedPaidThemes.reduce((s, t) => s + Number(t.priceCents || 500), 0);
+                const bundlePriceCents = Number(liveThemeBundle.priceCents || 1500);
+                const savingsDollars = Math.max(0, Math.round((individualSumCents - bundlePriceCents) / 100));
+                const priceDollars = (bundlePriceCents / 100).toFixed(0);
+                bundleBar.style.display = "block";
+                bundleBar.innerHTML = `<button type="button" class="btn-pink" style="width:100%; padding:8px 14px; font-size:0.82rem;" onclick="buyThemeItem('bundle_themes')">
+                    ${escapeHtml(liveThemeBundle.label || 'All-Access Theme Bundle')} — $${priceDollars}${savingsDollars > 0 ? ` (Save $${savingsDollars})` : ''}
+                </button>`;
+            } else {
+                bundleBar.style.display = "none";
+            }
+        }
+
+        if (wrap) {
+            wrap.innerHTML = visibleKeys.map(key => {
+                const t = SITE_THEMES[key];
+                if (!t) return '';
+                const unlocked = isThemeUnlocked(key);
+                const priceDollars = Math.round(Number(t.priceCents || 500) / 100);
+                const lockBadge = unlocked ? '' : ` &#128274; $${priceDollars}`;
+                return `
+                <button type="button" class="category-pill ${activeThemeKey === key ? 'active' : ''}" data-theme="${escapeHtml(key)}" onclick="selectEditorTheme('${escapeHtml(key)}')">
+                    <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${escapeHtml(t.primary || '#d85a82')};margin-right:5px;vertical-align:middle;"></span>${escapeHtml(t.label || key)}${lockBadge}
+                </button>`;
+            }).join('');
+        }
+
+        if (unlockBar) {
+            if (previewingLockedTheme && livePlatformThemes[previewingLockedTheme] && !isThemeUnlocked(previewingLockedTheme)) {
+                const lt = livePlatformThemes[previewingLockedTheme];
+                const priceDollars = (Number(lt.priceCents || 500) / 100).toFixed(0);
+                document.getElementById('lockedThemeNoticeText').innerHTML = `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Unlock it once to publish it on your shop.`;
+                const btn = document.getElementById('unlockSingleThemeBtn');
+                btn.textContent = `Unlock "${lt.label}" — $${priceDollars}`;
+                btn.onclick = () => buyThemeItem('single_theme', previewingLockedTheme);
+                unlockBar.style.display = "block";
+            } else {
+                unlockBar.style.display = "none";
+            }
+        }
+
+        const bannerPrev = document.getElementById('edBannerPreview');
+        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co';
+    }
     function renderTopBannerAndVacation() {
         applySiteTheme(shopSettings);
         const bar = document.getElementById('topAnnouncementBar');
@@ -5834,6 +5900,16 @@
         if (pill) pill.style.display = "inline-flex";
 
         const params = new URLSearchParams(window.location.search);
+        const themeUnlockedParam = params.get("theme_unlocked");
+        if (themeUnlockedParam) {
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+            const settingsDrawer = document.getElementById("shopSettingsDrawer");
+            if (settingsDrawer) settingsDrawer.open = true;
+            showBoutiqueNotice(
+                "New Theme Unlocked!",
+                "Your new storefront theme is unlocked! Tap it in Theme & Branding below and click Save & Publish Live to apply it."
+            );
+        }
         const gameUnlockedParam = params.get("game_unlocked");
         if (gameUnlockedParam) {
             window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
