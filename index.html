@@ -6410,7 +6410,7 @@ function switchImportTab(tab) {
     : `<p style="font-size:0.78rem;margin-bottom:8px;">Paste <strong style="color:var(--primary-pink);">${getKofiCode()}</strong> in your Ko-fi bio, then paste your shop link:</p><div style="display:flex;gap:8px;margin-bottom:8px;"><input type="url" id="kofiUrlIn" class="ed-input" placeholder="https://ko-fi.com" style="margin:0;"><button type="button" id="kofiGoBtn" class="btn-pink" onclick="fetchKofiItems()">Fetch</button></div><div id="impResultsArea"></div>`;
 }
 function dlSampleCsv() {
-  const csv = 'TITLE,DESCRIPTION,PRICE,QUANTITY,IMAGE1\n"A6 Cash Envelope","Frosted envelope with gold label",6.50,15,"https://placehold.co"\n"100 Savings Challenge","Laminated tracker for A6 binder",12.00,20,"https://placehold.co/600x400/f8dce4/b76e79.png?text=Challenge"';
+  const csv = 'TITLE,DESCRIPTION,PRICE,QUANTITY,IMAGE1\n"A6 Cash Envelope","Frosted envelope with gold label",6.50,15,"https://placehold.co/600x400/fdf6f8/d85a82.png?text=Envelope"\n"100Savings Challenge","Laminated tracker for A6 binder",12.00,20,"https://placehold.co/600x400/f8dce4/b76e79.png?text=Challenge"';
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "sample-etsy.csv";
