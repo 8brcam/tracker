@@ -821,6 +821,13 @@ export default {
           </summary>
           <div class="drawer-body">
             <p style="font-size:13px;color:#94a3b8;margin-top:0;"><strong>Scratch</strong> &amp; <strong>Cash Catch</strong> stay ON for all shops. Toggle paid games ON as you upload their <code>.html</code> files.</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+              <div>
+                <strong style="font-size:14px;color:#f8fafc;">Bypass Ko-fi Bio Check (Testing Mode)</strong>
+                <div style="font-size:12px;color:#94a3b8;">Turn ON while testing Ko-fi imports without owning the Ko-fi page</div>
+              </div>
+              <label class="switch"><input type="checkbox" onchange="fetch('/api/platform/toggle-kofi-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:savedPwd,skip:this.checked})})"><span class="slider"></span></label>
+            </div>
             <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
               <div>
                 <strong style="font-size:14px;color:#f8fafc;">Custom Branded Game Orders ($35 / $45)</strong>
@@ -1414,6 +1421,15 @@ export default {
         env.SHOP_DATA.put("platform:custom_themes", JSON.stringify(themes)),
         env.SHOP_DATA.put("platform:theme_bundle", JSON.stringify(bundle))
       ]);
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
+
+       if (url.pathname === "/api/platform/toggle-kofi-verify" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      await env.SHOP_DATA.put("platform:skip_kofi_verify", body.skip ? "true" : "false");
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
@@ -2102,9 +2118,42 @@ export default {
           recentOrders: Array.isArray(body.recentOrders) ? body.recentOrders : (existingData.recentOrders || []),
           shopSettings: normalizedSettings,
         };
-        const cleanData = await extractImagesToKV(env, slug, newData);
+                const cleanData = await extractImagesToKV(env, slug, newData);
         await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      }
+
+      if (subPath === "/api/admin/import-kofi" && request.method === "POST") {
+        const meta = await loadStoreMeta(slug);
+        const body = await request.json().catch(() => ({}));
+        if (!await isStoreAdminAuthorized(request, env, slug, meta, body.password)) {
+          return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+        }
+        const shopUrl = String(body.shopUrl || "").trim();
+        if (!/^https:\/\/(www\.)?ko-fi\.com\/[a-zA-Z0-9._-]+/i.test(shopUrl)) {
+          return new Response(JSON.stringify({ error: "Enter a valid https://ko-fi.com link." }), { status: 400, headers: jsonHeaders });
+        }
+        const targetUrl = shopUrl.replace(/\/+$/, "").endsWith("/shop") ? shopUrl : shopUrl.replace(/\/+$/, "") + "/shop";
+        const pageRes = await fetch(targetUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
+        const html = await pageRes.text();
+        const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
+        if (!skipVerify && body.verifyCode && !html.includes(String(body.verifyCode))) {
+          return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
+        }
+        const items = [];
+        for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+          try {
+            const parsed = JSON.parse(m[1]);
+            const list = Array.isArray(parsed) ? parsed : (parsed["@graph"] || [parsed]);
+            for (const p of list) {
+              if (p["@type"] === "Product" && p.name && items.length < 6) {
+                const img = Array.isArray(p.image) ? p.image[0] : (p.image || "");
+                items.push({ name: String(p.name).slice(0, 90), price: parseFloat(p.offers?.price) || 10, stock: 10, images: [img || "https://placehold.co"], shortDesc: String(p.description || p.name).slice(0, 100), fullDesc: String(p.description || "Imported from Ko-fi.") });
+              }
+            }
+          } catch (e) {}
+        }
+        return new Response(JSON.stringify({ items }), { headers: jsonHeaders });
       }
 
       // 5. SUBMIT REVIEW (POST /s/<slug>/api/review & /api/reviews/submit)
