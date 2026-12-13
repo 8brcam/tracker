@@ -2138,7 +2138,14 @@ export default {
         const pageRes = await fetch(profileUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         const html = await pageRes.text();
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
-        if (!skipVerify && body.verifyCode && !html.includes(String(body.verifyCode))) {
+        let bioHtml = html;
+        if (/\/s\/[a-z0-9]+/i.test(shopUrl)) {
+          const creatorUser = html.match(/ko-fi\.com\/([a-zA-Z0-9._-]{3,40})/i)?.[1];
+          if (creatorUser && !["s", "shop", "gallery", "post"].includes(creatorUser.toLowerCase())) {
+            bioHtml = await (await fetch(`https://ko-fi.com{creatorUser}`, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+          }
+        }
+        if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
         }
          const items = [];
