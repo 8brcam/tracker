@@ -2161,8 +2161,10 @@
             </div>
 
             <div id="editorList"></div>
-            <div style="text-align:center; margin:15px 0 28px;">
-                <button class="btn-pink" style="background:#fff; color:#d85a82; border:1.5px solid #d85a82;" onclick="addNewProduct()">+ Add New Product</button>
+            
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:15px 0 28px;">
+                <button type="button" class="btn-pink" style="background:#fff; color:#d85a82; border:1.5px solid #d85a82;" onclick="addNewProduct()">+ Add New Product</button>
+                <button type="button" class="btn-pink" onclick="openImportProductsModal()">Import from Etsy / Ko-fi</button>
             </div>
 
             <h3 style="font-family:'Playfair Display', serif; color:#b76e79; border-top:1.5px solid #f8dce4; padding-top:20px; margin-bottom:10px;">2. Approved Customer Reviews</h3>
@@ -6371,9 +6373,102 @@ function printPickList() {
             </div>
             <label class="ed-label">Your Website URL</label>
             <input type="url" id="customOrderUrlInput" class="ed-input" required placeholder="https://yourwebsite.com" style="margin-bottom: 16px;">
-            <button type="submit" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.95rem;">Continue to Payment</button>
+                        <button type="submit" class="btn-pink" style="width: 100%; padding: 12px; font-size: 0.95rem;">Continue to Payment</button>
         </form>
     </div>
 </div>
+
+<div class="modal-overlay" id="importProductsModal" style="z-index:2720;" onclick="if(event.target.id==='importProductsModal')this.style.display='none'">
+  <div class="modal-box" style="max-width:520px;grid-template-columns:1fr;padding:24px 22px;text-align:left;">
+    <button type="button" class="modal-close" onclick="document.getElementById('importProductsModal').style.display='none'">&times;</button>
+    <h3 style="font-family:'Playfair Display',serif;color:var(--primary-pink);font-size:1.45rem;margin-bottom:4px;">Import from Etsy or Ko-fi</h3>
+    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px;">Only import listings and photos that you own the rights to sell.</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <button type="button" id="impTabEtsyBtn" class="category-pill active" style="flex:1;" onclick="switchImportTab('etsy')">Etsy CSV Upload</button>
+      <button type="button" id="impTabKofiBtn" class="category-pill" style="flex:1;" onclick="switchImportTab('kofi')">Ko-fi Shop Link</button>
+    </div>
+        <div id="impModalBody"></div>
+  </div>
+</div>
+<script>
+let impCandidates = [];
+function getKofiCode() {
+  let h = 0;
+  for (let i = 0; i < STORE_SLUG.length; i++) h = ((h << 5) - h) + STORE_SLUG.charCodeAt(i);
+  return "MLSP-" + String(Math.abs(h) % 9000 + 1000);
+}
+function openImportProductsModal() {
+  impCandidates = [];
+  switchImportTab("etsy");
+  document.getElementById("importProductsModal").style.display = "flex";
+}
+function switchImportTab(tab) {
+  document.getElementById("impTabEtsyBtn").classList.toggle("active", tab === "etsy");
+  document.getElementById("impTabKofiBtn").classList.toggle("active", tab === "kofi");
+  document.getElementById("impModalBody").innerHTML = tab === "etsy"
+        ? `<p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Shop Manager &rarr; Settings &rarr; Options &rarr; Download Data &rarr; CSV. <button type="button" onclick="dlSampleCsv()" style="background:none;border:none;color:var(--primary-pink);font-weight:600;text-decoration:underline;cursor:pointer;">Sample CSV</button></p><input type="file" accept=".csv" class="ed-input" onchange="readEtsyCsv(event)"><div id="impResultsArea"></div>`
+    : `<p style="font-size:0.78rem;margin-bottom:8px;">Paste <strong style="color:var(--primary-pink);">${getKofiCode()}</strong> in your Ko-fi bio, then paste your shop link:</p><div style="display:flex;gap:8px;margin-bottom:8px;"><input type="url" id="kofiUrlIn" class="ed-input" placeholder="https://ko-fi.com" style="margin:0;"><button type="button" id="kofiGoBtn" class="btn-pink" onclick="fetchKofiItems()">Fetch</button></div><div id="impResultsArea"></div>`;
+}
+function dlSampleCsv() {
+  const csv = 'TITLE,DESCRIPTION,PRICE,QUANTITY,IMAGE1\n"A6 Cash Envelope","Frosted envelope with gold label",6.50,15,"https://placehold.co"\n"100 Savings Challenge","Laminated tracker for A6 binder",12.00,20,"https://placehold.co"';
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "sample-etsy.csv";
+  a.click();
+}
+function readEtsyCsv(e) {
+  const f = e.target.files?.[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const lines = String(r.result || "").split(/\r?\n/).filter(Boolean);
+    const parseLine = (l) => (l.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || []).map(s => s.replace(/^"|"$/g, "").replace(/""/g, '"'));
+    const hdr = parseLine(lines[0]).map(h => h.trim().toUpperCase());
+    const iT = hdr.indexOf("TITLE"), iD = hdr.indexOf("DESCRIPTION"), iP = hdr.indexOf("PRICE"), iQ = hdr.indexOf("QUANTITY"), iI = hdr.indexOf("IMAGE1");
+    impCandidates = lines.slice(1).map(l => parseLine(l)).filter(c => c[iT]).map(c => ({
+      selected: true, name: c[iT].slice(0, 90), price: parseFloat(c[iP]) || 10, stock: parseInt(c[iQ], 10) || 10,
+      images: [c[iI]?.startsWith("http") ? c[iI] : "https://placehold.co"],
+      shortDesc: (c[iD] || "Imported item").slice(0, 100), fullDesc: c[iD] || "Imported from Etsy."
+    }));
+        showImportPreview();
+  };
+  r.readAsText(f);
+}
+async function fetchKofiItems() {
+  const shopUrl = document.getElementById("kofiUrlIn")?.value.trim();
+  const area = document.getElementById("impResultsArea");
+  if (!shopUrl) return;
+  area.innerHTML = "<p style='font-size:0.8rem;'>Fetching Ko-fi listings...</p>";
+  const res = await fetch(apiUrl("/api/admin/import-kofi"), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ shopUrl, verifyCode: getKofiCode() })
+  });
+  const data = await res.json();
+  if (!res.ok) { area.innerHTML = `<p style='color:#c04055;font-size:0.8rem;'>${escapeHtml(data.error)}</p>`; return; }
+  impCandidates = (data.items || []).map(x => ({ ...x, selected: true }));
+  showImportPreview();
+}
+function showImportPreview() {
+  const area = document.getElementById("impResultsArea");
+  if (!impCandidates.length) { area.innerHTML = "<p style='color:#c04055;font-size:0.8rem;'>No products found.</p>"; return; }
+  area.innerHTML = `<div style="max-height:190px;overflow-y:auto;margin:8px 0;">` + impCandidates.map((it, i) => `
+    <label style="display:flex;align-items:center;gap:8px;padding:5px;border-bottom:1px solid var(--soft-pink);font-size:0.82rem;">
+      <input type="checkbox" checked onchange="impCandidates[${i}].selected=this.checked">
+      <img src="${escapeHtml(it.images[0])}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;">
+      <span style="flex:1;">${escapeHtml(it.name)}</span>
+      <strong>${getCurrencySymbol()}${Number(it.price).toFixed(2)}</strong>
+    </label>`).join("") + `</div><button type="button" class="btn-pink" style="width:100%;" onclick="finishImport()">Import Selected</button>`;
+}
+function finishImport() {
+  const chosen = impCandidates.filter(c => c.selected);
+  chosen.forEach(it => editorItems.unshift({
+    id: "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    name: it.name, price: it.price, stock: it.stock || 10, category: "",
+    image: it.images[0], images: it.images, shortDesc: it.shortDesc, fullDesc: it.fullDesc, youtube: ""
+  }));
+  markEditorDirty(); renderEditor();
+  document.getElementById("importProductsModal").style.display = "none";
+  showBoutiqueNotice("Imported!", `Added ${chosen.length} item(s) to your editor!`);
+}
+</script>
 </body>
 </html>
