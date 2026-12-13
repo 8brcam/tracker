@@ -653,8 +653,8 @@ export default {
         const event = JSON.parse(rawBody);
         const obj = event.data?.object || {};
 
-        if (event.type === "account.updated") {
-          const slug = obj.metadata?.store_slug;
+           if (event.type === "account.updated") {
+          const slug = obj.metadata?.store_slug || (obj.id ? await env.SHOP_DATA.get(`connect_acct:${obj.id}`) : null);
           if (slug) {
             const meta = await loadStoreMeta(slug);
             if (meta) {
@@ -2574,6 +2574,8 @@ export default {
             accountId = acct.id;
             meta.stripeAccountId = accountId;
             await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+            await env.SHOP_DATA.put(`connect_acct:${accountId}`, slug);
+
           }
 
           const linkParams = new URLSearchParams();
@@ -2658,8 +2660,9 @@ export default {
                 winMessage: rw.winMessage || "Congrats! Your free digital gift is in your basket:",
                 createdAt: Date.now()
               }),
-              { expirationTtl: 172800 }
+            { expirationTtl: 172800 }
             );
+            await env.SHOP_DATA.put(claimLockKey, "1", { expirationTtl: 172800 });
             return new Response(
               JSON.stringify({
                 rewardType: "digital_product",
