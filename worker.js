@@ -2151,10 +2151,11 @@ export default {
           const itemRes = await fetch(`https://ko-fi.com/s/${code}`, { headers: { "User-Agent": "Mozilla/5.0" } });
           if (!itemRes.ok) continue;
           const itemHtml = await itemRes.text();
-          const title = (itemHtml.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] || "").replace(/\s*-\s*[^-]+'s Ko-fi Shop.*$/i, "").trim();
+          const decodeHtml = (s) => String(s || "").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+          const title = decodeHtml(itemHtml.match(/property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1] || "").replace(/\s*-\s*[^-]+'s Ko-fi Shop.*$/i, "").trim();
           if (!title) continue;
           const img = itemHtml.match(/property=["']og:image["'][^>]*content=["']([^"']+)/i)?.[1] || "";
-          const desc = (itemHtml.match(/property=["']og:description["'][^>]*content=["']([^"']+)/i)?.[1] || title).trim();
+          const desc = decodeHtml(itemHtml.match(/property=["']og:description["'][^>]*content=["']([^"']+)/i)?.[1] || title).trim();
           const priceMatch = itemHtml.match(/(?:USD|GBP|EUR|CAD|AUD|\$|£|€)\s*([0-9]+(?:\.[0-9]{1,2})?)/);
           items.push({ name: title.slice(0, 90), price: priceMatch ? parseFloat(priceMatch[1]) : 5, stock: 10, images: img ? [img] : [], shortDesc: desc.slice(0, 100), fullDesc: desc });
         }
