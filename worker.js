@@ -826,7 +826,7 @@ export default {
                 <strong style="font-size:14px;color:#f8fafc;">Bypass Ko-fi Bio Check (Testing Mode)</strong>
                 <div style="font-size:12px;color:#94a3b8;">Turn ON while testing Ko-fi imports without owning the Ko-fi page</div>
               </div>
-              <label class="switch"><input type="checkbox" onchange="fetch('/api/platform/toggle-kofi-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:savedPwd,skip:this.checked})})"><span class="slider"></span></label>
+             <label class="switch"><input type="checkbox" id="skipKofiVerifyChk" onchange="localStorage.setItem('skip_kofi',this.checked?'1':'0');fetch('/api/platform/toggle-kofi-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:savedPwd,skip:this.checked})})"><span class="slider"></span></label>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
               <div>
@@ -1284,6 +1284,7 @@ export default {
           document.getElementById("loginBox").style.display = "none";
           document.getElementById("dashArea").style.display = "block";
           document.getElementById("refreshTopBtn").style.display = "inline-block";
+          if (document.getElementById("skipKofiVerifyChk")) document.getElementById("skipKofiVerifyChk").checked = localStorage.getItem("skip_kofi") === "1";
           if (data.globalNotice) document.getElementById("noticeMsg").value = data.globalNotice;
           const directList = data.directNotices || [];
           document.getElementById("activeStoreNotices").innerHTML = directList.length
