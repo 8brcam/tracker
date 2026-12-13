@@ -2945,10 +2945,10 @@
             const fileList = document.getElementById("revInputPhoto").files;
             const photoFile = (fileList && fileList.length > 0) ? fileList.item(0) : null;
 
-                        const tsInput = document.querySelector('#customerReviewForm input[name="cf-turnstile-response"]');
-            const turnstileToken = tsInput ? tsInput.value : (window.turnstile ? turnstile.getResponse() : "");
+            const tsInput = document.querySelector('#customerReviewForm input[name="cf-turnstile-response"]');
+            const turnstileToken = tsInput ? tsInput.value : "";
             if (!turnstileToken) {
-                alert("Security check didn't load yet. Please refresh the page and try again.");
+                alert("Please complete the quick security check before submitting.");
                 return;
             }
 
@@ -2972,8 +2972,10 @@
                 }
             } catch (err) {
                 alert("Connection error. Please try again.");
-            } finally {
-                if (window.turnstile) turnstile.reset();
+                } finally {
+                if (window.turnstile && document.querySelector('#reviewTurnstileBox iframe')) {
+                    turnstile.reset('#reviewTurnstileBox');
+                }
                 btn.innerText = "Submit Review for Approval";
                 btn.disabled = false;
             }
