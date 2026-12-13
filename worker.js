@@ -2143,8 +2143,9 @@ export default {
         }
         const items = [];
         const pidMatch = html.match(/pageId["']?\s*[:=]\s*["']([A-Z0-9]{6,16})["']/i) || html.match(/data-page-id=["']([A-Z0-9]{6,16})["']/i);
-        if (pidMatch) {
-          const apiRes = await fetch(`https://ko-fi.com{pidMatch[1]}&pageNumber=1&pageSize=6`, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
+        
+          if (pidMatch) {
+          const apiRes = await fetch(`https://ko-fi.com/api/shop-items?pageId=${pidMatch[1]}&pageNumber=1&pageSize=6`, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" } });
           if (apiRes.ok) {
             const shopJson = await apiRes.json().catch(() => ({}));
             const rawItems = shopJson.Items || shopJson.items || (Array.isArray(shopJson) ? shopJson : []);
@@ -2152,8 +2153,7 @@ export default {
               const title = p.Name || p.name || "";
               if (!title) continue;
               const rawImg = p.PreviewImageUrl || (Array.isArray(p.Thumbnails) && p.Thumbnails[0]?.Url) || "";
-              const imgUrl = rawImg.startsWith("http") ? rawImg : (rawImg ? "https://ko-fi.com" + rawImg : "");
-              items.push({ name: String(title).slice(0, 90), price: parseFloat(p.Price ?? p.price) || 0, stock: Number.isFinite(Number(p.RemainingStock)) ? Number(p.RemainingStock) : 10, images: imgUrl ? [imgUrl] : [], shortDesc: String(p.Description || title).replace(/<[^>]*>/g, "").slice(0, 100), fullDesc: String(p.Description || "Imported from Ko-fi.").replace(/<[^>]*>/g, "") });
+              const imgUrl = rawImg.startsWith("http") ? rawImg : (rawImg ? "https://ko-fi.com" + rawImg : "");  items.push({ name: String(title).slice(0, 90), price: parseFloat(p.Price ?? p.price) || 0, stock: Number.isFinite(Number(p.RemainingStock)) ? Number(p.RemainingStock) : 10, images: imgUrl ? [imgUrl] : [], shortDesc: String(p.Description || title).replace(/<[^>]*>/g, "").slice(0, 100), fullDesc: String(p.Description || "Imported from Ko-fi.").replace(/<[^>]*>/g, "") });
             }
           }
         }
