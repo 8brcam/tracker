@@ -353,6 +353,71 @@ export default {
       });
     }
 
+        // =========================================================================
+    // PLATFORM FEEDBACK FORM (POST /api/feedback)
+    // =========================================================================
+    if (url.pathname === "/api/feedback" && request.method === "POST") {
+      try {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const fbLimitKey = `fb_limit:${ip}`;
+        if (await env.SHOP_DATA.get(fbLimitKey)) {
+          return new Response(
+            JSON.stringify({ error: "Please wait a few minutes before sending another note." }),
+            { status: 429, headers: jsonHeaders }
+          );
+        }
+
+        const body = await request.json();
+        const token = body.turnstileToken;
+        if (!token) {
+          return new Response(
+            JSON.stringify({ error: "Please complete the security check." }),
+            { status: 400, headers: jsonHeaders }
+          );
+        }
+
+        const verifyRes = await fetch("https://cloudflare.com", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `secret=${encodeURIComponent(env.TURNSTILE_SECRET_KEY)}&response=${encodeURIComponent(token)}&remoteip=${encodeURIComponent(ip)}`,
+        });
+        const verifyOutcome = await verifyRes.json();
+        if (!verifyOutcome.success) {
+          return new Response(
+            JSON.stringify({ error: "Security check failed. Please try again." }),
+            { status: 403, headers: jsonHeaders }
+          );
+        }
+
+        const senderEmail = String(body.email || "").trim().slice(0, 120);
+        const message = String(body.message || "").replace(/<[^>]*>?/gm, "").trim().slice(0, 2000);
+        if (!message) {
+          return new Response(
+            JSON.stringify({ error: "Please enter a message." }),
+            { status: 400, headers: jsonHeaders }
+          );
+        }
+
+        await sendEmail(env, {
+          to: env.ADMIN_EMAIL,
+          replyTo: senderEmail.includes("@") ? senderEmail : undefined,
+          subject: "New MyLittleShopPage Feedback",
+          html: `
+            <div style="font-family:sans-serif;max-width:500px;padding:20px;border:1px solid #f8dce4;border-radius:14px;">
+              <h3 style="color:#d85a82;margin-top:0;">New Platform Feedback</h3>
+              <p><strong>From:</strong> ${senderEmail || "Anonymous"}</p>
+              <p style="white-space:pre-line;background:#fdf6f8;padding:12px;border-radius:8px;">${message}</p>
+            </div>
+          `,
+        });
+
+        await env.SHOP_DATA.put(fbLimitKey, "1", { expirationTtl: 300 });
+        return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+      }
+    }
+
     // =========================================================================
     // A. SAAS PLATFORM SIGNUP (POST /api/signup)
     // =========================================================================
