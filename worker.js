@@ -2140,9 +2140,16 @@ export default {
         const skipVerify = (await env.SHOP_DATA.get("platform:skip_kofi_verify")) === "true";
                 const getMeta = (src, prop) => src.match(new RegExp(`(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)`, "i"))?.[1] || src.match(new RegExp(`content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, "i"))?.[1] || "";
         let bioHtml = html;
-        const pCheck = String(body.profileCheckUrl || "").trim();
-        if (/^https:\/\/(www\.)?ko-fi\.com\/[a-zA-Z0-9._-]+/i.test(pCheck)) {
-          bioHtml = await (await fetch(pCheck, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+        if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
+          const shopOwner = html.match(/-\s*([^<'"]+?)(?:&#x27;|')s Ko-fi Shop/i)?.[1]?.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+          const pageId = html.match(/["']?pageId["']?\s*[:=]\s*["']([A-Z0-9]{6,16})["']/i)?.[1];
+          for (const handle of [shopOwner, pageId].filter(Boolean)) {
+            const pRes = await fetch(`https://ko-fi.com/${handle}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+            if (pRes.ok) {
+              const pHtml = await pRes.text();
+              if (pHtml.includes(String(body.verifyCode))) { bioHtml = pHtml; break; }
+            }
+          }
         }
         if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
           return new Response(JSON.stringify({ error: `Code ${body.verifyCode} not found in your Ko-fi bio yet.` }), { status: 403, headers: jsonHeaders });
