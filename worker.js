@@ -1148,6 +1148,7 @@ export default {
                       <option value="unlimited">Unlimited VIP Free</option>
                       <option value="expire">Expire Trial Now</option>
                     </select>
+                    <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="giftCustomGame('\${esc(s.slug)}')">+ Gift Game</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="msgStore('\${esc(s.slug)}')">Message</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="sendResetEmail('\${esc(s.slug)}',this)">Reset Email</button>
                     <button class="danger" style="padding:5px 9px;font-size:11px;" onclick="delStore('\${esc(s.slug)}')">Delete</button>
@@ -1255,6 +1256,18 @@ export default {
               </div>
             </div>\`;
           }).join("");
+        }
+                async function giftCustomGame(slug){
+          const label = prompt("Custom Game Title for /" + slug + ":", "Custom Branded Game");
+          if(!label) return;
+          const file = prompt("Game HTML file path (e.g. /her-game.html or /cashcatch.html):", "/cashcatch.html");
+          if(!file) return;
+          const r = await fetch("/api/platform/gift-custom", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, slug, label: label.trim(), file: file.trim() })
+          });
+          if(r.ok){ alert("Custom game gifted & delivered to /" + slug + "!"); loadDash(); }
+          else { alert("Error gifting custom game."); }
         }
         function msgStore(slug){ document.getElementById("noticeSlug").value = slug; document.getElementById("noticeCard").scrollIntoView({behavior:"smooth"}); document.getElementById("noticeMsg").focus(); }
         async function clearDirectNotice(slug){ await fetch("/api/platform/set-notice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,message:""})}); loadDash(); }
@@ -1410,6 +1423,44 @@ export default {
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
+        if (url.pathname === "/api/platform/gift-custom" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const slug = sanitizeSlug(body.slug);
+      const label = String(body.label || "Custom Branded Game").trim();
+      const rawFile = String(body.file || "/cashcatch.html").trim();
+      const file = rawFile.startsWith("/") ? rawFile : "/" + rawFile;
+      const meta = await loadStoreMeta(slug);
+      if (!meta) return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
+
+      if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
+      const giftedOrder = {
+        id: "cust_" + Date.now(),
+        slug,
+        storeName: meta.storeName || slug,
+        ownerEmail: meta.ownerEmail || "",
+        type: "custom_standard",
+        baseGame: label,
+        holiday: "",
+        websiteUrl: `${url.origin}/${slug}`,
+        status: "delivered",
+        file,
+        label,
+        createdAt: new Date().toISOString()
+      };
+      meta.customOrders.push(giftedOrder);
+      await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+
+      const queueRaw = await env.SHOP_DATA.get("platform:custom_orders");
+      const queue = queueRaw ? JSON.parse(queueRaw) : [];
+      queue.unshift(giftedOrder);
+      await env.SHOP_DATA.put("platform:custom_orders", JSON.stringify(queue.slice(0, 200)));
+
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
+
     if (url.pathname === "/api/platform/deliver-custom" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
@@ -1518,10 +1569,15 @@ export default {
         const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
         const shopSettings = normalizeShopSettings(parsed.shopSettings, meta.storeName);
 
-                const unlockedSet = new Set([
+                        const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
+        const unlockedSet = new Set([
           ...GAME_CATALOG.standard.filter(g => g.free).map(g => g.id),
-          ...(meta.unlockedGames || [])
+          ...(meta.unlockedGames || []),
+          ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
         ]);
+        const effectiveUnlockedThemes = isVipStore
+          ? [...new Set([...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
+          : (meta.unlockedThemes || []);
                 const gameToggles = shopSettings.gameToggles || {};
         const deliveredCustoms = (meta.customOrders || [])
           .filter(o => o.status === "delivered" && o.file)
@@ -1573,7 +1629,7 @@ export default {
             },
             platformThemes,
             themeBundle,
-            unlockedThemes: meta.unlockedThemes || [],
+            unlockedThemes: effectiveUnlockedThemes,
            gameCatalog: await getEffectiveGameCatalog(env),
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
@@ -1893,11 +1949,18 @@ export default {
           env.SHOP_DATA.get("platform:custom_themes"),
           env.SHOP_DATA.get("platform:theme_bundle")
         ]);
-        const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
+                const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
         const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
         const platformNotice = directNoticeRaw
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
+        const isVipFree = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
+        const allUnlockedThemes = isVipFree
+          ? [...new Set([...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
+          : (meta.unlockedThemes || []);
+        const allUnlockedGames = isVipFree
+          ? [...new Set([...(meta.unlockedGames || []), ...effectiveCatalog.standard.map(g => g.id), ...effectiveCatalog.seasonal.map(g => g.id)])]
+          : (meta.unlockedGames || []);
 
                 return new Response(
           JSON.stringify({
@@ -1906,9 +1969,9 @@ export default {
             platformNotice,
             platformThemes,
             themeBundle,
-            unlockedThemes: meta.unlockedThemes || [],
+            unlockedThemes: allUnlockedThemes,
             gameCatalog: effectiveCatalog,
-            unlockedGames: meta.unlockedGames || [],
+            unlockedGames: allUnlockedGames,
             customOrders: meta.customOrders || [],
               billing: {
               planStatus: meta.planStatus,
@@ -1950,9 +2013,10 @@ export default {
           body.shopSettings || existingData.shopSettings,
           meta.storeName
         );
-        const FREE_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+         const FREE_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+        const isVipFree = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
         const chosenTheme = normalizedSettings.siteTheme || "pink";
-        if (!FREE_KEYS.has(chosenTheme) && !(meta.unlockedThemes || []).includes(chosenTheme)) {
+        if (!FREE_KEYS.has(chosenTheme) && !isVipFree && !(meta.unlockedThemes || []).includes(chosenTheme)) {
           const themesRaw = await env.SHOP_DATA.get("platform:custom_themes");
           const allThemes = themesRaw ? JSON.parse(themesRaw) : {};
           const tObj = allThemes[chosenTheme];
