@@ -1336,30 +1336,32 @@
 
                     <!-- Large Responsive Game Screen -->
                     <div style="padding: 8px;">
-                        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: min(460px, 60dvh); background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
+                        <div id="gameFrameWrap" style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: min(515px, 68dvh); background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
                             <iframe id="activeGameFrame" src="" scrolling="no" style="width: 100%; height: 100%; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
+
+                            <!-- Unlocked Discount / Digital Prize Overlay Card -->
+                            <div id="customGamePromoBanner" style="display: none; position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25; background: var(--card-bg); border: 2px solid var(--primary-pink); border-radius: 16px; padding: 12px 12px 10px; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);">
+                                <button type="button" onclick="document.getElementById('customGamePromoBanner').style.display='none'" aria-label="Dismiss prize popup" style="position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--soft-pink); background: var(--bg-color); color: var(--text-muted); font-size: 1rem; line-height: 1; cursor: pointer;">&times;</button>
+                                <div id="cgPromoMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 5px; padding-right: 18px;"></div>
+                                <div style="display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+                                    <span id="cgPromoCode" style="font-weight: 800; font-size: 0.92rem; color: var(--primary-pink); background: var(--bg-color); padding: 3px 10px; border-radius: 8px; border: 1px solid var(--soft-pink);"></span>
+                                    <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Added to Basket!</span>
+                                </div>
+                                <button type="button" class="btn-pink" style="width: 100%; padding: 9px 14px; font-size: 0.85rem;" onclick="closeGamesModal(); document.getElementById('basketDrawer').classList.add('open');">
+                                    View Basket &amp; Checkout
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Play-to-Reveal Progress Bar (Shown on Custom Games) -->
-                        <div id="customGameProgressWrap" style="display: none; margin-top: 10px; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 14px; padding: 10px 12px; text-align: center;">
-                            <div id="cgProgressLabel" style="font-size: 0.78rem; font-weight: 600; color: var(--text-dark); margin-bottom: 6px;">Tap the game above to start unlocking your mystery discount!</div>
-                            <div style="width: 100%; height: 8px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
+                        <div id="customGameProgressWrap" style="display: none; margin-top: 8px; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 14px; padding: 8px 12px; text-align: center;">
+                            <div id="cgProgressLabel" style="font-size: 0.76rem; font-weight: 600; color: var(--text-dark); margin-bottom: 5px;">Tap the game above to start unlocking your mystery discount!</div>
+                            <div style="width: 100%; height: 7px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
                                 <div id="cgProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--rose-gold), var(--primary-pink)); border-radius: 99px; transition: width 0.25s linear;"></div>
                             </div>
                         </div>
-
-                        <!-- Unlocked Discount / Digital Prize Card -->
-                        <div id="customGamePromoBanner" style="display: none; margin-top: 10px; background: var(--bg-color); border: 1.5px dashed var(--primary-pink); border-radius: 14px; padding: 10px 12px; text-align: center;">
-                            <div id="cgPromoMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;"></div>
-                            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                                <span id="cgPromoCode" style="font-weight: 800; font-size: 0.95rem; color: var(--primary-pink); background: var(--card-bg); padding: 3px 10px; border-radius: 8px; border: 1px solid var(--soft-pink);"></span>
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Added to Basket!</span>
-                            </div>
-                            <button type="button" class="btn-pink" style="width: 100%; padding: 9px 14px; font-size: 0.85rem;" onclick="closeGamesModal(); document.getElementById('basketDrawer').classList.add('open');">
-                                View Basket &amp; Checkout
-                            </button>
-                        </div>
                     </div>
+
 
                 </div>
             </div>
@@ -1507,8 +1509,6 @@
                     }
 
                     if (progWrap) progWrap.style.display = 'none';
-                    const frameWrap = document.getElementById('gameFrameWrap');
-                    if (frameWrap) frameWrap.style.height = 'min(340px, 44dvh)';
                     if (banner) {
                         document.getElementById('cgPromoMsg').textContent = rType === 'digital_product'
                             ? `${winMessage} Add any item to your basket to check out with your free gift!`
@@ -1517,7 +1517,6 @@
                             ? `FREE: ${data.freeProductName || 'Digital Prize'}`
                             : `${code} (${discountText})`;
                         banner.style.display = 'block';
-                        banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }
                     updateBasketUI();
                 } catch (err) {
@@ -1575,8 +1574,6 @@
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
 
-                                const frameWrap = document.getElementById('gameFrameWrap');
-                if (frameWrap) frameWrap.style.height = 'min(460px, 60dvh)';
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
                 const barEl = document.getElementById('cgProgressBar');
@@ -1591,7 +1588,6 @@
 
                              if (savedClaim && appliedPromoCode && appliedPromoCode === savedClaim.token && Date.now() < savedClaim.expiresAt) {
                             progWrap.style.display = 'none';
-                            if (frameWrap) frameWrap.style.height = 'min(340px, 44dvh)';
                             if (banner) {
                                 const isSavedGift = savedClaim.rewardType === 'digital_product';
                                 document.getElementById('cgPromoMsg').textContent = isSavedGift
