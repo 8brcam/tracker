@@ -2148,7 +2148,7 @@ export default {
             for (const p of list) {
               if (p["@type"] === "Product" && p.name && items.length < 6) {
                 const img = Array.isArray(p.image) ? p.image[0] : (p.image || "");
-                items.push({ name: String(p.name).slice(0, 90), price: parseFloat(p.offers?.price) || 10, stock: 10, images: [img || "https://placehold.co"], shortDesc: String(p.description || p.name).slice(0, 100), fullDesc: String(p.description || "Imported from Ko-fi.") });
+                items.push({ name: String(p.name).slice(0, 90), price: parseFloat(p.offers?.price) || 10, stock: 10, images: [img || "https://placehold.co/600x400/fdf6f8/d85a82.png?text=Ko-fi+Item"], shortDesc: String(p.description || p.name).slice(0, 100), fullDesc: String(p.description || "Imported from Ko-fi.") });
               }
             }
           } catch (e) {}
