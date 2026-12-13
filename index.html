@@ -1507,6 +1507,8 @@
                     }
 
                     if (progWrap) progWrap.style.display = 'none';
+                    const frameWrap = document.getElementById('gameFrameWrap');
+                    if (frameWrap) frameWrap.style.height = 'min(340px, 44dvh)';
                     if (banner) {
                         document.getElementById('cgPromoMsg').textContent = rType === 'digital_product'
                             ? `${winMessage} Add any item to your basket to check out with your free gift!`
@@ -1515,6 +1517,7 @@
                             ? `FREE: ${data.freeProductName || 'Digital Prize'}`
                             : `${code} (${discountText})`;
                         banner.style.display = 'block';
+                        banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }
                     updateBasketUI();
                 } catch (err) {
@@ -1572,6 +1575,8 @@
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
 
+                                const frameWrap = document.getElementById('gameFrameWrap');
+                if (frameWrap) frameWrap.style.height = 'min(460px, 60dvh)';
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
                 const barEl = document.getElementById('cgProgressBar');
@@ -1586,6 +1591,7 @@
 
                              if (savedClaim && appliedPromoCode && appliedPromoCode === savedClaim.token && Date.now() < savedClaim.expiresAt) {
                             progWrap.style.display = 'none';
+                            if (frameWrap) frameWrap.style.height = 'min(340px, 44dvh)';
                             if (banner) {
                                 const isSavedGift = savedClaim.rewardType === 'digital_product';
                                 document.getElementById('cgPromoMsg').textContent = isSavedGift
@@ -1596,6 +1602,7 @@
                                     : `${savedClaim.token} (${savedClaim.discountText})`;
                                 banner.style.display = 'block';
                             }
+
                             } else {
                             const isGift = activeCustomReward.rewardType === 'digital_product';
                             const startPrizeLabel = isGift
