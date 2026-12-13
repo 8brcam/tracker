@@ -2142,7 +2142,7 @@ export default {
         if (/\/s\/[a-z0-9]+/i.test(shopUrl)) {
           const creatorUser = html.match(/ko-fi\.com\/([a-zA-Z0-9._-]{3,40})/i)?.[1];
           if (creatorUser && !["s", "shop", "gallery", "post"].includes(creatorUser.toLowerCase())) {
-            bioHtml = await (await fetch(`https://ko-fi.com{creatorUser}`, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+            bioHtml = await (await fetch(`https://ko-fi.com/${creatorUser}`, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
           }
         }
         if (!skipVerify && body.verifyCode && !bioHtml.includes(String(body.verifyCode))) {
