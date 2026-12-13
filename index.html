@@ -649,7 +649,7 @@
             line-height: 1.7;
         }
 
-        /* --- Slide-Out Basket Drawer --- */
+                /* --- Slide-Out Basket Drawer --- */
         .basket-drawer {
             position: fixed;
             top: 0;
@@ -658,14 +658,16 @@
             width: 100%;
             max-width: 380px;
             height: 100vh;
+            height: 100dvh;
             background: white;
             box-shadow: -10px 0 30px rgba(0,0,0,0.15);
             z-index: 1100;
             transition: transform 0.3s ease;
             display: flex;
             flex-direction: column;
-            padding: 25px;
+            padding: 20px;
         }
+
         .basket-drawer.open { transform: translateX(0); }
         .basket-header {
             display: flex;
@@ -1163,7 +1165,9 @@
             .modal-img { width: 100%; height: auto; min-height: unset; max-height: 55vh; padding: 8px; }
             .modal-content { padding: 20px 18px 24px; }
             .modal-title { font-size: 1.45rem; }
-            .basket-drawer { max-width: 100%; }
+            .basket-drawer { max-width: 100%; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+            .basket-header { padding-bottom: 10px; margin-bottom: 10px; }
+            #shipping-card { padding: 8px 10px !important; margin-bottom: 8px !important; }
             .ed-row-2, .ed-row-3 { grid-template-columns: 1fr; }
         }
 
@@ -1332,7 +1336,7 @@
 
                     <!-- Large Responsive Game Screen -->
                     <div style="padding: 8px;">
-                        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: min(515px, 72dvh); background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
+                        <div id="gameFrameWrap" style="display: flex; justify-content: center; align-items: center; width: 100%; height: min(460px, 60dvh); background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
                             <iframe id="activeGameFrame" src="" scrolling="no" style="width: 100%; height: 100%; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
                         </div>
 
@@ -1344,13 +1348,16 @@
                             </div>
                         </div>
 
-                        <!-- Unlocked Discount Card -->
+                        <!-- Unlocked Discount / Digital Prize Card -->
                         <div id="customGamePromoBanner" style="display: none; margin-top: 10px; background: var(--bg-color); border: 1.5px dashed var(--primary-pink); border-radius: 14px; padding: 10px 12px; text-align: center;">
                             <div id="cgPromoMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;"></div>
-                            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                                 <span id="cgPromoCode" style="font-weight: 800; font-size: 0.95rem; color: var(--primary-pink); background: var(--card-bg); padding: 3px 10px; border-radius: 8px; border: 1px solid var(--soft-pink);"></span>
-                                <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Applied to Basket!</span>
+                                <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Added to Basket!</span>
                             </div>
+                            <button type="button" class="btn-pink" style="width: 100%; padding: 9px 14px; font-size: 0.85rem;" onclick="closeGamesModal(); document.getElementById('basketDrawer').classList.add('open');">
+                                View Basket &amp; Checkout
+                            </button>
                         </div>
                     </div>
 
