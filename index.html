@@ -1768,6 +1768,14 @@
                 <div>
                     <div id="billingPlanText" style="font-size:0.88rem; font-weight:700; color:#3a2e32;">Loading plan status...</div>
                     <div id="stripeConnectText" style="font-size:0.78rem; color:#7a666d;">Checking Stripe payouts...</div>
+                    <details style="margin-top:4px; font-size:0.75rem; color:#7a666d;">
+                        <summary style="cursor:pointer; color:var(--primary-pink); font-weight:600;">Setup tips (takes ~10 secs if you have Stripe)</summary>
+                        <ul style="margin:4px 0 0 16px; line-height:1.45;">
+                            <li><strong>Already have Stripe (from Ko-fi/Etsy)?</strong> Just log in &amp; click Connect</li>
+                            <li><strong>New to Stripe?</strong> Pick <em>Individual</em> (no LLC needed)</li>
+                            <li><strong>Website:</strong> Already pre-filled with your shop link</li>
+                        </ul>
+                    </details>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" id="connectStripeBtn" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;" onclick="startStripeConnect()">Connect Stripe Payouts</button>
