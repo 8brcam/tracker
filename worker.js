@@ -1619,6 +1619,41 @@ export default {
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
+            // =========================================================================
+    // STRIPE STANDARD OAUTH CALLBACK (GET /api/stripe/oauth-callback)
+    // =========================================================================
+    if (url.pathname === "/api/stripe/oauth-callback" && request.method === "GET") {
+      const code = url.searchParams.get("code");
+      const stateSlug = sanitizeSlug(url.searchParams.get("state"));
+      if (!code || !stateSlug) {
+        return Response.redirect(`${url.origin}/${stateSlug || ""}?stripe_error=1#admin`, 302);
+      }
+      const meta = await loadStoreMeta(stateSlug);
+      if (!meta) return Response.redirect(`${url.origin}/`, 302);
+
+      const tokenParams = new URLSearchParams();
+      tokenParams.append("grant_type", "authorization_code");
+      tokenParams.append("code", code);
+
+        const tokenRes = await fetch("https://connect.stripe.com/oauth/token", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: tokenParams.toString(),
+      });
+      const tokenData = await tokenRes.json();
+      if (tokenRes.ok && tokenData.stripe_user_id) {
+        meta.stripeAccountId = tokenData.stripe_user_id;
+        meta.stripeChargesEnabled = true;
+        await env.SHOP_DATA.put(`store:${stateSlug}:meta`, JSON.stringify(meta));
+        await env.SHOP_DATA.put(`connect_acct:${tokenData.stripe_user_id}`, stateSlug);
+        return Response.redirect(`${url.origin}/${stateSlug}?stripe_connected=true#admin`, 302);
+      }
+      return Response.redirect(`${url.origin}/${stateSlug}?stripe_error=1#admin`, 302);
+    }
+
         // =========================================================================
     // MULTI-TENANT STORE ROUTING (/<slug>...)
     // =========================================================================
@@ -2649,93 +2684,28 @@ export default {
         }
       }
 
-      // 8. STRIPE CONNECT EXPRESS ONBOARDING (POST /s/<slug>/api/stripe/connect)
+            // 8. STRIPE CONNECT STANDARD OAUTH (POST /<slug>/api/stripe/connect)
       if (subPath === "/api/stripe/connect" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
-          if (!meta) {
-            return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-          }
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
 
           const body = await request.json().catch(() => ({}));
           const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
-          if (!authorized) {
-            return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
-          }
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
-          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
-          let accountId = meta.stripeAccountId;
+          const clientId = env.STRIPE_CLIENT_ID || "ca_VlEqJFkteV0tUuwlGATgNtK5OTvfMQpJ";
+          const oauthUrl = new URL("https://connect.stripe.com/oauth/authorize");
+          oauthUrl.searchParams.set("response_type", "code");
+          oauthUrl.searchParams.set("client_id", clientId);
+          oauthUrl.searchParams.set("scope", "read_write");
+          oauthUrl.searchParams.set("state", slug);
+          oauthUrl.searchParams.set("redirect_uri", `${url.origin}/api/stripe/oauth-callback`);
+          oauthUrl.searchParams.set("stripe_user[email]", meta.ownerEmail || "");
+          oauthUrl.searchParams.set("stripe_user[url]", `${url.origin}/${slug}`);
+          oauthUrl.searchParams.set("stripe_user[business_type]", "individual");
 
-            if (!accountId) {
-            const acctRes = await fetch(`https://${stripeHost}/v2/core/accounts`, {
-              method: "POST",
-              headers: {
-                "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-                "Content-Type": "application/json",
-                "Stripe-Version": "2026-11-18.endive",
-              },
-              body: JSON.stringify({
-                contact_email: meta.ownerEmail,
-                display_name: meta.storeName,
-                 identity: {
-                  country: (meta.country || "US").toLowerCase(),
-                  entity_type: "individual",
-                },
-                dashboard: "express",
-                defaults: {
-                  responsibilities: {
-                    fees_collector: "stripe",
-                    losses_collector: "stripe",
-                  },
-                },
-                configuration: {
-                  merchant: {
-                    capabilities: {
-                      card_payments: { requested: true },
-                    },
-                  },
-                },
-                metadata: { store_slug: slug },
-              }),
-            });
-
-            const acct = await acctRes.json();
-            if (!acctRes.ok) {
-              return new Response(
-                JSON.stringify({ error: acct.error?.message || "Failed to create Stripe Connect account." }),
-                { status: 400, headers: jsonHeaders }
-              );
-            }
-            accountId = acct.id;
-            meta.stripeAccountId = accountId;
-            await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
-            await env.SHOP_DATA.put(`connect_acct:${accountId}`, slug);
-
-          }
-
-          const linkParams = new URLSearchParams();
-          linkParams.append("account", accountId);
-          linkParams.append("refresh_url", `${url.origin}/${slug}#admin`);
-          linkParams.append("return_url", `${url.origin}/${slug}?stripe_connected=true#admin`);
-          linkParams.append("type", "account_onboarding");
-
-          const linkRes = await fetch(`https://${stripeHost}/v1/account_links`, {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: linkParams.toString(),
-          });
-          const link = await linkRes.json();
-          if (!linkRes.ok) {
-            return new Response(
-              JSON.stringify({ error: link.error?.message || "Failed to create onboarding link." }),
-              { status: 400, headers: jsonHeaders }
-            );
-          }
-
-          return new Response(JSON.stringify({ url: link.url }), { headers: jsonHeaders });
+          return new Response(JSON.stringify({ url: oauthUrl.toString() }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
