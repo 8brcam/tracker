@@ -2674,11 +2674,16 @@ export default {
                 "Content-Type": "application/json",
                 "Stripe-Version": "2026-11-18.endive",
               },
-              body: JSON.stringify({
+                            body: JSON.stringify({
                 contact_email: meta.ownerEmail,
                 display_name: meta.storeName,
                 identity: {
                   country: (meta.country || "US").toLowerCase(),
+                  entity_type: "individual",
+                },
+                business_profile: {
+                  url: `${url.origin}/${slug}`,
+                  product_description: "Handmade goods and digital downloads",
                 },
                 dashboard: "express",
                 defaults: {
