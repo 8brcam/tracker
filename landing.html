@@ -13,22 +13,21 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MyLittleShopPage | Launch Your Boutique & Digital Storefront" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <script src="https://cloudflare.com" async defer></script>
 
   <style>
-
     :root {
-      --bg-color: #fdf6f8;
+      --bg-color: #faf7f8;
       --card-bg: #ffffff;
-      --primary: #d85a82;
-      --soft: #f8dce4;
-      --accent: #b76e79;
-      --text-dark: #3a2e32;
-      --text-muted: #7a666d;
-      --shadow-tint: rgba(216, 90, 130, 0.12);
+      --primary: #c85a7c;
+      --soft: #f2dfe5;
+      --accent: #475569;
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+      --shadow-tint: rgba(30, 41, 59, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,7 +48,6 @@
       line-height: 1.6;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
-
     /* --- Top Scrolling Announcement Bar --- */
     .top-ticker {
       width: 100%;
@@ -67,7 +65,7 @@
     .ticker-track {
       display: inline-flex;
       width: max-content;
-      animation: tickerScroll 30s linear infinite;
+      animation: tickerScroll 32s linear infinite;
     }
     .top-ticker:hover .ticker-track { animation-play-state: paused; }
     .ticker-group {
@@ -81,14 +79,15 @@
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
+
     /* --- Main Layout (Desktop 2-Column) --- */
     .wrap {
-      max-width: 1080px;
+      max-width: 1100px;
       width: 100%;
       margin: auto;
       padding: 36px 20px 44px;
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
       gap: 36px;
       align-items: start;
     }
@@ -127,10 +126,9 @@
       box-shadow: 0 4px 12px var(--shadow-tint);
       max-width: 100%;
     }
-
     h1 {
       font-family: 'Playfair Display', serif;
-      font-size: clamp(1.85rem, 3.6vw, 2.65rem);
+      font-size: clamp(1.9rem, 3.6vw, 2.7rem);
       line-height: 1.18;
       color: var(--text-dark);
       margin-bottom: 12px;
@@ -147,7 +145,7 @@
 
     /* --- Live Full-Page Theme Switcher --- */
     .theme-bar-wrap {
-      margin-bottom: 20px;
+      margin-bottom: 22px;
       max-width: 100%;
     }
     .theme-bar-label {
@@ -199,6 +197,50 @@
       flex-shrink: 0;
     }
 
+    /* --- Featured Shop Showcase ("Coming Soon" Placeholder) --- */
+    .showcase-shell {
+      background: var(--card-bg);
+      border: 2px solid var(--soft);
+      border-radius: 20px;
+      padding: 6px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 22px var(--shadow-tint);
+    }
+    .showcase-stitched {
+      border: 2px dashed var(--soft);
+      border-radius: 15px;
+      padding: 15px 18px;
+      background: var(--bg-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .showcase-badge {
+      display: inline-block;
+      background: var(--soft);
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .showcase-btn-disabled {
+      background: var(--card-bg);
+      color: var(--text-muted);
+      border: 1.5px dashed var(--accent);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: default;
+      white-space: nowrap;
+    }
     /* --- Stitched Live Packing Slip Preview --- */
     .preview-shell {
       background: var(--card-bg);
@@ -339,7 +381,6 @@
       display: block;
       margin-bottom: 4px;
     }
-
     /* --- Perks List --- */
     .perks {
       list-style: none;
@@ -349,20 +390,20 @@
     .perks li {
       background: var(--card-bg);
       border: 1px solid var(--soft);
-      padding: 11px 14px;
+      padding: 12px 14px;
       border-radius: 14px;
       font-size: 0.88rem;
-      line-height: 1.45;
+      line-height: 1.48;
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 11px;
       box-shadow: 0 4px 12px var(--shadow-tint);
       min-width: 0;
     }
     .perk-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
       background: var(--soft);
       color: var(--primary);
       display: flex;
@@ -420,6 +461,7 @@
       letter-spacing: 0.06em;
       color: var(--accent);
     }
+
     /* --- Signup Card --- */
     .card-outer {
       background: var(--card-bg);
@@ -449,6 +491,7 @@
       color: var(--text-muted);
       margin-bottom: 16px;
     }
+
     label {
       display: block;
       font-size: 0.8rem;
@@ -617,7 +660,6 @@
   </style>
 </head>
 <body>
-  <!-- Top Announcement Ticker -->
   <div class="top-ticker">
     <div class="ticker-track">
       <div class="ticker-group">
@@ -625,50 +667,52 @@
         <span class="ticker-sep">&bull;</span>
         <span>0% Sales Commission &mdash; Keep 100% of Your Orders</span>
         <span class="ticker-sep">&bull;</span>
-        <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
+        <span>1-Click Etsy CSV &amp; Ko-fi Product Importer</span>
         <span class="ticker-sep">&bull;</span>
-        <span>Built-In Watermark &amp; Digital Download Studio</span>
+        <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
       </div>
       <div class="ticker-group" aria-hidden="true">
         <span>14-Day Free Trial &bull; Then $20/mo</span>
         <span class="ticker-sep">&bull;</span>
         <span>0% Sales Commission &mdash; Keep 100% of Your Orders</span>
         <span class="ticker-sep">&bull;</span>
-        <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
+        <span>1-Click Etsy CSV &amp; Ko-fi Product Importer</span>
         <span class="ticker-sep">&bull;</span>
-        <span>Built-In Watermark &amp; Multi-Page PDF Preview Studio</span>
+        <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
       </div>
     </div>
   </div>
 
   <main class="wrap">
     <div class="left-col">
-      <!-- Top Intro & Live Theme Switcher -->
-        <div class="hero-top">
+      <div class="hero-top">
         <div class="brand-header">MyLittleShopPage.com</div>
         <div class="badge">14-Day Free Trial &bull; $20/mo &bull; 0% Sales Commission</div>
         <h1>Set Up Your Small Business Shop in <span>Minutes</span>&mdash;Not Weekends.</h1>
         <p class="sub">
-          Built for independent makers, budgeting creators, and small businesses. <strong>Designed to be effortless on your phone</strong>&mdash;sell handmade goods and instant digital printables, watermark previews automatically, and keep 100% of your sales.
+          Built for independent makers, creators, and small brands. <strong>Designed to be effortless on your phone or laptop</strong>&mdash;sell physical products and instant digital downloads, print packing slips in one click, and keep 100% of your sales.
         </p>
 
         <div class="theme-bar-wrap">
-          <span class="theme-bar-label">Try Your Storefront Themes Live:</span>
+          <span class="theme-bar-label">Preview Storefront Themes Live (From Soft &amp; Warm to Dark &amp; Bold):</span>
           <div class="theme-pills" id="themePills">
-            <button type="button" class="theme-pill active" data-theme="pink">
-              <span class="swatch-dot" style="background:#d85a82;"></span> Rose Gold Pink
-            </button>
-            <button type="button" class="theme-pill" data-theme="forest">
-              <span class="swatch-dot" style="background:#1b4332;"></span> Forest &amp; Brass
+            <button type="button" class="theme-pill active" data-theme="roseSlate">
+              <span class="swatch-dot" style="background:#c85a7c;"></span> Rose &amp; Slate
             </button>
             <button type="button" class="theme-pill" data-theme="minimal">
               <span class="swatch-dot" style="background:#1e293b;"></span> Clean Minimal
+            </button>
+            <button type="button" class="theme-pill" data-theme="forest">
+              <span class="swatch-dot" style="background:#1b4332;"></span> Forest &amp; Brass
             </button>
             <button type="button" class="theme-pill" data-theme="slate">
               <span class="swatch-dot" style="background:#1d4ed8;"></span> Midnight Slate
             </button>
             <button type="button" class="theme-pill" data-theme="obsidian">
               <span class="swatch-dot" style="background:#eab308;"></span> Obsidian Gold
+            </button>
+            <button type="button" class="theme-pill" data-theme="pink">
+              <span class="swatch-dot" style="background:#d85a82;"></span> Rose Gold Pink
             </button>
             <button type="button" class="theme-pill" data-theme="valentine">
               <span class="swatch-dot" style="background:#e11d48;"></span> Valentine's
@@ -682,13 +726,26 @@
           </div>
         </div>
       </div>
-
-      <!-- Live Packing Slip Preview, Comparison, Perks & Developer Note -->
       <div class="hero-details">
+        <div class="showcase-shell">
+          <div class="showcase-stitched">
+            <div style="min-width: 0; flex: 1;">
+              <span class="showcase-badge">Live Storefront Spotlight</span>
+              <div style="font-family: 'Playfair Display', serif; font-size: 1.12rem; font-weight: 700; color: var(--text-dark);">
+                Featured Creator Shop &mdash; Launching Soon
+              </div>
+              <p style="font-size: 0.81rem; color: var(--text-muted); margin-top: 2px; line-height: 1.45;">
+                See a real shop powered by MyLittleShopPage in action. Our flagship storefront is putting on its final touches!
+              </p>
+            </div>
+            <span class="showcase-btn-disabled">Coming Soon</span>
+          </div>
+        </div>
+
         <div class="preview-shell">
           <div class="preview-stitched">
             <div class="preview-top">
-              <div class="preview-shop-name">1-Click Packing Slips</div>
+              <div class="preview-shop-name">1-Click Packing Slips &amp; Pick Lists</div>
               <div class="slip-format-pills">
                 <button type="button" class="slip-pill active" id="pillHalfSheet" onclick="setSlipFormat('half')">Half-Sheet</button>
                 <button type="button" class="slip-pill" id="pillThermal" onclick="setSlipFormat('thermal')">4" &times; 6" Thermal</button>
@@ -699,7 +756,7 @@
               <div class="slip-header-row">
                 <div>
                   <div style="font-family:'Playfair Display',serif; font-weight:700; font-size:1rem; color:var(--primary);" id="slipShopTitle">Your Boutique Shop</div>
-                  <div style="font-size:0.7rem; color:var(--text-muted);">Handmade Goods &amp; Budgeting Favorites</div>
+                  <div style="font-size:0.7rem; color:var(--text-muted);">Handmade Goods &amp; Small Business Favorites</div>
                 </div>
                 <div style="text-align:right; font-size:0.72rem; color:var(--text-dark);">
                   <div><strong>Order:</strong> #ORD-1042</div>
@@ -716,11 +773,11 @@
               <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Packing Checklist:</div>
               <div style="border-top:1px solid var(--soft);">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--soft); font-size:0.82rem;">
-                  <span style="font-weight:500;">1x A6 Frosted Cash Envelope Binder</span>
+                  <span style="font-weight:500;">1x Custom Leather Desk Organizer</span>
                   <span class="slip-item-price" style="font-weight:600; color:var(--primary);">$24.00</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--soft); font-size:0.82rem;">
-                  <span style="font-weight:500;">1x 100 Envelope Savings Challenge (PDF)</span>
+                  <span style="font-weight:500;">1x Monthly Planner Printable Bundle (PDF)</span>
                   <span class="slip-item-price" style="font-weight:600; color:var(--primary);">$8.00</span>
                 </div>
               </div>
@@ -738,57 +795,54 @@
             </div>
           </div>
         </div>
-
         <div class="compare-box">
           <div class="compare-col compare-them">
-            <span class="compare-label">Big Platforms</span>
-            Listing fees, transaction cuts taken from every order, plus external apps just to watermark printables.
+            <span class="compare-label">Big Marketplaces</span>
+            Listing fees, hefty transaction cuts taken from every single sale, and crowded search pages next to competitors.
           </div>
           <div class="compare-col compare-us">
-            <span class="compare-label">Your Shop Here</span>
-            0% sales commission, built-in watermark &amp; PDF preview studio, and 1-click packing slips included.
+            <span class="compare-label">Your Own Shop Here</span>
+            0% sales commission, instant Etsy/Ko-fi product import, automated digital delivery, and 1-click packing slips.
           </div>
         </div>
 
         <ul class="perks">
           <li>
             <span class="perk-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </span>
-            <div><strong>Physical &amp; Digital Products + Auto-Watermarking:</strong> Sell handmade binders AND instant digital printables in one shop. Upload your digital file once, add up to 3 preview photos, and stamp your custom watermark automatically right from your phone.</div>
-          </li>
-          <li>
-            <span class="perk-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            </span>
-            <div><strong>Set Up in a Few Clicks:</strong> Pick a theme, upload photos, and launch right from your phone or laptop&mdash;no coding or web designer needed.</div>
-          </li>
-          <li>
-            <span class="perk-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </span>
-            <div><strong>Keep 100% of Your Sales:</strong> Unlike big platforms that take a cut of every order, we charge <strong>0% commission</strong>. Payouts go straight to your bank via Stripe.</div>
+            <div><strong>0% Sales Commission &amp; Instant Stripe Payouts:</strong> Keep 100% of every order (minus standard Stripe processing). Support for 40+ countries, local currencies, and worldwide or domestic shipping rules.</div>
           </li>
           <li>
             <span class="perk-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </span>
-              <div>
-              <strong>2 Free Mini-Games + Upcoming Add-Ons:</strong> Every shop starts with <strong>Scratch</strong> &amp; <strong>Cash Catch</strong> included free. Extra arcade games ($7 each or $15 bundle), 20 Seasonal Holiday games ($9 each or $45 All-Seasons VIP bundle), and <strong>Custom Branded Games ($35)</strong> built straight from your website with an editable discount code or free digital product prize are rolling out soon!
-              <div>
-                <button type="button" class="inline-pill-btn" onclick="openCashCatch()">Play Cash Catch Demo</button>
-              </div>
-            </div>
+            <div><strong>Import From Etsy or Ko-fi in Seconds:</strong> Already selling elsewhere? Upload your Etsy CSV or paste a Ko-fi link to import your titles, descriptions, prices, and photos automatically.</div>
+          </li>
+          <li>
+            <span class="perk-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <div><strong>Physical Goods &amp; Automated Digital Downloads:</strong> Sell shipped merchandise alongside PDFs, templates, or ZIP files—buyers get instant download access on screen and via permanent email links.</div>
           </li>
           <li>
             <span class="perk-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             </span>
-            <div><strong>1-Click Packing Slips &amp; Reviews:</strong> Customize thermal labels, half-sheets, and pick lists&mdash;plus showcase customer photo reviews&mdash;with zero extra add-ons.</div>
+            <div><strong>Built for Content Creators &amp; Fast Fulfillment:</strong> Batch-print 4&times;6 thermal labels or half-sheet packing slips, toggle <em>Filming Mode</em> to blur customer addresses on video, and pull your newest YouTube comments automatically.</div>
+          </li>
+          <li>
+            <span class="perk-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+            </span>
+            <div>
+              <strong>Interactive Mini-Games &amp; Customer Photo Reviews:</strong> Keep visitors browsing longer with <strong>Scratch</strong> &amp; <strong>Cash Catch</strong> included free (plus seasonal &amp; custom branded games that unlock discount codes or free digital gifts), alongside verified customer photo reviews.
+              <div>
+                <button type="button" class="inline-pill-btn" onclick="openCashCatch()">Play Cash Catch Demo</button>
+              </div>
+            </div>
           </li>
         </ul>
-
-        <!-- Developer's Story Note -->
         <div class="dev-note-shell">
           <div class="dev-note-stitched">
             <div class="dev-note-header">
@@ -796,16 +850,16 @@
               <button type="button" class="inline-pill-btn" style="margin-top:0;" onclick="openFeedbackModal()">Send Feedback</button>
             </div>
             <p style="font-size: 0.86rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 8px;">
-              Full disclosure: I&rsquo;m a developer who originally built this from scratch to give my girlfriend a 100% safe shop. After finishing the editor and seeing how effortless it was to run, I figured&mdash;why shouldn&rsquo;t other small businesses use this too, without big companies taking high commissions out of every sale?
+              Full disclosure: I&rsquo;m a developer who originally built this from scratch to give my girlfriend a fast, safe storefront of her own. After seeing how effortless it was to manage orders and run from a phone, I opened it up so any creator or small business can sell online without big platforms taking high commissions out of every sale.
             </p>
             <p style="font-size: 0.83rem; color: var(--text-muted); line-height: 1.55; margin: 0;">
-              We&rsquo;re brand new and always improving, so send any feedback my way (if my girlfriend hasn&rsquo;t beat you to it already!).
+              We&rsquo;re brand new and shipping updates every week&mdash;send any ideas or feedback my way anytime!
             </p>
           </div>
         </div>
       </div>
     </div>
-    <!-- Signup Form Card -->
+
     <div class="right-col">
       <div class="card-outer">
         <section class="card" aria-labelledby="formHeading">
@@ -815,16 +869,15 @@
           <div id="signupError" class="err" role="alert" aria-live="polite"></div>
 
           <form id="signupForm">
-            <label for="storeName">Boutique / Small Business Name</label>
-            <input type="text" id="storeName" name="storeName" required autocomplete="organization" placeholder="e.g. Pink Budget Co." maxlength="80" />
+            <label for="storeName">Store or Brand Name</label>
+            <input type="text" id="storeName" name="storeName" required autocomplete="organization" placeholder="e.g. Oak & Rose Studio" maxlength="80" />
 
             <label for="storeSlug">Your Store Link</label>
-            <input type="text" id="storeSlug" name="storeSlug" required placeholder="e.g. pinkbudgetco" maxlength="40" />
+            <input type="text" id="storeSlug" name="storeSlug" required placeholder="e.g. oakandrose" maxlength="40" />
             <div class="slug-preview">Your shop URL: <strong id="urlPreview"></strong></div>
 
             <label for="ownerEmail">Your Email</label>
             <input type="email" id="ownerEmail" name="email" required autocomplete="email" placeholder="you@example.com" />
-
             <label for="ownerCountry">Country</label>
             <select id="ownerCountry" name="country" required autocomplete="country">
               <option value="US">United States</option>
@@ -893,7 +946,6 @@
     </div>
   </main>
 
-  <!-- Cash Catch Demo Modal -->
   <div class="modal-bg" id="cashCatchModal" onclick="if(event.target.id==='cashCatchModal') closeCashCatch()">
     <div class="modal-shell" style="max-width:375px; text-align:center;">
       <div class="modal-stitched" style="padding:16px 12px;">
@@ -907,7 +959,6 @@
     </div>
   </div>
 
-    <!-- Minimal Legal Footer -->
   <footer style="text-align: center; padding: 22px 16px 32px; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--soft); margin-top: auto;">
     <div style="display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
       <button type="button" onclick="openLegalModal('terms')" style="background: none; border: none; color: var(--primary); font-family: 'Poppins', sans-serif; font-size: 0.78rem; font-weight: 600; text-decoration: underline; cursor: pointer;">Terms of Service</button>
@@ -919,7 +970,6 @@
     <div>&copy; 2026 My Little Shop Page. All rights reserved.</div>
   </footer>
 
-  <!-- Terms & Privacy Pop-up Modal -->
   <div class="modal-bg" id="legalModal" onclick="if(event.target.id==='legalModal') closeLegalModal()">
     <div class="modal-shell" style="max-width: 540px;">
       <div class="modal-stitched" style="max-height: 82vh; overflow-y: auto; text-align: left;">
@@ -930,7 +980,6 @@
     </div>
   </div>
 
-    <!-- Feedback Thank-You Modal -->
   <div class="modal-bg" id="feedbackThanksModal" onclick="if(event.target.id==='feedbackThanksModal') this.style.display='none'">
     <div class="modal-shell" style="max-width: 390px; text-align: center;">
       <div class="modal-stitched" style="padding: 26px 22px;">
@@ -944,14 +993,13 @@
     </div>
   </div>
 
-  <!-- Feedback Modal -->
   <div class="modal-bg" id="feedbackModal" onclick="if(event.target.id==='feedbackModal') closeFeedbackModal()">
     <div class="modal-shell">
       <div class="modal-stitched">
         <button type="button" class="modal-x" onclick="closeFeedbackModal()">&times;</button>
         <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.45rem; margin-bottom:4px;">Send Developer Feedback</h3>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Spotted something clunky or have an idea? Let me know below!</p>
-          <form id="platformFeedbackForm">
+        <form id="platformFeedbackForm">
           <label for="fbEmail">Your Email (Optional)</label>
           <input type="email" id="fbEmail" name="email" placeholder="you@example.com" />
           <label for="fbMessage">Your Feedback</label>
@@ -962,21 +1010,21 @@
       </div>
     </div>
   </div>
-
   <script>
     const THEMES = {
-      pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d", shadow: "rgba(216, 90, 130, 0.12)" },
-      forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356", shadow: "rgba(20, 38, 28, 0.10)" },
+      roseSlate: { bg: "#faf7f8", card: "#ffffff", primary: "#c85a7c", soft: "#f2dfe5", accent: "#475569", text: "#1e293b", muted: "#64748b", shadow: "rgba(30, 41, 59, 0.08)" },
       minimal:   { bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b", shadow: "rgba(15, 23, 42, 0.08)" },
+      forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356", shadow: "rgba(20, 38, 28, 0.10)" },
       slate:     { bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569", shadow: "rgba(15, 23, 42, 0.09)" },
       obsidian:  { bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af", shadow: "rgba(0, 0, 0, 0.35)" },
+      pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d", shadow: "rgba(216, 90, 130, 0.12)" },
       valentine: { bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337", shadow: "rgba(225, 29, 72, 0.12)" },
       halloween: { bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1", shadow: "rgba(0, 0, 0, 0.35)" },
       christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569", shadow: "rgba(21, 128, 61, 0.09)" }
     };
 
     function applyPageTheme(key) {
-      const t = THEMES[key] || THEMES.pink;
+      const t = THEMES[key] || THEMES.roseSlate;
       const root = document.documentElement.style;
       root.setProperty("--bg-color", t.bg);
       root.setProperty("--card-bg", t.card);
@@ -1032,7 +1080,7 @@
       document.getElementById("cashCatchFrame").src = "";
     }
 
-     function openFeedbackModal() {
+    function openFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "flex";
       const box = document.getElementById("fbTurnstileBox");
       if (window.turnstile && box && !box.querySelector("iframe")) {
@@ -1042,8 +1090,7 @@
         });
       }
     }
-
-        document.getElementById("platformFeedbackForm")?.addEventListener("submit", async function (e) {
+    document.getElementById("platformFeedbackForm")?.addEventListener("submit", async function (e) {
       e.preventDefault();
       const token = this.querySelector('input[name="cf-turnstile-response"]')?.value;
       if (!token) {
@@ -1079,11 +1126,12 @@
         btn.textContent = "Send Note";
       }
     });
+
     function closeFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "none";
     }
 
-      function openLegalModal(type) {
+    function openLegalModal(type) {
       const titleEl = document.getElementById("legalModalTitle");
       const bodyEl = document.getElementById("legalModalBody");
       if (type === "privacy") {
@@ -1104,7 +1152,7 @@
           <p style="margin-bottom:0;"><strong>5. Limitation of Liability &amp; Governing Law:</strong> To the fullest extent permitted by law, you agree to indemnify My Little Shop Page against claims arising from your shop or products, and our total liability is limited to the subscription fees paid by you in the preceding 3 months. These Terms are governed by the laws of England and Wales.</p>
         `;
       }
-            document.getElementById("legalModal").style.display = "flex";
+      document.getElementById("legalModal").style.display = "flex";
     }
 
     function closeLegalModal() {
@@ -1221,4 +1269,3 @@
   </script>
 </body>
 </html>
-
