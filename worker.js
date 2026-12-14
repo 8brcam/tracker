@@ -2666,38 +2666,27 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           let accountId = meta.stripeAccountId;
 
-          if (!accountId) {
-            const acctRes = await fetch(`https://${stripeHost}/v2/core/accounts`, {
+            if (!accountId) {
+            const acctParams = new URLSearchParams();
+            acctParams.append("type", "express");
+            acctParams.append("country", (meta.country || "US").toUpperCase());
+            acctParams.append("email", meta.ownerEmail);
+            acctParams.append("business_type", "individual");
+            acctParams.append("business_profile[url]", `${url.origin}/${slug}`);
+            acctParams.append("business_profile[product_description]", "Handmade goods and digital downloads");
+            acctParams.append("capabilities[card_payments][requested]", "true");
+            acctParams.append("capabilities[transfers][requested]", "true");
+            acctParams.append("metadata[store_slug]", slug);
+
+            const acctRes = await fetch(`https://${stripeHost}/v1/accounts`, {
               method: "POST",
               headers: {
                 "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-                "Content-Type": "application/json",
-                "Stripe-Version": "2026-11-18.endive",
+                "Content-Type": "application/x-www-form-urlencoded",
               },
-                            body: JSON.stringify({
-                contact_email: meta.ownerEmail,
-                display_name: meta.storeName,
-                 identity: {
-                  country: (meta.country || "US").toLowerCase(),
-                  entity_type: "individual",
-                },
-                dashboard: "express",
-                defaults: {
-                  responsibilities: {
-                    fees_collector: "stripe",
-                    losses_collector: "stripe",
-                  },
-                },
-                configuration: {
-                  merchant: {
-                    capabilities: {
-                      card_payments: { requested: true },
-                    },
-                  },
-                },
-                metadata: { store_slug: slug },
-              }),
+              body: acctParams.toString(),
             });
+
             const acct = await acctRes.json();
             if (!acctRes.ok) {
               return new Response(
