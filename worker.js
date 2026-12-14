@@ -2677,13 +2677,9 @@ export default {
                             body: JSON.stringify({
                 contact_email: meta.ownerEmail,
                 display_name: meta.storeName,
-                identity: {
+                 identity: {
                   country: (meta.country || "US").toLowerCase(),
                   entity_type: "individual",
-                },
-                business_profile: {
-                  url: `${url.origin}/${slug}`,
-                  product_description: "Handmade goods and digital downloads",
                 },
                 dashboard: "express",
                 defaults: {
