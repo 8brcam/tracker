@@ -1415,7 +1415,7 @@
 
                 if (funTitleEl) funTitleEl.textContent = shopSettings.funSectionTitle || 'A Little Extra Fun';
                 if (funSubEl) funSubEl.textContent = shopSettings.funSectionSubtitle || 'Want a quick break while you browse? Play a mini-game!';
-                if (arcadeTitleEl) arcadeTitleEl.textContent = shopSettings.arcadeTitle || 'Cash Queen Arcade';
+                if (arcadeTitleEl) arcadeTitleEl.textContent = shopSettings.arcadeTitle || 'Mini-Game Arcade';
 
                 if (funSection) funSection.style.display = showSection ? 'block' : 'none';
                 if (navFunLink) navFunLink.style.display = showSection ? 'inline-block' : 'none';
@@ -1969,7 +1969,7 @@
                                 </div>
                                 <div>
                                     <label class="ed-label" style="margin-top:0;">Login Greeting Name</label>
-                                    <input class="ed-input" type="text" id="edLoginGreetingInput" placeholder="Cash Queen!" oninput="editorSettings.loginGreetingName = this.value; markEditorDirty();">
+                                    <input class="ed-input" type="text" id="edLoginGreetingInput" placeholder="Boutique Owner!" oninput="editorSettings.loginGreetingName = this.value; markEditorDirty();">
                                 </div>
                             </div>
                         </details>
@@ -3944,7 +3944,7 @@
                 <div class="modal-box" style="max-width: 400px; grid-template-columns: 1fr; text-align: center; padding: 32px 26px; animation: popInReview 0.25s ease;">
                     <button type="button" class="modal-close" onclick="closeAdminLogin()">&times;</button>
                     <div style="font-size: 2.4rem; margin-bottom: 8px;">👑🔐✨</div>
-                    <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 6px;">Welcome Back, <span id="loginGreetingNameText">Cash Queen!</span></h3>
+                    <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.55rem; margin-bottom: 6px;">Welcome Back, <span id="loginGreetingNameText">Boutique Owner!</span></h3>
                     <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">Enter your secret password to open the boutique editor 💕</p>
                                         <form onsubmit="submitAdminLogin(event)">
                         <input type="password" id="adminPwdInput" class="ed-input" placeholder="Enter password..." required style="text-align: center; font-size: 1rem; padding: 11px; margin-bottom: 10px;">
@@ -5148,7 +5148,7 @@
         }
         const loginGreetingIn = document.getElementById("edLoginGreetingInput");
         if (loginGreetingIn) {
-            loginGreetingIn.value = editorSettings.loginGreetingName || "Cash Queen!";
+            loginGreetingIn.value = editorSettings.loginGreetingName || "Boutique Owner!";
         }
 
         const list = document.getElementById("editorSocialLinksList");
@@ -6068,7 +6068,7 @@
             <label style="font-size:0.82rem; font-weight:600; color:#3a2e32; cursor:pointer; display:flex; align-items:center; gap:5px; margin-bottom:4px;">
                 <input type="checkbox" id="edPrintShowReturn" onchange="savePrintPrefsFromModal()"> Include Return Address
             </label>
-            <textarea class="ed-textarea" id="edPrintReturnAddress" style="height:54px;" placeholder="North Country Cash Queen&#10;123 Main St, City, ST 12345" oninput="savePrintPrefsFromModal()"></textarea>
+            <textarea class="ed-textarea" id="edPrintReturnAddress" style="height:54px;" placeholder="Your Boutique Name&#10;123 Main St, City, ST 12345" oninput="savePrintPrefsFromModal()"></textarea>
 
             <label class="ed-label">Socials / Discount Code Line</label>
             <input class="ed-input" type="text" id="edPrintSocialLine" placeholder="YouTube & IG:@YourShopHandle • Code SAVE10 " oninput="savePrintPrefsFromModal()">
