@@ -12,12 +12,11 @@
   <meta property="og:url" content="https://mylittleshoppage.com" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MyLittleShopPage | Launch Your Boutique & Digital Storefront" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <script src="https://cloudflare.com" async defer></script>
-
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <style>
     :root {
       --bg-color: #faf7f8;
@@ -101,13 +100,17 @@
       top: 20px;
       align-self: start;
     }
-    .brand-header {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 10px;
-      letter-spacing: -0.01em;
+     .brand-header {
+      margin-bottom: 14px;
+      display: inline-block;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .brand-logo-img {
+      height: 95px;
+      width: auto;
+      display: block;
+      mix-blend-mode: multiply;
     }
 
     .badge {
@@ -686,7 +689,9 @@
   <main class="wrap">
     <div class="left-col">
       <div class="hero-top">
-        <div class="brand-header">MyLittleShopPage.com</div>
+      <div class="brand-header">
+          <img src="/MyLittleShopPageLogo.jpg" alt="MyLittleShopPage.com" class="brand-logo-img" />
+        </div>
         <div class="badge">14-Day Free Trial &bull; $20/mo &bull; 0% Sales Commission</div>
         <h1>Set Up Your Small Business Shop in <span>Minutes</span>&mdash;Not Weekends.</h1>
         <p class="sub">
