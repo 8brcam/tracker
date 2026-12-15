@@ -5455,16 +5455,21 @@
                 </div>`;
             }).join('')}
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                const stdBundlePrice = Math.round(Number(adminGameCatalog.bundles?.standard_all?.priceCents || 1500) / 100);
+        const stdIndivTotal = lockedStd.reduce((sum, g) => sum + Math.round(Number(g.priceCents || 700) / 100), 0);
+        const stdSave = Math.max(0, stdIndivTotal - stdBundlePrice);
+        const seaBundlePrice = Math.round(Number(adminGameCatalog.bundles?.seasonal_all?.priceCents || 4500) / 100);
+
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
             <strong style="font-size:0.88rem; color:#3a2e32;">Standard Arcade Games (2 Starter Games Included)</strong>
-            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $15 (Save $6)</button>` : ''}
+            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $${stdBundlePrice}${stdSave > 0 ? ` (Save $${stdSave})` : ''}</button>` : ''}
         </div>`;
 
         html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
 
         html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
             <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions (20 Holiday Games)</strong>
-            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-Seasons VIP Bundle — $45</button>` : ''}
+            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-Seasons VIP Bundle — $${seaBundlePrice}</button>` : ''}
         </div>`;
 
         const holidays = ["Halloween", "Christmas", "Valentine's", "Easter"];
