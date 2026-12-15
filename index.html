@@ -1387,12 +1387,13 @@
 
                                 const customNames = shopSettings.gameNames || {};
 
-                const ownedStandardAndSeasonal = allCatalogGames
+                   const ownedStandardAndSeasonal = allCatalogGames
                     .filter(g => g.free || unlockedSet.has(g.id))
                     .map(g => ({
                         ...g,
                         label: (!g.free && customNames[g.id] && customNames[g.id].trim()) ? customNames[g.id].trim() : g.label,
                         badge: "",
+                        hasReward: !g.free,
                         enabled: toggles[g.id] !== false
                     }));
 
@@ -1400,6 +1401,7 @@
                     ...c,
                     label: (customNames[c.id] && customNames[c.id].trim()) ? customNames[c.id].trim() : c.label,
                     badge: "",
+                    hasReward: true,
                     enabled: toggles[c.id] !== false
                 }));
 
@@ -1435,12 +1437,12 @@
                 }
             }
 
-            function switchGameFromDropdown(sel) {
+             function switchGameFromDropdown(sel) {
                 const activeGames = getActiveMiniGames();
                 const idx = Number(sel.value) || 0;
                 const chosen = activeGames[idx];
                 if (chosen) {
-                    loadGame(chosen.file, Number(chosen.width) || 315, Number(chosen.height) || 435, Boolean(chosen.isCustom), chosen.id || '');
+                    loadGame(chosen.file, Number(chosen.width) || 315, Number(chosen.height) || 435, Boolean(chosen.isCustom || chosen.hasReward), chosen.id || '');
                 }
             }
 
@@ -1559,7 +1561,7 @@
                 const dropdown = document.getElementById('gameSelectDropdown');
                 if (dropdown) dropdown.value = '0';
                 const firstGame = activeGames[0];
-                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, Boolean(firstGame.isCustom), firstGame.id || '');
+                loadGame(firstGame.file, Number(firstGame.width) || 315, Number(firstGame.height) || 435, Boolean(firstGame.isCustom || firstGame.hasReward), firstGame.id || '');
             }
 
             function closeGamesModal() {
@@ -5259,7 +5261,81 @@
         const pending = adminCustomOrders.filter(o => o.status !== "delivered");
         const pctOptions = ["5% OFF", "10% OFF", "15% OFF", "20% OFF", "25% OFF", "30% OFF", "40% OFF", "50% OFF"];
 
-        const renderGameRow = (g, isStd) => {
+                const digitalProducts = editorItems.filter(p => p.productType === "digital");
+
+        const renderRewardDrawerHtml = (gameId) => {
+            if (!editorSettings.customGameRewards[gameId]) {
+                editorSettings.customGameRewards[gameId] = {
+                    rewardType: "discount",
+                    freeProductId: "",
+                    code: "",
+                    discountText: "15% OFF",
+                    winMessage: "Congrats! Use this code at checkout:",
+                    unlockLevel: 1
+                };
+            }
+            const cr = editorSettings.customGameRewards[gameId];
+            const rType = cr.rewardType === "digital_product" ? "digital_product" : "discount";
+            const curPct = pctOptions.includes(cr.discountText) ? cr.discountText : "15% OFF";
+
+            return `
+            <div id="reward-game-${gameId}" style="display:none; margin-top:7px; padding-top:8px; border-top:1px dashed #e5c5ce;">
+                <div class="ed-row-2" style="margin-bottom:6px;">
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Prize Type</label>
+                        <select class="ed-input" onchange="editorSettings.customGameRewards['${gameId}'].rewardType = this.value; markEditorDirty(); renderMiniGamesEditor(); document.getElementById('reward-game-${gameId}').style.display='block';">
+                            <option value="discount" ${rType === 'discount' ? 'selected' : ''}>Discount Code (% Off)</option>
+                            <option value="digital_product" ${rType === 'digital_product' ? 'selected' : ''}>Free Digital Product</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Level Required to Unlock</label>
+                        <select class="ed-input" onchange="editorSettings.customGameRewards['${gameId}'].unlockLevel = Number(this.value) || 1; markEditorDirty();">
+                            <option value="1" ${(Number(cr.unlockLevel) || 1) === 1 ? 'selected' : ''}>Beat Level 1 (Easy)</option>
+                            <option value="2" ${Number(cr.unlockLevel) === 2 ? 'selected' : ''}>Beat Level 2 (Medium)</option>
+                            <option value="3" ${Number(cr.unlockLevel) === 3 ? 'selected' : ''}>Beat Level 3 (Hard)</option>
+                        </select>
+                    </div>
+                </div>
+                ${rType === 'digital_product' ? `
+                <div style="margin-bottom:6px;">
+                    <label class="ed-label" style="margin-top:0;">Choose Free Digital Product</label>
+                    <select class="ed-input" onchange="editorSettings.customGameRewards['${gameId}'].freeProductId = this.value; markEditorDirty();">
+                        <option value="">-- None Selected (Reward Inactive) --</option>
+                        ${digitalProducts.map(dp => `
+                            <option value="${escapeHtml(dp.id)}" ${String(cr.freeProductId) === String(dp.id) ? 'selected' : ''}>
+                                ${escapeHtml(dp.name)}${(dp.category || '').trim().toUpperCase() === 'HIDE' ? ' (Hidden Exclusive)' : ''}
+                            </option>
+                        `).join('')}
+                    </select>
+                    <div style="font-size:0.71rem; color:#7a666d; margin-top:3px; line-height:1.4;">
+                        <strong>Tip:</strong> Set a digital product's Category to <strong>HIDE</strong> to keep it off your shop grid as an exclusive game prize.
+                    </div>
+                </div>
+                ` : `
+                <div class="ed-row-2" style="margin-bottom:6px;">
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Discount Code (Blank = Off)</label>
+                        <input class="ed-input" type="text" placeholder="e.g. SAVE15 (leave blank for none)" value="${escapeHtml(cr.code || '')}"
+                            oninput="editorSettings.customGameRewards['${gameId}'].code = this.value; markEditorDirty();">
+                    </div>
+                    <div>
+                        <label class="ed-label" style="margin-top:0;">Discount % Off</label>
+                        <select class="ed-input" onchange="editorSettings.customGameRewards['${gameId}'].discountText = this.value; markEditorDirty();">
+                            ${pctOptions.map(opt => `<option value="${opt}" ${curPct === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+                `}
+                <div>
+                    <label class="ed-label" style="margin-top:0;">Win Message</label>
+                    <input class="ed-input" type="text" value="${escapeHtml(cr.winMessage || 'Congrats! Use this code at checkout:')}"
+                        oninput="editorSettings.customGameRewards['${gameId}'].winMessage = this.value; markEditorDirty();">
+                </div>
+            </div>`;
+        };
+
+            const renderGameRow = (g, isStd) => {
             const unlocked = (isStd && g.free) || unlockedSet.has(g.id);
             const buyType = isStd ? "single_standard" : "single_seasonal";
             const priceLabel = `$${(Number(g.priceCents || 0) / 100).toFixed(0)}`;
@@ -5271,7 +5347,7 @@
                    </label>`
                 : `<span>&#128274;</span>`;
             const actionHtml = unlocked
-                ? `<span style="font-size:0.75rem; color:#16a34a; font-weight:600;">Unlocked</span>`
+                ? ``
                 : (g.comingSoon
                     ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
                     : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('${buyType}', '${g.id}')">Unlock ${priceLabel}</button>`);
@@ -5279,6 +5355,8 @@
             const isPaidUnlocked = unlocked && !(isStd && g.free);
             const customTitle = (editorSettings.gameNames[g.id] || '').trim();
             const displayNameVal = editorSettings.gameNames[g.id] !== undefined ? editorSettings.gameNames[g.id] : g.label;
+            const rw = editorSettings.customGameRewards[g.id];
+            const hasActiveReward = rw && ((rw.rewardType === 'digital_product' && rw.freeProductId) || (rw.rewardType !== 'digital_product' && (rw.code || '').trim()));
 
             return `<div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -5289,8 +5367,11 @@
                         </span>
                         ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
                     </div>
-                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                        ${isPaidUnlocked ? `<button type="button" onclick="const box = document.getElementById('rename-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">Rename</button>` : ''}
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                        ${isPaidUnlocked ? `
+                            <button type="button" onclick="const rBox = document.getElementById('reward-game-${g.id}'); if(rBox) rBox.style.display='none'; const box = document.getElementById('rename-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">Rename</button>
+                            <button type="button" onclick="const nBox = document.getElementById('rename-game-${g.id}'); if(nBox) nBox.style.display='none'; const box = document.getElementById('reward-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:${hasActiveReward ? '#dcfce7' : '#fff'}; border:1px solid ${hasActiveReward ? '#86efac' : '#e5c5ce'}; color:${hasActiveReward ? '#166534' : '#b76e79'}; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">${hasActiveReward ? 'Reward &#10003;' : 'Reward'}</button>
+                        ` : ''}
                         ${actionHtml}
                     </div>
                 </div>
@@ -5301,10 +5382,10 @@
                         value="${escapeHtml(displayNameVal)}"
                         oninput="editorSettings.gameNames['${g.id}'] = this.value; markEditorDirty();"
                         style="padding:5px 9px; font-size:0.82rem; margin:0;">
-                </div>` : ''}
+                </div>
+                ${renderRewardDrawerHtml(g.id)}` : ''}
             </div>`;
         };
-
         let html = `
         <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-bottom:12px;">
             <div class="ed-row-2" style="margin-bottom:8px;">
@@ -5342,92 +5423,35 @@
                 }
             </div>
             ${pending.length > 0 ? `<div style="font-size:0.78rem; color:#b76e79; font-weight:600; margin-top:6px;">In Progress: ${pending.length} custom game order(s) being built for you!</div>` : ''}
-            ${delivered.map((c, idx) => {
-                if (!editorSettings.customGameRewards[c.id]) {
-                    editorSettings.customGameRewards[c.id] = {
-                        rewardType: "discount",
-                        freeProductId: "",
-                        code: idx === 0 ? "SAVE15" : `SAVE15_${idx + 1}`,
-                        discountText: "15% OFF",
-                        winMessage: "Congrats! Use this code at checkout:",
-                        unlockLevel: 1
-                    };
-                }
-                const cr = editorSettings.customGameRewards[c.id];
-                const rType = cr.rewardType === "digital_product" ? "digital_product" : "discount";
-                const digitalProducts = editorItems.filter(p => p.productType === "digital");
-                const curPct = pctOptions.includes(cr.discountText) ? cr.discountText : "15% OFF";
+                        ${delivered.map((c) => {
                 const customDisplayName = editorSettings.gameNames[c.id] !== undefined ? editorSettings.gameNames[c.id] : (c.label || 'Custom Branded Game');
+                const cr = editorSettings.customGameRewards[c.id];
+                const hasActiveReward = cr && ((cr.rewardType === 'digital_product' && cr.freeProductId) || (cr.rewardType !== 'digital_product' && (cr.code || '').trim()));
                 return `
-                <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px; margin-top:10px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <strong style="font-size:0.86rem; color:#d85a82;">${escapeHtml(c.label || 'Custom Branded Game')}</strong>
-                        <label class="ed-toggle-switch" style="width:40px; height:22px;" title="Show/Hide this Custom Game">
-                            <input type="checkbox" ${editorSettings.gameToggles[c.id] !== false ? 'checked' : ''}
-                                onchange="editorSettings.gameToggles['${c.id}'] = this.checked; markEditorDirty();">
-                            <span class="ed-toggle-slider"></span>
-                        </label>
-                    </div>
-                    <div class="ed-row-2" style="margin-bottom:8px;">
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Game Display Name</label>
-                            <input class="ed-input" type="text" value="${escapeHtml(customDisplayName)}"
-                                oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();">
+                <div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-top:8px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                            <label class="ed-toggle-switch" style="width:40px; height:22px;">
+                                <input type="checkbox" ${editorSettings.gameToggles[c.id] !== false ? 'checked' : ''}
+                                    onchange="editorSettings.gameToggles['${c.id}'] = this.checked; markEditorDirty();">
+                                <span class="ed-toggle-slider"></span>
+                            </label>
+                            <span style="font-size:0.85rem; font-weight:700; color:#d85a82; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                ${escapeHtml(customDisplayName)}
+                            </span>
                         </div>
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Prize Type</label>
-                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].rewardType = this.value; markEditorDirty(); renderMiniGamesEditor();">
-                                <option value="discount" ${rType === 'discount' ? 'selected' : ''}>Discount Code (% Off)</option>
-                                <option value="digital_product" ${rType === 'digital_product' ? 'selected' : ''}>Free Digital Product</option>
-                            </select>
+                        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                            <button type="button" onclick="const rBox = document.getElementById('reward-game-${c.id}'); if(rBox) rBox.style.display='none'; const box = document.getElementById('rename-game-${c.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:#fdf6f8; border:1px solid #e5c5ce; color:#d85a82; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">Rename</button>
+                            <button type="button" onclick="const nBox = document.getElementById('rename-game-${c.id}'); if(nBox) nBox.style.display='none'; const box = document.getElementById('reward-game-${c.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:${hasActiveReward ? '#dcfce7' : '#fdf6f8'}; border:1px solid ${hasActiveReward ? '#86efac' : '#e5c5ce'}; color:${hasActiveReward ? '#166534' : '#b76e79'}; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">${hasActiveReward ? 'Reward &#10003;' : 'Reward'}</button>
                         </div>
                     </div>
-                    ${rType === 'digital_product' ? `
-                    <div style="margin-bottom:8px;">
-                        <label class="ed-label" style="margin-top:0;">Choose Free Digital Product</label>
-                        <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].freeProductId = this.value; markEditorDirty();">
-                            <option value="">-- Select a Digital Download Product --</option>
-                            ${digitalProducts.map(dp => `
-                                <option value="${escapeHtml(dp.id)}" ${String(cr.freeProductId) === String(dp.id) ? 'selected' : ''}>
-                                    ${escapeHtml(dp.name)}${(dp.category || '').trim().toUpperCase() === 'HIDE' ? ' (Hidden Exclusive)' : ''}
-                                </option>
-                            `).join('')}
-                        </select>
-                        <div style="font-size:0.73rem; color:#7a666d; margin-top:4px; line-height:1.45;">
-                            <strong>Pro Tip:</strong> Want this freebie to be an exclusive game prize that shoppers can't buy normally? Set that product's Category to <strong>HIDE</strong> in your Products list&mdash;it will stay off your shop grid and only unlock when someone wins this game!
-                        </div>
+                    <div id="rename-game-${c.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce;">
+                        <label class="ed-label" style="margin:0 0 3px; font-size:0.74rem;">Display Name on Shop:</label>
+                        <input class="ed-input" type="text" value="${escapeHtml(customDisplayName)}"
+                            oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();"
+                            style="padding:5px 9px; font-size:0.82rem; margin:0;">
                     </div>
-                    ` : `
-                    <div class="ed-row-2" style="margin-bottom:6px;">
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Discount Code</label>
-                            <input class="ed-input" type="text" value="${escapeHtml(cr.code)}"
-                                oninput="editorSettings.customGameRewards['${c.id}'].code = this.value; markEditorDirty();">
-                            <div style="font-size:0.72rem; color:#7a666d; margin-top:3px;">One use per customer. Change the code anytime to let customers win again!</div>
-                        </div>
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Discount % Off</label>
-                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].discountText = this.value; markEditorDirty();">
-                                ${pctOptions.map(opt => `<option value="${opt}" ${curPct === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-                            </select>
-                        </div>
-                    </div>
-                    `}
-                    <div class="ed-row-2" style="margin-top:6px;">
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Win Message</label>
-                            <input class="ed-input" type="text" value="${escapeHtml(cr.winMessage)}"
-                                oninput="editorSettings.customGameRewards['${c.id}'].winMessage = this.value; markEditorDirty();">
-                        </div>
-                        <div>
-                            <label class="ed-label" style="margin-top:0;">Level Required to Unlock</label>
-                            <select class="ed-input" onchange="editorSettings.customGameRewards['${c.id}'].unlockLevel = Number(this.value) || 1; markEditorDirty();">
-                                <option value="1" ${(Number(cr.unlockLevel) || 1) === 1 ? 'selected' : ''}>Beat Level 1 (Easy)</option>
-                                <option value="2" ${Number(cr.unlockLevel) === 2 ? 'selected' : ''}>Beat Level 2 (Medium)</option>
-                                <option value="3" ${Number(cr.unlockLevel) === 3 ? 'selected' : ''}>Beat Level 3 (Hard)</option>
-                            </select>
-                        </div>
-                    </div>
+                    ${renderRewardDrawerHtml(c.id)}
                 </div>`;
             }).join('')}
         </div>
