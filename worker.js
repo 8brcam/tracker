@@ -1757,17 +1757,25 @@ export default {
             isCustom: true
           }));
 
-        const productsList = Array.isArray(parsed.products) ? parsed.products : [];
-        const activeDeliveredCustoms = deliveredCustoms.filter(c => gameToggles[c.id] !== false);
+                const productsList = Array.isArray(parsed.products) ? parsed.products : [];
+        const effectiveCatalog = await getEffectiveGameCatalog(env);
+        const allPaidCatalogGames = [
+          ...effectiveCatalog.standard.filter(g => !g.free && unlockedSet.has(g.id)),
+          ...effectiveCatalog.seasonal.filter(g => unlockedSet.has(g.id))
+        ].map(g => ({ id: g.id }));
+
+        const allRewardEligibleGames = [...deliveredCustoms, ...allPaidCatalogGames]
+          .filter(g => gameToggles[g.id] !== false);
+
         const activeRewardsMap = {};
-        for (const c of activeDeliveredCustoms) {
-          const rw = (shopSettings.customGameRewards && shopSettings.customGameRewards[c.id]) || shopSettings.customGameReward;
+        for (const g of allRewardEligibleGames) {
+          const rw = shopSettings.customGameRewards && shopSettings.customGameRewards[g.id];
           if (!rw) continue;
           const rType = rw.rewardType === "digital_product" ? "digital_product" : "discount";
           if (rType === "digital_product" && rw.freeProductId) {
             const giftProd = productsList.find(p => String(p.id) === String(rw.freeProductId) && p.productType === "digital");
             if (giftProd) {
-              activeRewardsMap[c.id] = {
+              activeRewardsMap[g.id] = {
                 rewardType: "digital_product",
                 freeProductId: String(giftProd.id),
                 freeProductName: giftProd.name,
@@ -1776,8 +1784,8 @@ export default {
                 unlockLevel: Number(rw.unlockLevel) || 1
               };
             }
-          } else if (rw.code) {
-            activeRewardsMap[c.id] = {
+          } else if (rw.code && String(rw.code).trim()) {
+            activeRewardsMap[g.id] = {
               rewardType: "discount",
               discountText: rw.discountText || "15% OFF",
               winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
@@ -1797,17 +1805,11 @@ export default {
             platformThemes,
             themeBundle,
             unlockedThemes: effectiveUnlockedThemes,
-           gameCatalog: await getEffectiveGameCatalog(env),
+            gameCatalog: effectiveCatalog,
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
             customGameRewards: activeRewardsMap,
-            customGameReward: activeDeliveredCustoms.length > 0
-              ? {
-                  discountText: shopSettings.customGameReward?.discountText || "15% OFF",
-                  winMessage: shopSettings.customGameReward?.winMessage || "Congrats! Use this code at checkout:",
-                  unlockLevel: Number(shopSettings.customGameReward?.unlockLevel) || 1
-                }
-              : null,
+            customGameReward: null,
             products: planActive ? parsed.products || [] : [],
             approvedReviews: planActive ? parsed.approvedReviews || [] : [],
             categories: planActive ? parsed.categories || [] : [],
@@ -2784,12 +2786,23 @@ export default {
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
           const toggles = settings.gameToggles || {};
 
-          const order = (meta.customOrders || []).find(o => o.id === gameId && o.status === "delivered" && o.file && toggles[o.id] !== false);
-          if (!order) {
+          const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
+          const unlockedSet = new Set([
+            ...(meta.unlockedGames || []),
+            ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
+          ]);
+          const isCustomEligible = (meta.customOrders || []).some(o => o.id === gameId && o.status === "delivered" && o.file);
+          const isPaidEligible = GAME_CATALOG.standard.some(g => g.id === gameId && !g.free && unlockedSet.has(g.id))
+            || GAME_CATALOG.seasonal.some(g => g.id === gameId && unlockedSet.has(g.id));
+
+          if (toggles[gameId] === false || (!isCustomEligible && !isPaidEligible)) {
             return new Response(JSON.stringify({ error: "This game promotion is no longer active." }), { status: 400, headers: jsonHeaders });
           }
 
-          const rw = (settings.customGameRewards && settings.customGameRewards[gameId]) || settings.customGameReward || { code: "SAVE15", discountText: "15% OFF", winMessage: "Congrats! Use this code at checkout:", unlockLevel: 1 };
+          const rw = settings.customGameRewards && settings.customGameRewards[gameId];
+          if (!rw || (rw.rewardType !== "digital_product" && !String(rw.code || "").trim())) {
+            return new Response(JSON.stringify({ error: "No reward has been set for this game yet." }), { status: 400, headers: jsonHeaders });
+          }
           const reqLevel = Math.min(3, Math.max(1, Number(rw.unlockLevel) || 1));
           if (beatenLevel < reqLevel) {
             return new Response(JSON.stringify({ error: `Beat Level ${reqLevel} to unlock this reward!` }), { status: 400, headers: jsonHeaders });
@@ -2902,21 +2915,28 @@ export default {
 
                     let freeGiftProductId = "";
 
-          if (cleanPromo) {
+             if (cleanPromo) {
             const rawToken = await env.SHOP_DATA.get(`reward_token:${slug}:${cleanPromo}`);
             if (rawToken) {
               const tok = JSON.parse(rawToken);
-              const stillActiveOrder = Array.isArray(meta.customOrders)
-                ? meta.customOrders.find(o => o.id === tok.gameId && o.status === "delivered" && o.file && toggles[o.id] !== false)
-                : null;
-              const currentRw = stillActiveOrder
-                ? ((settings.customGameRewards && settings.customGameRewards[tok.gameId]) || settings.customGameReward || {})
+              const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
+              const unlockedSet = new Set([
+                ...(meta.unlockedGames || []),
+                ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
+              ]);
+              const isCustomOk = Array.isArray(meta.customOrders)
+                && meta.customOrders.some(o => o.id === tok.gameId && o.status === "delivered" && o.file);
+              const isPaidOk = GAME_CATALOG.standard.some(g => g.id === tok.gameId && !g.free && unlockedSet.has(g.id))
+                || GAME_CATALOG.seasonal.some(g => g.id === tok.gameId && unlockedSet.has(g.id));
+              const stillActiveGame = toggles[tok.gameId] !== false && (isCustomOk || isPaidOk);
+              const currentRw = stillActiveGame
+                ? (settings.customGameRewards && settings.customGameRewards[tok.gameId])
                 : null;
 
-              if (stillActiveOrder && tok.rewardType === "digital_product" && currentRw?.rewardType === "digital_product" && String(currentRw.freeProductId) === String(tok.freeProductId)) {
+              if (stillActiveGame && tok.rewardType === "digital_product" && currentRw?.rewardType === "digital_product" && String(currentRw.freeProductId) === String(tok.freeProductId)) {
                 freeGiftProductId = String(tok.freeProductId);
                 activeTokenRecord = tok;
-              } else if (stillActiveOrder) {
+              } else if (stillActiveGame) {
                 const currentBaseCode = currentRw ? String(currentRw.code || "").trim().toUpperCase() : "";
                 if (currentBaseCode && currentBaseCode === tok.baseCode) {
                   const pctMatch = String(currentRw.discountText || tok.discountText || "").match(/(\d+(?:\.\d+)?)/);
