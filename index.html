@@ -1382,6 +1382,23 @@
             halloween: { label: "Halloween",       bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
             christmas: { label: "Christmas",       bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
         };
+                let shopSettings = {
+            freeShippingThreshold: 50,
+            flatShippingRate: 6,
+            shippingCountry: "US",
+            announcements: [],
+            vacationMode: false,
+            vacationMessage: "We're taking a short boutique break! Checkout is temporarily paused—check back soon "
+        };
+
+        function getCurrencySymbol() {
+            const c = (shopSettings.shippingCountry || "US").toUpperCase();
+            if (c === "GB" || c === "GI") return "£";
+            if (["IE","AT","BE","HR","CY","EE","FI","FR","DE","GR","IT","LV","LT","LU","MT","NL","PT","SK","SI","ES"].includes(c)) return "€";
+            if (c === "JP") return "¥";
+            return "$";
+        }
+        let editorSettings = { ...shopSettings };
         let liveGameCatalog = null;
         let liveUnlockedGames = ["game-scratch", "game-cashcatch"];
         let liveDeliveredCustoms = [];
@@ -4443,29 +4460,13 @@
     </div>
   </div>
 <script>
-    let shopSettings = {
-        freeShippingThreshold: 50,
-        flatShippingRate: 6,
-        shippingCountry: "US",
-        announcements: [],
-        vacationMode: false,
-        vacationMessage: "We're taking a short boutique break! Checkout is temporarily paused—check back soon "
-    };
-
-    function getCurrencySymbol() {
-        const c = (shopSettings.shippingCountry || "US").toUpperCase();
-        if (c === "GB" || c === "GI") return "£";
-        if (["IE","AT","BE","HR","CY","EE","FI","FR","DE","GR","IT","LV","LT","LU","MT","NL","PT","SK","SI","ES"].includes(c)) return "€";
-        if (c === "JP") return "¥";
-        return "$";
-    }
-    let editorSettings = { ...shopSettings };
+        // shopSettings & getCurrencySymbol loaded above
     let editorRecentOrders = [];
     let editorHasUnsavedChanges = false;
     let filterLowStockOnly = false;
     let expandedReviewIndices = new Set();
 
-    function markEditorDirty() {
+        window.markEditorDirty = function() {
         editorHasUnsavedChanges = true;
         const ind = document.getElementById('unsavedIndicator');
         if (ind) ind.style.display = 'block';
@@ -5671,9 +5672,9 @@
         }
     };
 
-    const _baseRenderEditor = renderEditor;
+        const _baseRenderEditor = renderEditor;
     renderEditor = function() {
-        renderEditorSnapshot();
+        if (typeof renderEditorSnapshot === 'function') renderEditorSnapshot();
         _baseRenderEditor();
         if (!filterLowStockOnly) return;
         const list = document.getElementById('editorList');
