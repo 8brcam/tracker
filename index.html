@@ -4304,7 +4304,9 @@
             adminGameCatalog = data.gameCatalog || null;
             adminUnlockedGames = data.unlockedGames || [];
             adminCustomOrders = data.customOrders || [];
-            renderBillingAndConnectBar(data.billing);
+            window._lastLoadedBilling = data.billing;
+            window._lastLoadedNotice = data.platformNotice;
+            if (typeof renderBillingAndConnectBar === 'function') renderBillingAndConnectBar(data.billing);
             renderPendingEditor();
             renderCategoriesEditor();
             renderEditor();
@@ -4313,7 +4315,7 @@
             document.getElementById('adminPwdInput').value = '';
             const ownerEmailEl = document.getElementById('edOwnerEmailInput');
             if (ownerEmailEl) ownerEmailEl.value = data.ownerEmail || '';
-            renderPlatformNotice(data.platformNotice);
+            if (typeof renderPlatformNotice === 'function') renderPlatformNotice(data.platformNotice);
             const banner = document.getElementById('adminWelcomeBanner');
             if (banner) banner.style.display = 'flex';
             document.getElementById('secretEditorOverlay').style.display = 'block';
@@ -5940,7 +5942,9 @@
         expandedReviewIndices.clear();
         filterLowStockOnly = false;
         clearEditorDirty();
-        updateLaunchpadState(null);
+        if (window._lastLoadedBilling) renderBillingAndConnectBar(window._lastLoadedBilling);
+        if (window._lastLoadedNotice) renderPlatformNotice(window._lastLoadedNotice);
+        updateLaunchpadState(window._lastLoadedBilling || null);
         renderRecentOrdersEditor();
         renderShopSettingsEditor();
         renderReviewsEditor();
