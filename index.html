@@ -1371,8 +1371,8 @@
             </div>
         </div>
         <script>
-        const FREE_THEME_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
-        const SITE_THEMES = {
+       window.FREE_THEME_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+        window.SITE_THEMES = {
             pink:      { label: "Rose Gold Pink",  bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
             minimal:   { label: "Clean Minimal",   bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
             slate:     { label: "Midnight Slate",  bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
@@ -4604,7 +4604,7 @@
         renderThemeEditorControls();
     }
 
-    function renderThemeEditorControls() {
+        window.renderThemeEditorControls = function() {
         const activeThemeKey = previewingLockedTheme || editorSettings.siteTheme || "pink";
         const wrap = document.getElementById('themePresetButtons');
         const bundleBar = document.getElementById('themeBundleBar');
