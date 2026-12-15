@@ -2700,7 +2700,7 @@ export default {
           oauthUrl.searchParams.set("client_id", clientId);
           oauthUrl.searchParams.set("scope", "read_write");
           oauthUrl.searchParams.set("state", slug);
-          oauthUrl.searchParams.set("redirect_uri", "https://mylittleshoppage.com/api/stripe/oauth-callback");
+          oauthUrl.searchParams.set("redirect_uri", `${url.origin}/api/stripe/oauth-callback`);
           oauthUrl.searchParams.set("stripe_user[email]", meta.ownerEmail || "");
           oauthUrl.searchParams.set("stripe_user[url]", `${url.origin}/${slug}`);
           oauthUrl.searchParams.set("stripe_user[business_type]", "individual");
