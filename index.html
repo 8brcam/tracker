@@ -2209,11 +2209,13 @@
         </div>
 
           <p>&copy; 2026 <span id="footerStoreName">Boutique Store</span>. All rights reserved.</p>
-     <p style="margin-top: 8px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; opacity: 0.8;">
-         <a href="/" style="color: var(--text-muted); text-decoration: underline;">Powered by My Little Shop Page</a>
-         <span>&bull;</span>
-         <button type="button" onclick="openSecretEditor()" style="background: none; border: none; color: var(--text-muted); font-family: 'Poppins', sans-serif; font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Store Owner Login</button>
-     </p>
+          <div style="margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+         <a href="/" style="display: inline-flex; align-items: center; gap: 6px; background: var(--card-bg); border: 1px solid var(--soft-pink); color: var(--text-dark); text-decoration: none; font-size: 0.76rem; font-weight: 500; padding: 6px 14px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+             <span style="color: var(--primary-pink); font-weight: 700;">&#10022;</span>
+             <span>Built with <strong>My Little Shop Page</strong> &mdash; Start yours free</span>
+         </a>
+         <button type="button" onclick="openSecretEditor()" style="background: none; border: none; color: var(--text-muted); font-family: 'Poppins', sans-serif; font-size: 0.74rem; text-decoration: underline; cursor: pointer; padding: 0; opacity: 0.75;">Store Owner Login</button>
+     </div>
     </footer>
     <button type="button" id="floatingEditPill" class="floating-edit-pill" onclick="openSecretEditor()">
         <span>&#9998;</span> Edit Storefront
