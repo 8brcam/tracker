@@ -5455,11 +5455,11 @@
                             oninput="editorSettings.gameNames['${c.id}'] = this.value; markEditorDirty();"
                             style="padding:5px 9px; font-size:0.82rem; margin:0;">
                     </div>
-                    ${renderRewardDrawerHtml(c.id)}
+                 ${renderRewardDrawerHtml(c.id)}
                 </div>`;
             }).join('')}
-        </div>
-                const stdBundlePrice = Math.round(Number(adminGameCatalog.bundles?.standard_all?.priceCents || 1500) / 100);
+        </div>`;
+        const stdBundlePrice = Math.round(Number(adminGameCatalog.bundles?.standard_all?.priceCents || 1500) / 100);
         const stdIndivTotal = lockedStd.reduce((sum, g) => sum + Math.round(Number(g.priceCents || 700) / 100), 0);
         const stdSave = Math.max(0, stdIndivTotal - stdBundlePrice);
         const seaBundlePrice = Math.round(Number(adminGameCatalog.bundles?.seasonal_all?.priceCents || 4500) / 100);
