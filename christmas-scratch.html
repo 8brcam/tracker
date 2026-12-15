@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Christmas Scratch — Boutique Mini-Game</title>
+<style>
+  :root {
+    --bg-card: #0c261b;
+    --blush-soft: #143627;
+    --blush-mid: #1c4734;
+    --blush-border: #2e6b50;
+    --navy: #dc2626;
+    --navy-hover: #b91c1c;
+    --ink-light: #f8fafc;
+    --text-muted: #cbd5e1;
+    --success: #4ade80;
+    --danger: #f87171;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink-light);
+  }
+
+  .game-wrap {
+    position: relative;
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: var(--bg-card);
+    border: 2px solid var(--blush-border);
+    box-shadow: 0 10px 24px rgba(10, 25, 18, 0.35);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+    transform-origin: center center;
+    transition: box-shadow 0.15s ease;
+  }
+
+  .game-wrap.hurt {
+    box-shadow: 0 0 0 3.5px #ef4444, 0 10px 24px rgba(239, 68, 68, 0.45);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink-light);
+    letter-spacing: -0.2px;
+  }
+
+  .music-btn {
+    background: var(--blush-soft);
+    color: var(--ink-light);
+    border: 1px solid var(--blush-border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+
+  .music-btn.active {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+
+  .music-btn:active {
+    transform: scale(0.95);
+  }
+
+  .target-box {
+    background: #153b2b;
+    border: 1px solid var(--blush-border);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .target-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .target-label {
+    color: #fef08a;
+    font-weight: 700;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .target-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: #facc15;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #facc15, #dc2626);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .stats-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--blush-soft);
+    border: 1px solid var(--blush-border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-light);
+  }
+  .rule-badge {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-light);
+    background: var(--blush-mid);
+    border-radius: 9px;
+    padding: 4px 8px;
+  }
+
+  .shield-pill {
+    display: none;
+    background: rgba(250, 204, 21, 0.22);
+    color: #fef08a;
+    border-radius: 999px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    margin-left: 4px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    padding: 2px 0;
+  }
+
+  .tile {
+    position: relative;
+    height: 66px;
+    background: var(--blush-soft);
+    border: 1.5px solid var(--blush-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .tile-icon {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+
+  .tile-label {
+    font-size: 11px;
+    font-weight: 800;
+    margin-top: 2px;
+    color: var(--ink-light);
+  }
+
+  .tile canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+    transition: opacity 0.25s ease;
+  }
+
+  .tile.revealed-safe {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: #4ade80;
+    transform: scale(1.02);
+  }
+
+  .tile.revealed-multi {
+    background: rgba(250, 204, 21, 0.2);
+    border-color: #facc15;
+    transform: scale(1.03);
+  }
+
+  .tile.revealed-shield {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    transform: scale(1.03);
+  }
+
+  .tile.revealed-bust {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: #f87171;
+  }
+
+  .tile.unpicked-reveal {
+    opacity: 0.45;
+  }
+
+  .status-line {
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    min-height: 16px;
+    color: var(--ink-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .actions {
+    display: flex;
+    gap: 7px;
+  }
+
+  .btn {
+    flex: 1;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--navy);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.3);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--navy-hover);
+  }
+
+  .btn-secondary {
+    background: var(--blush-soft);
+    color: var(--ink-light);
+    border: 1.5px solid var(--blush-border);
+  }
+
+  .fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 38, 27, 0.96);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px;
+    z-index: 5;
+  }
+
+  .badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #fef08a;
+    background: var(--blush-mid);
+    border: 1px solid var(--blush-border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .overlay h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: var(--ink-light);
+  }
+
+  .rules-box {
+    background: var(--blush-soft);
+    border: 1.5px solid var(--blush-border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .rules-box .good { color: #4ade80; }
+  .rules-box .bonus { color: #facc15; }
+  .rules-box .bad { color: #f87171; }
+  .rules-box .tip {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-top: 5px;
+  }
+
+  .overlay .btn-start {
+    width: 100%;
+    padding: 10px 20px;
+    font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="game-wrap" id="wrap">
+    <div class="header">
+      <div class="title">Christmas Scratch</div>
+      <button id="musicBtn" class="music-btn" type="button">Music: Off</button>
+    </div>
+
+    <div class="target-box">
+      <div class="target-row">
+        <span class="target-label">Level Target</span>
+        <span id="goalScoreVal" class="target-val">0 / 150 pts</span>
+      </div>
+      <div class="bar-track">
+        <div id="goalBar" class="bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="stats-pill">
+      <span id="levelVal">Lvl 1/3</span>
+      <span id="cardsVal">Cards: 4</span>
+      <span id="picksVal">Picks: 4/4</span>
+    </div>
+
+    <div class="rule-badge">
+      Max 4 picks • Bank anytime <span id="shieldBadge" class="shield-pill">❄️ Shield</span>
+    </div>
+
+    <div class="grid" id="tileGrid"></div>
+
+    <div class="status-line" id="statusMsg">Rub a tile to reveal a festive prize!</div>
+
+    <div class="actions">
+      <button id="bankBtn" class="btn btn-primary" type="button" disabled>Bank +0 Pts</button>
+      <button id="nextBtn" class="btn btn-secondary" type="button" disabled>Next Card</button>
+    </div>
+
+    <canvas id="fxCanvas" class="fx-canvas" width="310" height="430"></canvas>
+
+    <div class="overlay" id="stageOverlay">
+      <div class="badge" id="stageBadge">Christmas Edition</div>
+      <h2 id="stageTitle">Christmas Scratch</h2>
+      <div class="rules-box" id="stageRules">
+        <div class="good">🎁 Scratch up to 4 tiles per card</div>
+        <div class="bonus">⭐ Find 2X Pot &amp; ❄️ Frost Shields</div>
+        <div class="bad">🪨 Bank early before hitting Coal!</div>
+        <div class="tip">Clear all 3 levels — run out of cards and it's back to Level 1!</div>
+      </div>
+      <button class="btn btn-primary btn-start" id="stageActionBtn" type="button">Play Level 1</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const GAME_CONFIG = {
+    levels: [
+      {
+        level: 1,
+        cards: 4,
+        picks: 4,
+        target: 150,
+        busts: 2,
+        hasShield: false,
+        tiles: [
+          { type: "pts", value: 25, icon: "🎁", label: "+25" },
+          { type: "pts", value: 35, icon: "🎄", label: "+35" },
+          { type: "pts", value: 50, icon: "🔔", label: "+50" },
+          { type: "multi", value: 2, icon: "⭐", label: "2X Pot" }
+        ]
+      },
+      {
+        level: 2,
+        cards: 4,
+        picks: 4,
+        target: 280,
+        busts: 2,
+        hasShield: true,
+        tiles: [
+          { type: "pts", value: 40, icon: "🎁", label: "+40" },
+          { type: "pts", value: 60, icon: "🎄", label: "+60" },
+          { type: "pts", value: 80, icon: "🔔", label: "+80" },
+          { type: "multi", value: 2, icon: "⭐", label: "2X Pot" }
+        ]
+      },
+      {
+        level: 3,
+        cards: 5,
+        picks: 4,
+        target: 450,
+        busts: 3,
+        hasShield: true,
+        tiles: [
+          { type: "pts", value: 50, icon: "🎁", label: "+50" },
+          { type: "pts", value: 75, icon: "🎄", label: "+75" },
+          { type: "pts", value: 100, icon: "🔔", label: "+100" },
+          { type: "multi", value: 2, icon: "⭐", label: "2X Pot" }
+        ]
+      }
+    ],
+    bustTile: { type: "bust", value: 0, icon: "🪨", label: "COAL!" },
+    shieldTile: { type: "shield", value: 0, icon: "❄️", label: "Shield" },
+    foilColors: ["#b91c1c", "#dc2626", "#991b1b"],
+    confettiColors: ["#dc2626", "#16a34a", "#facc15", "#ffffff", "#38bdf8"]
+  };
+
+  const wrap = document.getElementById("wrap");
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const scale = Math.min(ww / 310, wh / 430, 1.45);
+    wrap.style.transform = `scale(${scale})`;
+  }
+  fitFrame();
+  window.addEventListener("resize", fitFrame);
+
+  let audioCtx = null;
+  let musicOn = false;
+  let chordTimer = null;
+  let chordStep = 0;
+
+  const CHORDS = [
+    [261.63, 329.63, 392.00, 523.25],
+    [174.61, 220.00, 261.63, 349.23],
+    [196.00, 246.94, 293.66, 392.00],
+    [261.63, 329.63, 392.00, 493.88]
+  ];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur, gainVal, type = "sine", delay = 0) {
+    if (!audioCtx || !musicOn) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(950, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  }
+
+  function playChordLoop() {
+    if (!musicOn) return;
+    ensureAudio();
+    const chord = CHORDS[chordStep % CHORDS.length];
+    chord.forEach((f, idx) => playTone(f, 1.85, 0.055, "triangle", idx * 0.04));
+    playTone(chord[chordStep % chord.length] * 2, 0.7, 0.045, "sine", 0.45);
+    chordStep++;
+  }
+
+  function toggleMusic() {
+    musicOn = !musicOn;
+    const btn = document.getElementById("musicBtn");
+    btn.textContent = musicOn ? "Music: On" : "Music: Off";
+    btn.classList.toggle("active", musicOn);
+
+    if (musicOn) {
+      ensureAudio();
+      playTone(659.25, 0.25, 0.08, "sine", 0);
+      playTone(783.99, 0.35, 0.08, "sine", 0.09);
+      playChordLoop();
+      clearInterval(chordTimer);
+      chordTimer = setInterval(playChordLoop, 2100);
+    } else {
+      clearInterval(chordTimer);
+    }
+  }
+
+  function playSfx(kind) {
+    if (!musicOn) return;
+    ensureAudio();
+    if (kind === "safe") {
+      playTone(587.33, 0.22, 0.08, "triangle", 0);
+      playTone(783.99, 0.28, 0.08, "triangle", 0.06);
+    } else if (kind === "multi") {
+      playTone(523.25, 0.2, 0.09, "triangle", 0);
+      playTone(659.25, 0.2, 0.09, "triangle", 0.06);
+      playTone(1046.5, 0.35, 0.09, "triangle", 0.12);
+    } else if (kind === "bank") {
+      playTone(659.25, 0.22, 0.09, "sine", 0);
+      playTone(880.0, 0.35, 0.09, "sine", 0.08);
+    } else if (kind === "bust") {
+      playTone(220.0, 0.25, 0.09, "sawtooth", 0);
+      playTone(164.81, 0.35, 0.09, "sawtooth", 0.1);
+    }
+  }
+
+  document.getElementById("musicBtn").addEventListener("click", toggleMusic);
+  const levelVal = document.getElementById("levelVal");
+  const cardsVal = document.getElementById("cardsVal");
+  const picksVal = document.getElementById("picksVal");
+  const goalScoreVal = document.getElementById("goalScoreVal");
+  const goalBar = document.getElementById("goalBar");
+  const shieldBadge = document.getElementById("shieldBadge");
+  const tileGrid = document.getElementById("tileGrid");
+  const statusMsg = document.getElementById("statusMsg");
+  const bankBtn = document.getElementById("bankBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const stageOverlay = document.getElementById("stageOverlay");
+  const stageBadge = document.getElementById("stageBadge");
+  const stageTitle = document.getElementById("stageTitle");
+  const stageRules = document.getElementById("stageRules");
+  const stageActionBtn = document.getElementById("stageActionBtn");
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d");
+
+  let currentLevelIdx = 0;
+  let levelScore = 0;
+  let totalRunScore = 0;
+  let cardsRemaining = 4;
+  let picksLeft = 4;
+  let cardPot = 0;
+  let hasShieldActive = false;
+  let cardOver = false;
+  let tilesState = [];
+  let activeTileIdx = -1;
+  let particles = [];
+  let fxAnimating = false;
+  let lastFxTime = 0;
+
+  function getCfg() {
+    return GAME_CONFIG.levels[currentLevelIdx];
+  }
+
+  function updateHud() {
+    const cfg = getCfg();
+    levelVal.textContent = `Lvl ${cfg.level}/3`;
+    cardsVal.textContent = `Cards: ${cardsRemaining}`;
+    picksVal.textContent = `Picks: ${picksLeft}/${cfg.picks}`;
+    goalScoreVal.textContent = `${levelScore} / ${cfg.target} pts`;
+    goalBar.style.width = `${Math.min(100, (levelScore / cfg.target) * 100)}%`;
+    shieldBadge.style.display = hasShieldActive ? "inline-block" : "none";
+
+    if (!cardOver && cardPot > 0) {
+      bankBtn.disabled = false;
+      bankBtn.textContent = `Bank +${cardPot} Pts`;
+    } else {
+      bankBtn.disabled = true;
+      bankBtn.textContent = "Bank +0 Pts";
+    }
+
+    nextBtn.disabled = !cardOver || levelScore >= cfg.target || cardsRemaining <= 0;
+  }
+
+  function spawnConfettiBurst() {
+    for (let i = 0; i < 45; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 70 + Math.random() * 160;
+      particles.push({
+        x: fxCanvas.width / 2,
+        y: fxCanvas.height / 2,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 50,
+        size: 5 + Math.random() * 4,
+        color: GAME_CONFIG.confettiColors[Math.floor(Math.random() * GAME_CONFIG.confettiColors.length)],
+        life: 1.05,
+        maxLife: 1.05,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 14
+      });
+    }
+    if (!fxAnimating) {
+      fxAnimating = true;
+      lastFxTime = performance.now();
+      requestAnimationFrame(fxLoop);
+    }
+  }
+
+  function fxLoop(now) {
+    const dt = Math.min(0.05, (now - lastFxTime) / 1000);
+    lastFxTime = now;
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.rot += p.vrot * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      fxCtx.translate(p.x, p.y);
+      fxCtx.rotate(p.rot);
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+      fxCtx.restore();
+    }
+
+    if (particles.length > 0) {
+      requestAnimationFrame(fxLoop);
+    } else {
+      fxAnimating = false;
+    }
+  }
+
+  function paintTileFoil(cvs, index) {
+    const c = cvs.getContext("2d", { willReadFrequently: true });
+    c.globalCompositeOperation = "source-over";
+    const grad = c.createLinearGradient(0, 0, cvs.width, cvs.height);
+    grad.addColorStop(0, GAME_CONFIG.foilColors[0]);
+    grad.addColorStop(0.5, GAME_CONFIG.foilColors[1]);
+    grad.addColorStop(1, GAME_CONFIG.foilColors[2]);
+    c.fillStyle = grad;
+    c.fillRect(0, 0, cvs.width, cvs.height);
+
+    c.fillStyle = "rgba(255, 255, 255, 0.22)";
+    c.beginPath();
+    c.moveTo(10, 0);
+    c.lineTo(26, 0);
+    c.lineTo(0, 40);
+    c.lineTo(0, 22);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "#fef08a";
+    c.font = "800 15px Georgia, serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(`#${index + 1}`, cvs.width / 2, cvs.height / 2);
+  }
+
+  function buildCard() {
+    const cfg = getCfg();
+    const deck = [];
+
+    for (let i = 0; i < cfg.busts; i++) {
+      deck.push({ ...GAME_CONFIG.bustTile });
+    }
+    if (cfg.hasShield) {
+      deck.push({ ...GAME_CONFIG.shieldTile });
+    }
+    const safePool = [...cfg.tiles].sort(() => Math.random() - 0.5);
+    let idx = 0;
+    while (deck.length < 9) {
+      deck.push({ ...safePool[idx % safePool.length] });
+      idx++;
+    }
+
+    deck.sort(() => Math.random() - 0.5);
+
+    tilesState = deck.map((data, i) => ({
+      idx: i,
+      data,
+      revealed: false,
+      strokes: 0,
+      el: null,
+      cvs: null
+    }));
+
+    tileGrid.innerHTML = "";
+    tilesState.forEach((tile) => {
+      const div = document.createElement("div");
+      div.className = "tile";
+      div.innerHTML = `
+        <span class="tile-icon">${tile.data.icon}</span>
+        <span class="tile-label">${tile.data.label}</span>
+        <canvas width="88" height="66"></canvas>
+      `;
+
+      const cvs = div.querySelector("canvas");
+      tile.el = div;
+      tile.cvs = cvs;
+      paintTileFoil(cvs, tile.idx);
+
+      cvs.addEventListener("pointerdown", (e) => {
+        if (cardOver || tile.revealed) return;
+        activeTileIdx = tile.idx;
+        scratchTile(tile, e);
+      });
+
+      cvs.addEventListener("pointermove", (e) => {
+        if (activeTileIdx !== tile.idx || cardOver || tile.revealed) return;
+        scratchTile(tile, e);
+      });
+
+      tileGrid.appendChild(div);
+    });
+  }
+
+  window.addEventListener("pointerup", () => {
+    activeTileIdx = -1;
+  });
+
+  function scratchTile(tile, e) {
+    const rect = tile.cvs.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = (clientX - rect.left) * (tile.cvs.width / rect.width);
+    const y = (clientY - rect.top) * (tile.cvs.height / rect.height);
+
+    const c = tile.cvs.getContext("2d", { willReadFrequently: true });
+    c.globalCompositeOperation = "destination-out";
+    c.beginPath();
+    c.arc(x, y, 16, 0, Math.PI * 2);
+    c.fill();
+
+    tile.strokes++;
+    if (tile.strokes % 4 === 0) {
+      const imgData = c.getImageData(0, 0, tile.cvs.width, tile.cvs.height).data;
+      let cleared = 0;
+      const total = imgData.length / 4;
+      for (let i = 3; i < imgData.length; i += 16) {
+        if (imgData[i] === 0) cleared++;
+      }
+      if (cleared / (total / 4) > 0.34) {
+        revealTile(tile, true);
+      }
+    }
+  }
+  function revealTile(tile, wasPicked) {
+    if (tile.revealed) return;
+    tile.revealed = true;
+    tile.cvs.style.opacity = "0";
+    tile.cvs.style.pointerEvents = "none";
+
+    if (!wasPicked) {
+      tile.el.classList.add("unpicked-reveal");
+      return;
+    }
+
+    picksLeft--;
+
+    if (tile.data.type === "bust") {
+      if (hasShieldActive) {
+        hasShieldActive = false;
+        tile.el.classList.add("revealed-shield");
+        playSfx("safe");
+        statusMsg.style.color = "#38bdf8";
+        statusMsg.textContent = "❄️ Frost Shield blocked Coal! Pot safe!";
+      } else {
+        tile.el.classList.add("revealed-bust");
+        cardPot = 0;
+        playSfx("bust");
+        wrap.classList.add("hurt");
+        setTimeout(() => wrap.classList.remove("hurt"), 320);
+        finishCard("🪨 COAL! Card pot wiped out!", "#f87171");
+        return;
+      }
+    } else if (tile.data.type === "shield") {
+      hasShieldActive = true;
+      tile.el.classList.add("revealed-shield");
+      playSfx("safe");
+      statusMsg.style.color = "#38bdf8";
+      statusMsg.textContent = "❄️ Frost Shield active! Next 🪨 blocked!";
+    } else if (tile.data.type === "multi") {
+      tile.el.classList.add("revealed-multi");
+      cardPot = cardPot > 0 ? cardPot * 2 : 50;
+      playSfx("multi");
+      statusMsg.style.color = "#facc15";
+      statusMsg.textContent = `⭐ 2X POT! Card pot now ${cardPot} pts!`;
+    } else {
+      tile.el.classList.add("revealed-safe");
+      cardPot += tile.data.value;
+      playSfx("safe");
+      statusMsg.style.color = "#4ade80";
+      statusMsg.textContent = `+${tile.data.value} pts! Pot: ${cardPot} pts (${picksLeft} left)`;
+    }
+
+    if (!cardOver && picksLeft <= 0) {
+      bankCardPot(true);
+      return;
+    }
+
+    updateHud();
+  }
+
+  function bankCardPot(auto = false) {
+    if (cardOver || cardPot <= 0) return;
+    const gained = cardPot;
+    levelScore += gained;
+    totalRunScore += gained;
+    cardPot = 0;
+    playSfx("bank");
+    finishCard(
+      auto ? `All 4 safe! Auto-banked +${gained} pts!` : `🎁 Banked +${gained} pts!`,
+      "#facc15"
+    );
+  }
+
+  function finishCard(msg, color) {
+    cardOver = true;
+    hasShieldActive = false;
+    cardsRemaining--;
+    statusMsg.style.color = color;
+    statusMsg.textContent = msg;
+
+    tilesState.forEach(t => {
+      if (!t.revealed) revealTile(t, false);
+    });
+    updateHud();
+
+    const cfg = getCfg();
+    if (levelScore >= cfg.target) {
+      spawnConfettiBurst();
+      setTimeout(() => showLevelClear(), 650);
+    } else if (cardsRemaining <= 0) {
+      setTimeout(() => showLevelFailed(), 750);
+    }
+  }
+
+  function showLevelClear() {
+    const cfg = getCfg();
+    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: cfg.level }, "*");
+    if (currentLevelIdx < GAME_CONFIG.levels.length - 1) {
+      const nextCfg = GAME_CONFIG.levels[currentLevelIdx + 1];
+      stageBadge.textContent = `Level ${cfg.level} Cleared!`;
+      stageTitle.textContent = `${levelScore} / ${cfg.target} Pts!`;
+      stageRules.innerHTML = `<div class="tip" style="margin-top:0;color:#f8fafc;">Up next: <strong>Level ${nextCfg.level}</strong> — Hit <strong>${nextCfg.target} pts</strong> across ${nextCfg.cards} cards!</div>`;
+      stageActionBtn.textContent = `Start Level ${nextCfg.level}`;
+      stageActionBtn.onclick = () => {
+        currentLevelIdx++;
+        startLevel();
+      };
+    } else {
+      stageBadge.textContent = "🎄 All 3 Levels Beaten!";
+      stageTitle.textContent = "Holiday Champion!";
+      stageRules.innerHTML = `<div class="tip" style="margin-top:0;color:#f8fafc;">You beat all 3 levels with <strong>${totalRunScore} total points</strong>!</div>`;
+      stageActionBtn.textContent = "Play Again from Level 1";
+      stageActionBtn.onclick = () => {
+        currentLevelIdx = 0;
+        totalRunScore = 0;
+        startLevel();
+      };
+    }
+    stageOverlay.style.display = "flex";
+  }
+
+  function showLevelFailed() {
+    const cfg = getCfg();
+    stageBadge.textContent = `Level ${cfg.level} — Out of Cards`;
+    stageTitle.textContent = `${levelScore} / ${cfg.target} Pts`;
+    stageRules.innerHTML = `<div class="bad">Out of cards before hitting ${cfg.target} pts!</div><div class="tip">Back to Level 1 — give it another go!</div>`;
+    stageActionBtn.textContent = "Restart from Level 1";
+    stageActionBtn.onclick = () => {
+      currentLevelIdx = 0;
+      totalRunScore = 0;
+      startLevel();
+    };
+    stageOverlay.style.display = "flex";
+  }
+
+  function startLevel() {
+    const cfg = getCfg();
+    levelScore = 0;
+    cardsRemaining = cfg.cards;
+    stageOverlay.style.display = "none";
+    startCard();
+  }
+
+  function startCard() {
+    const cfg = getCfg();
+    cardPot = 0;
+    picksLeft = cfg.picks;
+    hasShieldActive = false;
+    cardOver = false;
+    activeTileIdx = -1;
+    statusMsg.style.color = "#f8fafc";
+    statusMsg.textContent = `Card ${cfg.cards - cardsRemaining + 1} of ${cfg.cards}: Rub a tile!`;
+    buildCard();
+    updateHud();
+  }
+
+  stageActionBtn.onclick = () => {
+    currentLevelIdx = 0;
+    totalRunScore = 0;
+    startLevel();
+  };
+
+  bankBtn.addEventListener("click", () => bankCardPot(false));
+  nextBtn.addEventListener("click", startCard);
+})();
+</script>
+</body>
+</html>
