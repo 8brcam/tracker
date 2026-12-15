@@ -1371,7 +1371,17 @@
             </div>
         </div>
         <script>
-           // SITE_THEMES loaded above
+        const FREE_THEME_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
+        const SITE_THEMES = {
+            pink:      { label: "Rose Gold Pink",  bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
+            minimal:   { label: "Clean Minimal",   bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
+            slate:     { label: "Midnight Slate",  bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
+            forest:    { label: "Forest & Brass",  bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
+            obsidian:  { label: "Obsidian Gold",   bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
+            valentine: { label: "Valentine's",     bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
+            halloween: { label: "Halloween",       bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
+            christmas: { label: "Christmas",       bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
+        };
         let liveGameCatalog = null;
         let liveUnlockedGames = ["game-scratch", "game-cashcatch"];
         let liveDeliveredCustoms = [];
@@ -4496,17 +4506,7 @@
         }
     }
 
-                        const FREE_THEME_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
-      const SITE_THEMES = {
-        pink:      { label: "Rose Gold Pink",  bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
-        minimal:   { label: "Clean Minimal",   bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
-        slate:     { label: "Midnight Slate",  bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
-        forest:    { label: "Forest & Brass",  bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
-        obsidian:  { label: "Obsidian Gold",   bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
-        valentine: { label: "Valentine's",     bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
-        halloween: { label: "Halloween",       bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
-        christmas: { label: "Christmas",       bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
-    };
+  // SITE_THEMES loaded above
     let livePlatformThemes = {};
     let liveThemeBundle = { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
     let liveUnlockedThemes = [];
