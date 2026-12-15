@@ -111,8 +111,18 @@ export default {
       });
 
       const customLive = overrides._customGamesLive !== undefined ? Boolean(overrides._customGamesLive) : !legacyLocked;
+      const bundles = {
+        standard_all: {
+          ...GAME_CATALOG.bundles.standard_all,
+          ...(Number(overrides._bundleStandardCents) > 0 ? { priceCents: Number(overrides._bundleStandardCents) } : {})
+        },
+        seasonal_all: {
+          ...GAME_CATALOG.bundles.seasonal_all,
+          ...(Number(overrides._bundleSeasonalCents) > 0 ? { priceCents: Number(overrides._bundleSeasonalCents) } : {})
+        }
+      };
 
-      return { ...GAME_CATALOG, locked: !customLive, standard, seasonal };
+      return { ...GAME_CATALOG, bundles, locked: !customLive, standard, seasonal };
     }
 
     function toHex(buffer) {
@@ -844,12 +854,25 @@ export default {
               </div>
              <label class="switch"><input type="checkbox" id="skipKofiVerifyChk" onchange="localStorage.setItem('skip_kofi',this.checked?'1':'0');fetch('/api/platform/toggle-kofi-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:savedPwd,skip:this.checked})})"><span class="slider"></span></label>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
               <div>
                 <strong style="font-size:14px;color:#f8fafc;">Custom Branded Game Orders ($35 / $45)</strong>
                 <div style="font-size:12px;color:#94a3b8;">Allow shop owners to order custom reskinned games</div>
               </div>
               <label class="switch"><input type="checkbox" id="customOrdersLiveChk"><span class="slider"></span></label>
+            </div>
+            <div style="background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px;">
+              <strong style="font-size:13px;color:#38bdf8;display:block;margin-bottom:6px;">Arcade Bundle Prices ($ USD)</strong>
+              <div class="grid2">
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">Full Arcade Bundle (All 5 Standard)</label>
+                  <input type="number" id="bundleStandardPriceInput" value="15" min="1" step="1">
+                </div>
+                <div>
+                  <label style="font-size:11px;color:#cbd5e1;">All-Seasons VIP Bundle (All 20 Holiday)</label>
+                  <input type="number" id="bundleSeasonalPriceInput" value="45" min="1" step="1">
+                </div>
+              </div>
             </div>
             <div id="gamesManagerList"></div>
             <button style="width:100%;margin-top:10px;padding:11px;" onclick="saveGameOverrides()">Save Game Settings</button>
@@ -1257,9 +1280,11 @@ export default {
             if(baseMap[suffix]) el.textContent = hol + " " + baseMap[suffix];
           });
         }
-        function renderGamesManager(){
+          function renderGamesManager(){
           if(!catalogData) return;
           document.getElementById("customOrdersLiveChk").checked = Boolean(overridesData._customGamesLive);
+          document.getElementById("bundleStandardPriceInput").value = Math.round(Number(catalogData.bundles?.standard_all?.priceCents || 1500) / 100);
+          document.getElementById("bundleSeasonalPriceInput").value = Math.round(Number(catalogData.bundles?.seasonal_all?.priceCents || 4500) / 100);
           let liveCount = 0;
           const baseLabels = {};
           const makeStdRow = (g) => {
@@ -1302,10 +1327,20 @@ export default {
           document.getElementById("gamesManagerList").innerHTML = html;
           document.getElementById("liveGamesCountLabel").textContent = liveCount;
         }
-        async function saveGameOverrides(){
+          async function saveGameOverrides(){
           const msg = document.getElementById("gamesSaveMsg");
           msg.style.color = "#94a3b8"; msg.textContent = "Saving...";
-          const next = { _customGamesLive: document.getElementById("customOrdersLiveChk").checked };
+          const stdCents = Math.max(100, Math.round((parseFloat(document.getElementById("bundleStandardPriceInput").value) || 15) * 100));
+          const seaCents = Math.max(100, Math.round((parseFloat(document.getElementById("bundleSeasonalPriceInput").value) || 45) * 100));
+          const next = {
+            _customGamesLive: document.getElementById("customOrdersLiveChk").checked,
+            _bundleStandardCents: stdCents,
+            _bundleSeasonalCents: seaCents
+          };
+          if (catalogData?.bundles) {
+            catalogData.bundles.standard_all.priceCents = stdCents;
+            catalogData.bundles.seasonal_all.priceCents = seaCents;
+          }
           document.querySelectorAll("[data-game-file]").forEach(inp => {
             const id = inp.dataset.gameFile;
             const chk = document.querySelector(\`[data-game-live="\${id}"]\`);
