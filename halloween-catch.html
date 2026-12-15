@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Halloween Catch — Boutique Mini-Game</title>
+<style>
+  :root {
+    --bg-top: #1a1026;
+    --bg-bot: #2b193d;
+    --card-dark: #221433;
+    --ink: #f8fafc;
+    --muted: #cbd5e1;
+    --accent: #f97316;
+    --accent-dark: #ea580c;
+    --gold: #facc15;
+    --purple: #a855f7;
+    --border: #4c1d95;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(15, 10, 25, 0.35);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+  }
+
+  .hud {
+    height: 48px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(26, 16, 38, 0.85);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill {
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pill span.val {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lives {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .sound-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card-dark);
+    color: var(--ink);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .progress-track {
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    right: 14px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--purple), var(--accent));
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(26, 16, 38, 0.94);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 22px 20px;
+    z-index: 10;
+    transition: opacity 0.22s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: rgba(168, 85, 247, 0.2);
+    color: #e9d5ff;
+    border: 1px solid var(--purple);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .title {
+    font-size: 23px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 16px;
+    max-width: 245px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: rgba(249, 115, 22, 0.15);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-dark);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrap" id="gameWrap">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">LVL <span class="val" id="hudLevel">1</span>/3</div>
+      <div class="pill">GOAL <span class="val" id="hudCaught">0</span>/<span id="hudTarget">10</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="lives" id="hudLives">❤️❤️❤️</div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <canvas id="gameCanvas" width="310" height="382"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="badge">Halloween Edition</div>
+      <div class="title">Halloween Catch</div>
+      <div class="subtitle">Slide your spooky tote to catch pumpkins &amp; golden treats across 3 levels!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">🎃</div>
+          <div>Drag or move cursor to slide your <b>Tote</b></div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">🍬</div>
+          <div>Catch pumpkins &amp; golden candy (<b>+2</b>)</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">👻</div>
+          <div>Dodge spooky ghosts or lose a heart</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn">Start Catching</button>
+    </div>
+
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Level 1 Complete</div>
+      <div class="title" id="levelTitle">Treats Collected!</div>
+      <div class="subtitle" id="levelSub">Ready for faster drops in Level 2?</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlScoreVal">0</div>
+          <div class="stat-lbl">Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlStreakVal">0</div>
+          <div class="stat-lbl">Best Streak</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn">Next Level</button>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">All Levels Cleared</div>
+      <div class="title" id="endTitle">Spooky Champion!</div>
+      <div class="subtitle" id="endSub">Every single treat landed safely in your tote.</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalScoreVal">0</div>
+          <div class="stat-lbl">Final Score</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalCaughtVal">0</div>
+          <div class="stat-lbl">Treats Caught</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const wrap = document.getElementById('gameWrap');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  const hudLevel = document.getElementById('hudLevel');
+  const hudCaught = document.getElementById('hudCaught');
+  const hudTarget = document.getElementById('hudTarget');
+  const hudLives = document.getElementById('hudLives');
+  const progressFill = document.getElementById('progressFill');
+  const soundBtn = document.getElementById('soundBtn');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const levelOverlay = document.getElementById('levelOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+
+  const startBtn = document.getElementById('startBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const scale = Math.min(ww / 310, wh / 430, 1.45);
+    wrap.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitFrame);
+  fitFrame();
+
+  let audioCtx = null;
+  let soundOn = true;
+  let bgmTimer = null;
+  let stepIndex = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playMarimbaNote(freq, duration, volume = 0.085, type = 'triangle') {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const overtone = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const overGain = audioCtx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 4, now);
+    overGain.gain.setValueAtTime(volume * 0.22, now);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    overtone.connect(overGain);
+    overGain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + duration + 0.02);
+    overtone.stop(now + 0.06);
+  }
+
+  const melodySeq = [
+    440.00, 0, 523.25, 659.25,
+    587.33, 0, 523.25, 493.88,
+    440.00, 0, 329.63, 392.00,
+    440.00, 493.88, 523.25, 0
+  ];
+  const bassSeq = [
+    110.00, 0, 164.81, 0,
+    116.54, 0, 174.61, 0,
+    110.00, 0, 130.81, 0,
+    164.81, 0, 146.83, 0
+  ];
+
+  function startMusic() {
+    stopMusic();
+    if (!soundOn) return;
+    initAudio();
+    stepIndex = 0;
+    bgmTimer = setInterval(() => {
+      if (!soundOn || !playing) return;
+      const mFreq = melodySeq[stepIndex % melodySeq.length];
+      const bFreq = bassSeq[stepIndex % bassSeq.length];
+      if (mFreq > 0) playMarimbaNote(mFreq, 0.24, 0.08, 'triangle');
+      if (bFreq > 0) playMarimbaNote(bFreq, 0.32, 0.065, 'sine');
+      stepIndex++;
+    }, 255);
+  }
+
+  function stopMusic() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (kind === 'catch') {
+      playMarimbaNote(587.33, 0.14, 0.11, 'triangle');
+      setTimeout(() => playMarimbaNote(880.00, 0.18, 0.11, 'triangle'), 55);
+    } else if (kind === 'vip') {
+      playMarimbaNote(659.25, 0.14, 0.12, 'triangle');
+      setTimeout(() => playMarimbaNote(830.61, 0.14, 0.12, 'triangle'), 55);
+      setTimeout(() => playMarimbaNote(1046.50, 0.24, 0.13, 'triangle'), 110);
+    } else if (kind === 'bad') {
+      playMarimbaNote(220.00, 0.18, 0.12, 'sawtooth');
+      setTimeout(() => playMarimbaNote(164.81, 0.24, 0.12, 'sawtooth'), 70);
+    } else if (kind === 'win') {
+      [440.00, 523.25, 659.25, 880.00].forEach((n, idx) => {
+        setTimeout(() => playMarimbaNote(n, 0.26, 0.12, 'triangle'), idx * 85);
+      });
+    }
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn && playing) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+  const LEVELS = [
+    { level: 1, target: 10, spawnMs: 920, speedMin: 1.8, speedMax: 2.6, badChance: 0.18, vipChance: 0.16 },
+    { level: 2, target: 15, spawnMs: 740, speedMin: 2.4, speedMax: 3.4, badChance: 0.24, vipChance: 0.18 },
+    { level: 3, target: 20, spawnMs: 600, speedMin: 3.0, speedMax: 4.2, badChance: 0.28, vipChance: 0.20 }
+  ];
+
+  let currentLevelIdx = 0;
+  let caughtInLevel = 0;
+  let totalCaught = 0;
+  let score = 0;
+  let streak = 0;
+  let bestStreak = 0;
+  let lives = 3;
+  let playing = false;
+  let lastTime = 0;
+  let spawnTimer = 0;
+  let items = [];
+  let popups = [];
+
+  const tote = {
+    x: 155,
+    y: 334,
+    w: 76,
+    h: 44
+  };
+
+  function updateHUD() {
+    const cfg = LEVELS[currentLevelIdx];
+    hudLevel.textContent = cfg.level;
+    hudCaught.textContent = caughtInLevel;
+    hudTarget.textContent = cfg.target;
+    hudLives.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    const pct = Math.min(100, (caughtInLevel / cfg.target) * 100);
+    progressFill.style.width = `${pct}%`;
+  }
+
+  function spawnItem() {
+    const cfg = LEVELS[currentLevelIdx];
+    const r = Math.random();
+    let type = 'parcel';
+    if (r < cfg.badChance) type = 'bad';
+    else if (r < cfg.badChance + cfg.vipChance) type = 'vip';
+
+    const radius = 19;
+    const x = radius + 12 + Math.random() * (canvas.width - (radius + 12) * 2);
+    const speed = cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin);
+
+    items.push({
+      x,
+      y: -24,
+      r: radius,
+      speed,
+      type,
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function addPopup(x, y, text, color) {
+    popups.push({ x, y, text, color, alpha: 1, vy: -1.1 });
+  }
+
+  function startLevel(idx) {
+    currentLevelIdx = idx;
+    caughtInLevel = 0;
+    items = [];
+    popups = [];
+    spawnTimer = 0;
+    playing = true;
+    lastTime = performance.now();
+
+    startOverlay.classList.add('hidden');
+    levelOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  function resetFullGame() {
+    score = 0;
+    totalCaught = 0;
+    streak = 0;
+    bestStreak = 0;
+    lives = 3;
+    tote.x = canvas.width / 2;
+    startLevel(0);
+  }
+
+  function handleLevelClear() {
+    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
+    playing = false;
+    stopMusic();
+    playSfx('win');
+
+    if (currentLevelIdx < LEVELS.length - 1) {
+      const clearedNum = LEVELS[currentLevelIdx].level;
+      document.getElementById('levelBadge').textContent = `Level ${clearedNum} Complete`;
+      document.getElementById('levelTitle').textContent = clearedNum === 1 ? 'Treats Collected!' : 'Spooky Rush Cleared!';
+      document.getElementById('levelSub').textContent = `Get ready for Level ${clearedNum + 1} — faster drops ahead!`;
+      document.getElementById('lvlScoreVal').textContent = score;
+      document.getElementById('lvlStreakVal').textContent = bestStreak;
+      levelOverlay.classList.remove('hidden');
+    } else {
+      document.getElementById('endBadge').textContent = 'All 3 Levels Cleared';
+      document.getElementById('endTitle').textContent = 'Spooky Champion!';
+      document.getElementById('endSub').textContent = 'Every single treat landed safely in your tote.';
+      document.getElementById('finalScoreVal').textContent = score;
+      document.getElementById('finalCaughtVal').textContent = totalCaught;
+      endOverlay.classList.remove('hidden');
+    }
+  }
+
+  function handleGameOver() {
+    playing = false;
+    stopMusic();
+    document.getElementById('endBadge').textContent = 'Shift Over';
+    document.getElementById('endTitle').textContent = 'Spooked Out!';
+    document.getElementById('endSub').textContent = 'Watch out for those sneaky ghosts next run.';
+    document.getElementById('finalScoreVal').textContent = score;
+    document.getElementById('finalCaughtVal').textContent = totalCaught;
+    endOverlay.classList.remove('hidden');
+  }
+
+  function moveToteFromClientX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const relX = ((clientX - rect.left) / rect.width) * canvas.width;
+    const halfW = tote.w / 2;
+    tote.x = Math.max(halfW + 6, Math.min(canvas.width - halfW - 6, relX));
+  }
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!playing) return;
+    moveToteFromClientX(e.clientX);
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (!playing) return;
+    moveToteFromClientX(e.clientX);
+  });
+
+  function drawTote() {
+    const x = tote.x - tote.w / 2;
+    const y = tote.y;
+    const w = tote.w;
+    const h = tote.h;
+
+    ctx.save();
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(tote.x - 15, y + 2, 11, Math.PI, 0, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(tote.x + 15, y + 2, 11, Math.PI, 0, false);
+    ctx.stroke();
+
+    ctx.fillStyle = '#221433';
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, [6, 6, 14, 14]);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#3b1d5e';
+    ctx.fillRect(x + 3, y + 8, w - 6, 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TOTE', tote.x, y + 28);
+    ctx.restore();
+  }
+
+  function drawItem(it) {
+    ctx.save();
+    ctx.translate(it.x, it.y);
+    ctx.rotate(Math.sin(it.wobble) * 0.08);
+    ctx.font = '28px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (it.type === 'parcel') {
+      ctx.fillText('🎃', 0, 2);
+    } else if (it.type === 'vip') {
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 10;
+      ctx.fillText('🍬', 0, 2);
+    } else {
+      ctx.fillText('👻', 0, 2);
+    }
+    ctx.restore();
+  }
+  function drawPopups() {
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y += p.vy;
+      p.alpha -= 0.025;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    if (!playing) return;
+    const dt = Math.min(40, now - lastTime);
+    lastTime = now;
+
+    const cfg = LEVELS[currentLevelIdx];
+    spawnTimer += dt;
+    if (spawnTimer >= cfg.spawnMs) {
+      spawnTimer = 0;
+      spawnItem();
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(249, 115, 22, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, tote.y + tote.h + 2);
+    ctx.lineTo(canvas.width - 16, tote.y + tote.h + 2);
+    ctx.stroke();
+
+    const toteLeft = tote.x - tote.w / 2 - 6;
+    const toteRight = tote.x + tote.w / 2 + 6;
+    const toteTop = tote.y - 6;
+    const toteBottom = tote.y + tote.h;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.speed * (dt / 16.67);
+      it.wobble += 0.08;
+
+      const caught =
+        it.y + it.r >= toteTop &&
+        it.y - it.r <= toteBottom &&
+        it.x >= toteLeft &&
+        it.x <= toteRight;
+
+      if (caught) {
+        items.splice(i, 1);
+        if (it.type === 'bad') {
+          lives--;
+          streak = 0;
+          playSfx('bad');
+          addPopup(it.x, tote.y - 10, '-1 ❤️', '#f87171');
+          updateHUD();
+          if (lives <= 0) {
+            handleGameOver();
+            return;
+          }
+        } else {
+          const gain = it.type === 'vip' ? 2 : 1;
+          caughtInLevel += gain;
+          totalCaught += gain;
+          streak++;
+          if (streak > bestStreak) bestStreak = streak;
+          score += (it.type === 'vip' ? 25 : 10) + Math.min(streak * 2, 20);
+          playSfx(it.type === 'vip' ? 'vip' : 'catch');
+          addPopup(
+            it.x,
+            tote.y - 10,
+            it.type === 'vip' ? '+2 TREAT!' : '+1',
+            it.type === 'vip' ? '#facc15' : '#4ade80'
+          );
+          updateHUD();
+
+          if (caughtInLevel >= cfg.target) {
+            handleLevelClear();
+            return;
+          }
+        }
+        continue;
+      }
+
+      if (it.y - it.r > canvas.height) {
+        items.splice(i, 1);
+        if (it.type !== 'bad') {
+          streak = 0;
+        }
+        continue;
+      }
+
+      drawItem(it);
+    }
+
+    drawTote();
+    drawPopups();
+
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', resetFullGame);
+  nextLevelBtn.addEventListener('click', () => startLevel(currentLevelIdx + 1));
+  restartBtn.addEventListener('click', resetFullGame);
+})();
+</script>
+</body>
+</html>
