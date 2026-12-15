@@ -76,7 +76,7 @@ export default {
       }
     };
 
-    async function getEffectiveGameCatalog(env) {
+        async function getEffectiveGameCatalog(env) {
       const [overridesRaw, legacyLockRaw] = await Promise.all([
         env.SHOP_DATA.get("platform:game_overrides"),
         env.SHOP_DATA.get("platform:games_locked")
@@ -84,21 +84,37 @@ export default {
       const overrides = overridesRaw ? JSON.parse(overridesRaw) : {};
       const legacyLocked = legacyLockRaw === "true";
 
-      const mapGame = (g) => {
+      const standard = GAME_CATALOG.standard.map((g) => {
         const ov = overrides[g.id] || {};
         const file = (typeof ov.file === "string" && ov.file.trim())
           ? (ov.file.trim().startsWith("/") ? ov.file.trim() : "/" + ov.file.trim())
           : g.file;
+        const label = (typeof ov.label === "string" && ov.label.trim()) ? ov.label.trim() : g.label;
         const isLive = g.free ? true : (ov.live !== undefined ? Boolean(ov.live) : !legacyLocked);
-        return { ...g, file, comingSoon: !isLive };
-      };
+        return { ...g, label, file, comingSoon: !isLive };
+      });
 
-      const standard = GAME_CATALOG.standard.map(mapGame);
-      const seasonal = GAME_CATALOG.seasonal.map(mapGame);
+      const baseLabelBySuffix = Object.fromEntries(
+        standard.map((s) => [s.id.replace(/^game-/, ""), s.label])
+      );
+
+      const seasonal = GAME_CATALOG.seasonal.map((g) => {
+        const ov = overrides[g.id] || {};
+        const file = (typeof ov.file === "string" && ov.file.trim())
+          ? (ov.file.trim().startsWith("/") ? ov.file.trim() : "/" + ov.file.trim())
+          : g.file;
+        const suffix = g.id.split("-").slice(1).join("-");
+        const inheritedLabel = baseLabelBySuffix[suffix] ? `${g.holiday} ${baseLabelBySuffix[suffix]}` : g.label;
+        const label = (typeof ov.label === "string" && ov.label.trim()) ? ov.label.trim() : inheritedLabel;
+        const isLive = ov.live !== undefined ? Boolean(ov.live) : !legacyLocked;
+        return { ...g, label, file, comingSoon: !isLive };
+      });
+
       const customLive = overrides._customGamesLive !== undefined ? Boolean(overrides._customGamesLive) : !legacyLocked;
 
       return { ...GAME_CATALOG, locked: !customLive, standard, seasonal };
     }
+
     function toHex(buffer) {
       return [...new Uint8Array(buffer)]
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -1229,48 +1245,82 @@ export default {
               </div>\`;
             }).join("");
         }
+                function syncSeasonalPreviewLabels(){
+          const baseMap = {};
+          document.querySelectorAll("[data-game-label]").forEach(inp => {
+            const suffix = inp.dataset.gameLabel.replace(/^game-/, "");
+            baseMap[suffix] = inp.value.trim() || inp.placeholder;
+          });
+          document.querySelectorAll("[data-seasonal-lbl]").forEach(el => {
+            const hol = el.dataset.holiday;
+            const suffix = el.dataset.suffix;
+            if(baseMap[suffix]) el.textContent = hol + " " + baseMap[suffix];
+          });
+        }
         function renderGamesManager(){
           if(!catalogData) return;
           document.getElementById("customOrdersLiveChk").checked = Boolean(overridesData._customGamesLive);
           let liveCount = 0;
-          const makeRow = (g) => {
+          const baseLabels = {};
+          const makeStdRow = (g) => {
             const ov = overridesData[g.id] || {};
             const isLive = g.free ? true : Boolean(ov.live);
+            const curLabel = (ov.label && ov.label.trim()) ? ov.label.trim() : g.label;
+            baseLabels[g.id.replace(/^game-/, "")] = curLabel;
             if(isLive) liveCount++;
             return \`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:7px 10px;margin-bottom:6px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:8px;min-width:170px;">
+              <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:190px;">
                 \${g.free ? \`<span class="badge" style="background:#064e3b;color:#34d399;">ALWAYS ON</span>\` : \`<label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>\`}
-                <strong style="font-size:13px;color:#f8fafc;">\${esc(g.label)}</strong>
+                <input data-game-label="\${g.id}" value="\${esc(curLabel)}" placeholder="\${esc(g.label)}" oninput="syncSeasonalPreviewLabels()" style="margin:0;padding:5px 8px;font-size:13px;font-weight:700;">
               </div>
               <input data-game-file="\${g.id}" value="\${esc(ov.file || g.file)}" placeholder="/game.html" style="width:185px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;">
             </div>\`;
           };
-          let html = "<h4 style='margin:6px 0;color:#38bdf8;'>Standard Games (5)</h4>" + catalogData.standard.map(makeRow).join("");
+          let html = "<h4 style='margin:6px 0;color:#38bdf8;'>Standard Games (5 — Renaming updates all Holidays)</h4>" + catalogData.standard.map(makeStdRow).join("");
+          const makeSeasonalRow = (g) => {
+            const ov = overridesData[g.id] || {};
+            const isLive = Boolean(ov.live);
+            if(isLive) liveCount++;
+            const suffix = g.id.split("-").slice(1).join("-");
+            const displayLbl = (ov.label && ov.label.trim()) ? ov.label.trim() : (baseLabels[suffix] ? \`\${g.holiday} \${baseLabels[suffix]}\` : g.label);
+            return \`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:7px 10px;margin-bottom:6px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:170px;">
+                <label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>
+                <strong data-seasonal-lbl="\${g.id}" data-holiday="\${esc(g.holiday)}" data-suffix="\${esc(suffix)}" style="font-size:13px;color:#f8fafc;">\${esc(displayLbl)}</strong>
+              </div>
+              <input data-game-file="\${g.id}" value="\${esc(ov.file || g.file)}" placeholder="/game.html" style="width:185px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;">
+            </div>\`;
+          };
           ["Halloween","Christmas","Valentine's","Easter"].forEach(hol => {
             const list = catalogData.seasonal.filter(x => x.holiday === hol);
             const activeInHol = list.filter(x => Boolean((overridesData[x.id]||{}).live)).length;
             html += \`<details style="border:1px solid #1f2937;border-radius:9px;margin-top:8px;background:#0f172a;">
               <summary style="padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#162033;color:#e2e8f0;">\${hol} Games (\${activeInHol}/\${list.length} Live)</summary>
-              <div style="padding:8px 10px;">\${list.map(makeRow).join("")}</div>
+              <div style="padding:8px 10px;">\${list.map(makeSeasonalRow).join("")}</div>
             </details>\`;
           });
           document.getElementById("gamesManagerList").innerHTML = html;
           document.getElementById("liveGamesCountLabel").textContent = liveCount;
         }
-                async function saveGameOverrides(){
+        async function saveGameOverrides(){
           const msg = document.getElementById("gamesSaveMsg");
           msg.style.color = "#94a3b8"; msg.textContent = "Saving...";
           const next = { _customGamesLive: document.getElementById("customOrdersLiveChk").checked };
           document.querySelectorAll("[data-game-file]").forEach(inp => {
             const id = inp.dataset.gameFile;
             const chk = document.querySelector(\`[data-game-live="\${id}"]\`);
-            next[id] = { file: inp.value.trim(), live: chk ? chk.checked : true };
+            const lblInp = document.querySelector(\`[data-game-label="\${id}"]\`);
+            next[id] = {
+              file: inp.value.trim(),
+              live: chk ? chk.checked : true,
+              ...(lblInp ? { label: lblInp.value.trim() } : {})
+            };
           });
           const res = await fetch("/api/platform/save-games", {
             method: "POST", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({ password: savedPwd, overrides: next })
           });
-          if(res.ok){ overridesData = next; renderGamesManager(); msg.style.color = "#34d399"; msg.textContent = "Saved! Game toggles & file paths are live."; }
+         if(res.ok){ overridesData = next; renderGamesManager(); msg.style.color = "#34d399"; msg.textContent = "Saved! Game names, toggles & file paths are live."; }
           else { msg.style.color = "#f87171"; msg.textContent = "Error saving games."; }
         }
         async function loadDash() {
@@ -1405,8 +1455,8 @@ export default {
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-            return new Response(JSON.stringify({
-        orders, stores, catalog: GAME_CATALOG, gameOverrides, platformThemes, themeBundle, directNotices,
+       return new Response(JSON.stringify({
+        orders, stores, catalog: await getEffectiveGameCatalog(env), gameOverrides, platformThemes, themeBundle, directNotices,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
     }
