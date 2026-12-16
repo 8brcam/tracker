@@ -1397,15 +1397,15 @@
                                     <span id="cgPromoCode" style="font-weight: 800; font-size: 0.92rem; color: var(--primary-pink); background: var(--bg-color); padding: 3px 10px; border-radius: 8px; border: 1px solid var(--soft-pink);"></span>
                                     <span style="font-size: 0.74rem; font-weight: 700; color: #16a34a;">&#10003; Added to Basket!</span>
                                 </div>
-                               <button type="button" class="btn-pink" style="width: 100%; padding: 9px 14px; font-size: 0.85rem;" onclick="closeGamesModal(); document.getElementById('basketDrawer').classList.add('open');">
+                                <button type="button" class="btn-pink" style="width: 100%; padding: 9px 14px; font-size: 0.85rem;" onclick="closeGamesModal(); document.getElementById('basketDrawer').classList.add('open');">
                                     View Basket &amp; Checkout
                                 </button>
                             </div>
 
                             <!-- Play-to-Reveal Progress Bar (Floated Inside Game Screen) -->
-                            <div id="customGameProgressWrap" style="display: none; position: absolute; top: 8px; left: 8px; right: 8px; z-index: 20; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border: 1.5px solid var(--primary-pink); border-radius: 12px; padding: 6px 10px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.12); pointer-events: none;">
+                            <div id="customGameProgressWrap" style="display: none; position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 20; background: rgba(255, 255, 255, 0.95); border: 1.5px solid var(--primary-pink); border-radius: 12px; padding: 6px 10px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.14); pointer-events: none;">
                                 <div id="cgProgressLabel" style="font-size: 0.72rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px;">Tap the game above to start unlocking your mystery discount!</div>
-                                <div style="width: 100%; height: 6px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
+                                <div style="width: 100%; height: 5px; background: var(--soft-pink); border-radius: 99px; overflow: hidden;">
                                     <div id="cgProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--rose-gold), var(--primary-pink)); border-radius: 99px; transition: width 0.25s linear;"></div>
                                 </div>
                             </div>
@@ -1655,7 +1655,11 @@
                 activeCustomReward = reward || null;
 
                 const frame = document.getElementById('activeGameFrame');
-                frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
+                frame.onload = function() {
+                    try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
+                };
+                const baseSrc = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
+                frame.src = baseSrc + (baseSrc.includes('?') ? '&' : '?') + 'v=3';
 
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
