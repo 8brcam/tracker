@@ -5464,15 +5464,21 @@
         const stdSave = Math.max(0, stdIndivTotal - stdBundlePrice);
         const seaBundlePrice = Math.round(Number(adminGameCatalog.bundles?.seasonal_all?.priceCents || 4500) / 100);
 
-        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-            <strong style="font-size:0.88rem; color:#3a2e32;">Standard Arcade Games (2 Starter Games Included)</strong>
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <div>
+                <strong style="font-size:0.88rem; color:#3a2e32; display:block;">Standard Arcade Games (2 Starter Games Included)</strong>
+                <span style="font-size:0.74rem; color:#b76e79;">Every unlocked game includes custom discount codes &amp; free digital prize rewards!</span>
+            </div>
             ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $${stdBundlePrice}${stdSave > 0 ? ` (Save $${stdSave})` : ''}</button>` : ''}
         </div>`;
 
         html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
 
         html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
-            <strong style="font-size:0.88rem; color:#3a2e32;">Seasonal Editions (20 Holiday Games)</strong>
+            <div>
+                <strong style="font-size:0.88rem; color:#3a2e32; display:block;">Seasonal Editions (20 Holiday Games)</strong>
+                <span style="font-size:0.74rem; color:#b76e79;">All holiday games also unlock custom discount codes &amp; free digital prizes!</span>
+            </div>
             ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-Seasons VIP Bundle — $${seaBundlePrice}</button>` : ''}
         </div>`;
 
@@ -5977,7 +5983,7 @@
             } else {
                 showBoutiqueNotice(
                     "Mini-Game Unlocked!",
-                    "Your new arcade game is unlocked and ready to play! Open the Mini-Games Arcade & Rewards drawer below to toggle it on, rename it, and click Save & Publish Live."
+                    "Your new arcade game is unlocked! Open the Mini-Games Arcade & Rewards drawer below to set up a discount code or free digital prize, rename it, and click Save & Publish Live."
                 );
             }
         }
