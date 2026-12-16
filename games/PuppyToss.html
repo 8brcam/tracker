@@ -285,7 +285,7 @@
       <div class="pill">$<span class="val" id="hudSaved">0</span>/$<span id="hudTarget">150</span></div>
     </div>
     <div class="hud-group">
-      <div class="pill" id="hudLives">3 ♥</div>
+      <div class="pill" id="hudLives" style="color:#ef4444; letter-spacing:1px;">&#9829;&#9829;&#9829;</div>
       <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
     </div>
   </div>
@@ -377,8 +377,12 @@
   function fitFrame() {
     const ww = window.innerWidth;
     const wh = window.innerHeight;
-    const scale = Math.min(ww / 310, wh / 430, 1.45);
-    wrap.style.transform = "scale(" + scale + ")";
+    if (ww > 0 && wh > 0) {
+      const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.transform = "scale(" + scale + ")";
+    } else {
+      wrap.style.transform = "";
+    }
   }
   window.addEventListener("resize", fitFrame);
   fitFrame();
@@ -413,16 +417,18 @@
   let stepIndex = 0;
 
   function initAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {}
   }
 
-    const N = {
+  const N = {
     C2: 65.41, G2: 98.00, C3: 130.81, E3: 164.81, F2: 87.31, F3: 174.61, G3: 196.00, A3: 220.00,
     D3: 146.83, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
     Bb4: 466.16, B4: 493.88, C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46,
@@ -541,7 +547,7 @@
       bgmTimer = setTimeout(playNextBeat, sec * 1000);
     }
 
-    playNextBeat();
+    bgmTimer = setTimeout(playNextBeat, 50);
   }
 
   function stopMusic() {
@@ -638,13 +644,13 @@
     }
   });
 
-    function updateHUD() {
+  function updateHUD() {
     hudLevel.textContent = level;
     hudSaved.textContent = score;
     hudTarget.textContent = LEVEL_TARGETS[level - 1];
     const count = Math.max(0, lives);
     hudLives.innerHTML = count > 0
-      ? '<span style="color:#ef4444; letter-spacing:1px;">' + "♥".repeat(count) + "</span>"
+      ? '<span style="color:#ef4444; letter-spacing:1px;">' + "&#9829;".repeat(count) + "</span>"
       : '<span style="color:#94a3b8;">0</span>';
   }
 
@@ -699,6 +705,8 @@
       tossBone();
     }
   });
+
+
   function addPopup(text, x, y, color) {
     popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
   }
@@ -877,7 +885,7 @@
     ctx.fill();
     ctx.stroke();
 
-    // Boutique Window Display (Clean generic signage)
+    // Boutique Window Display
     ctx.fillStyle = "#eff6ff";
     ctx.strokeStyle = "#93c5fd";
     ctx.lineWidth = 1.6;
@@ -912,7 +920,7 @@
     drawRoundedBox(31, -38, 26, 38, 13);
     ctx.fill();
 
-    // Generic Door Sign
+    // Door Sign
     ctx.fillStyle = "#dbeafe";
     ctx.strokeStyle = "#93c5fd";
     ctx.lineWidth = 1.4;
@@ -924,7 +932,7 @@
     ctx.font = "800 8.5px sans-serif";
     ctx.fillText("OPEN", 44, -46);
 
-        // Red Sloped Roof
+    // Red Sloped Roof
     ctx.fillStyle = "#ef4444";
     ctx.strokeStyle = "#b91c1c";
     ctx.lineWidth = 2.2;
@@ -946,6 +954,8 @@
 
     ctx.restore();
   }
+
+
   function drawPupOnRoof(x, y, tick) {
     const facingRight = Math.cos(aimAngle) >= 0;
     const bounce = Math.abs(Math.sin(tick * 0.08)) * 2;
