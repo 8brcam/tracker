@@ -2771,7 +2771,7 @@ export default {
         }
       }
 
-            // 8. STRIPE CONNECT STANDARD OAUTH (POST /<slug>/api/stripe/connect)
+                  // 8. STRIPE CONNECT EXPRESS ONBOARDING (POST /<slug>/api/stripe/connect)
       if (subPath === "/api/stripe/connect" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
@@ -2781,18 +2781,58 @@ export default {
           const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
-          const clientId = env.STRIPE_CLIENT_ID || "ca_VlEqJFkteV0tUuwlGATgNtK5OTvfMQpJ";
-          const oauthUrl = new URL("https://connect.stripe.com/oauth/authorize");
-          oauthUrl.searchParams.set("response_type", "code");
-          oauthUrl.searchParams.set("client_id", clientId);
-          oauthUrl.searchParams.set("scope", "read_write");
-          oauthUrl.searchParams.set("state", slug);
-          oauthUrl.searchParams.set("redirect_uri", `${url.origin}/api/stripe/oauth-callback`);
-          oauthUrl.searchParams.set("stripe_user[email]", meta.ownerEmail || "");
-          oauthUrl.searchParams.set("stripe_user[url]", `${url.origin}/${slug}`);
-          oauthUrl.searchParams.set("stripe_user[business_type]", "individual");
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          let accountId = meta.stripeAccountId;
 
-          return new Response(JSON.stringify({ url: oauthUrl.toString() }), { headers: jsonHeaders });
+          if (!accountId) {
+            const acctParams = new URLSearchParams();
+            acctParams.append("type", "express");
+            if (meta.ownerEmail) acctParams.append("email", meta.ownerEmail);
+            if (meta.country) acctParams.append("country", meta.country);
+            acctParams.append("business_type", "individual");
+            acctParams.append("capabilities[card_payments][requested]", "true");
+            acctParams.append("capabilities[transfers][requested]", "true");
+            acctParams.append("business_profile[url]", `${url.origin}/${slug}`);
+            acctParams.append("metadata[store_slug]", slug);
+
+            const acctRes = await fetch(`https://${stripeHost}/v1/accounts`, {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+              body: acctParams.toString(),
+            });
+            const acct = await acctRes.json();
+            if (!acctRes.ok || !acct.id) {
+              return new Response(JSON.stringify({ error: acct.error?.message || "Could not create Stripe account." }), { status: 400, headers: jsonHeaders });
+            }
+            accountId = acct.id;
+            meta.stripeAccountId = accountId;
+            await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
+            await env.SHOP_DATA.put(`connect_acct:${accountId}`, slug);
+          }
+
+          const linkParams = new URLSearchParams();
+          linkParams.append("account", accountId);
+          linkParams.append("refresh_url", `${url.origin}/${slug}#admin`);
+          linkParams.append("return_url", `${url.origin}/${slug}?stripe_connected=true#admin`);
+          linkParams.append("type", "account_onboarding");
+
+          const linkRes = await fetch(`https://${stripeHost}/v1/account_links`, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: linkParams.toString(),
+          });
+          const link = await linkRes.json();
+          if (!linkRes.ok || !link.url) {
+            return new Response(JSON.stringify({ error: link.error?.message || "Could not start Stripe onboarding." }), { status: 400, headers: jsonHeaders });
+          }
+
+          return new Response(JSON.stringify({ url: link.url }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
