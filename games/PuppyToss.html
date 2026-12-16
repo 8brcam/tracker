@@ -387,7 +387,7 @@
   window.addEventListener("resize", fitFrame);
   fitFrame();
 
-  const LEVEL_TARGETS = new Array(150, 350, 600);
+  const LEVEL_TARGETS = Array.of(150, 350, 600);
   let running = false;
   let score = 0;
   let level = 1;
@@ -432,42 +432,41 @@
     C2: 65.41, G2: 98.00, C3: 130.81, E3: 164.81, F2: 87.31, F3: 174.61, G3: 196.00, A3: 220.00,
     D3: 146.83, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
     Bb4: 466.16, B4: 493.88, C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46,
-    G5: 783.99, A5: 880.00
+        G5: 783.99, A5: 880.00
   };
 
-  const jazzStrideLoop = new Array(
-    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 0.65),
-    new Array(new Array(N.E5), new Array(), 0.35),
-    new Array(new Array(N.D5), new Array(N.E4, N.G4, N.A4), 0.65),
-    new Array(new Array(N.C5), new Array(), 0.35),
-    new Array(new Array(N.A4, N.C5), new Array(N.G2, N.G3), 0.65),
-    new Array(new Array(N.G4), new Array(), 0.35),
-    new Array(new Array(N.E4, N.A4), new Array(N.E4, N.G4, N.C5), 1.0),
+  const jazzStrideLoop = Array.of(
+    Array.of(Array.of(N.E4, N.G4, N.C5), Array.of(N.C2, N.C3), 0.65),
+    Array.of(Array.of(N.E5), Array.of(), 0.35),
+    Array.of(Array.of(N.D5), Array.of(N.E4, N.G4, N.A4), 0.65),
+    Array.of(Array.of(N.C5), Array.of(), 0.35),
+    Array.of(Array.of(N.A4, N.C5), Array.of(N.G2, N.G3), 0.65),
+    Array.of(Array.of(N.G4), Array.of(), 0.35),
+    Array.of(Array.of(N.E4, N.A4), Array.of(N.E4, N.G4, N.C5), 1.0),
 
-    new Array(new Array(N.F4, N.A4, N.Eb5), new Array(N.F2, N.F3), 0.65),
-    new Array(new Array(N.D5), new Array(), 0.35),
-    new Array(new Array(N.C5), new Array(N.A4, N.Eb5), 0.65),
-    new Array(new Array(N.A4), new Array(), 0.35),
-    new Array(new Array(N.G4, N.C5), new Array(N.C3, N.G3), 0.65),
-    new Array(new Array(N.A4), new Array(), 0.35),
-    new Array(new Array(N.G4, N.B4), new Array(N.G4, N.D5), 1.0),
+    Array.of(Array.of(N.F4, N.A4, N.Eb5), Array.of(N.F2, N.F3), 0.65),
+    Array.of(Array.of(N.D5), Array.of(), 0.35),
+    Array.of(Array.of(N.C5), Array.of(N.A4, N.Eb5), 0.65),
+    Array.of(Array.of(N.A4), Array.of(), 0.35),
+    Array.of(Array.of(N.G4, N.C5), Array.of(N.C3, N.G3), 0.65),
+    Array.of(Array.of(N.A4), Array.of(), 0.35),
+    Array.of(Array.of(N.G4, N.B4), Array.of(N.G4, N.D5), 1.0),
 
-    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 0.65),
-    new Array(new Array(N.G5), new Array(), 0.35),
-    new Array(new Array(N.E5), new Array(N.E4, N.G4, N.C5), 0.65),
-    new Array(new Array(N.C5), new Array(), 0.35),
-    new Array(new Array(N.D5, N.F5), new Array(N.D3, N.A3), 0.65),
-    new Array(new Array(N.E5), new Array(), 0.35),
-    new Array(new Array(N.D5, N.F5), new Array(N.F4, N.A4, N.C5), 1.0),
+    Array.of(Array.of(N.E4, N.G4, N.C5), Array.of(N.C2, N.C3), 0.65),
+    Array.of(Array.of(N.G5), Array.of(), 0.35),
+    Array.of(Array.of(N.E5), Array.of(N.E4, N.G4, N.C5), 0.65),
+    Array.of(Array.of(N.C5), Array.of(), 0.35),
+    Array.of(Array.of(N.D5, N.F5), Array.of(N.D3, N.A3), 0.65),
+    Array.of(Array.of(N.E5), Array.of(), 0.35),
+    Array.of(Array.of(N.D5, N.F5), Array.of(N.F4, N.A4, N.C5), 1.0),
 
-    new Array(new Array(N.B4, N.D5, N.G5), new Array(N.G2, N.G3), 0.65),
-    new Array(new Array(N.E5), new Array(), 0.35),
-    new Array(new Array(N.D5), new Array(N.F4, N.B4), 0.65),
-    new Array(new Array(N.B4), new Array(), 0.35),
-    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 1.0),
-    new Array(new Array(N.G4, N.C5, N.E5), new Array(N.G2, N.G3), 1.0)
+    Array.of(Array.of(N.B4, N.D5, N.G5), Array.of(N.G2, N.G3), 0.65),
+    Array.of(Array.of(N.E5), Array.of(), 0.35),
+    Array.of(Array.of(N.D5), Array.of(N.F4, N.B4), 0.65),
+    Array.of(Array.of(N.B4), Array.of(), 0.35),
+    Array.of(Array.of(N.E4, N.G4, N.C5), Array.of(N.C2, N.C3), 1.0),
+    Array.of(Array.of(N.G4, N.C5, N.E5), Array.of(N.G2, N.G3), 1.0)
   );
-
   function playJazzKey(freq, startTime, duration, volume, isBass) {
     if (!audioCtx || freq <= 0) return;
 
