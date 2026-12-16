@@ -763,12 +763,24 @@
       tile.cvs = cvs;
       paintTileFoil(cvs, tile.idx);
 
-      cvs.addEventListener("pointerdown", (e) => {
+        cvs.addEventListener("pointerdown", (e) => {
         if (cardOver || tile.revealed) return;
         activeTileIdx = tile.idx;
+        if (!tile.committed) {
+          tile.committed = true;
+          const committedCount = tilesState.filter(t => t.committed).length;
+          if (committedCount >= getCfg().picks) {
+            tilesState.forEach(t => {
+              if (!t.committed) t.cvs.style.pointerEvents = "none";
+            });
+          }
+        }
         scratchTile(tile, e);
       });
 
+      cvs.addEventListener("pointerup", () => {
+        if (tile.committed && !tile.revealed && !cardOver) revealTile(tile, true);
+      });
       cvs.addEventListener("pointermove", (e) => {
         if (activeTileIdx !== tile.idx || cardOver || tile.revealed) return;
         scratchTile(tile, e);
