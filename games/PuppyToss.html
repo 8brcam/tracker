@@ -422,58 +422,126 @@
     }
   }
 
-  function playSynthNote(freq, duration, volume, type) {
-    if (!soundOn || !audioCtx) return;
-    const vol = volume || 0.05;
-    const wave = type || "square";
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const filter = audioCtx.createBiquadFilter();
-    const gain = audioCtx.createGain();
+    const N = {
+    C2: 65.41, G2: 98.00, C3: 130.81, E3: 164.81, F2: 87.31, F3: 174.61, G3: 196.00, A3: 220.00,
+    D3: 146.83, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
+    Bb4: 466.16, B4: 493.88, C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46,
+    G5: 783.99, A5: 880.00
+  };
 
-    osc.type = wave;
-    osc.frequency.setValueAtTime(freq, now);
+  const jazzStrideLoop = new Array(
+    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 0.65),
+    new Array(new Array(N.E5), new Array(), 0.35),
+    new Array(new Array(N.D5), new Array(N.E4, N.G4, N.A4), 0.65),
+    new Array(new Array(N.C5), new Array(), 0.35),
+    new Array(new Array(N.A4, N.C5), new Array(N.G2, N.G3), 0.65),
+    new Array(new Array(N.G4), new Array(), 0.35),
+    new Array(new Array(N.E4, N.A4), new Array(N.E4, N.G4, N.C5), 1.0),
+
+    new Array(new Array(N.F4, N.A4, N.Eb5), new Array(N.F2, N.F3), 0.65),
+    new Array(new Array(N.D5), new Array(), 0.35),
+    new Array(new Array(N.C5), new Array(N.A4, N.Eb5), 0.65),
+    new Array(new Array(N.A4), new Array(), 0.35),
+    new Array(new Array(N.G4, N.C5), new Array(N.C3, N.G3), 0.65),
+    new Array(new Array(N.A4), new Array(), 0.35),
+    new Array(new Array(N.G4, N.B4), new Array(N.G4, N.D5), 1.0),
+
+    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 0.65),
+    new Array(new Array(N.G5), new Array(), 0.35),
+    new Array(new Array(N.E5), new Array(N.E4, N.G4, N.C5), 0.65),
+    new Array(new Array(N.C5), new Array(), 0.35),
+    new Array(new Array(N.D5, N.F5), new Array(N.D3, N.A3), 0.65),
+    new Array(new Array(N.E5), new Array(), 0.35),
+    new Array(new Array(N.D5, N.F5), new Array(N.F4, N.A4, N.C5), 1.0),
+
+    new Array(new Array(N.B4, N.D5, N.G5), new Array(N.G2, N.G3), 0.65),
+    new Array(new Array(N.E5), new Array(), 0.35),
+    new Array(new Array(N.D5), new Array(N.F4, N.B4), 0.65),
+    new Array(new Array(N.B4), new Array(), 0.35),
+    new Array(new Array(N.E4, N.G4, N.C5), new Array(N.C2, N.C3), 1.0),
+    new Array(new Array(N.G4, N.C5, N.E5), new Array(N.G2, N.G3), 1.0)
+  );
+
+  function playJazzKey(freq, startTime, duration, volume, isBass) {
+    if (!audioCtx || freq <= 0) return;
+
+    const fund = audioCtx.createOscillator();
+    const harm2 = audioCtx.createOscillator();
+    const harm3 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const env = audioCtx.createGain();
+
+    fund.type = "triangle";
+    harm2.type = "sine";
+    harm3.type = "sine";
+
+    fund.frequency.setValueAtTime(freq, startTime);
+    harm2.frequency.setValueAtTime(freq * 2, startTime);
+    harm3.frequency.setValueAtTime(freq * 3, startTime);
+
+    const g2 = audioCtx.createGain();
+    const g3 = audioCtx.createGain();
+    g2.gain.setValueAtTime(isBass ? 0.25 : 0.35, startTime);
+    g3.gain.setValueAtTime(isBass ? 0.05 : 0.14, startTime);
 
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1650, now);
+    filter.frequency.setValueAtTime(isBass ? 900 : 2600, startTime);
+    filter.frequency.exponentialRampToValueAtTime(isBass ? 320 : 850, startTime + duration * 1.1);
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    env.gain.setValueAtTime(0.0008, startTime);
+    env.gain.linearRampToValueAtTime(volume, startTime + 0.012);
+    env.gain.exponentialRampToValueAtTime(volume * 0.42, startTime + duration * 0.32);
+    env.gain.exponentialRampToValueAtTime(0.0006, startTime + duration * 1.18);
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(audioCtx.destination);
+    fund.connect(filter);
+    harm2.connect(g2);
+    harm3.connect(g3);
+    g2.connect(filter);
+    g3.connect(filter);
 
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    filter.connect(env);
+    env.connect(audioCtx.destination);
+
+    fund.start(startTime);
+    harm2.start(startTime);
+    harm3.start(startTime);
+
+    const stopAt = startTime + duration * 1.25;
+    fund.stop(stopAt);
+    harm2.stop(stopAt);
+    harm3.stop(stopAt);
   }
-  const melodySeq = [
-    523.25, 659.25, 783.99, 1046.50,
-    783.99, 659.25, 587.33, 783.99,
-    440.00, 523.25, 659.25, 880.00,
-    659.25, 587.33, 493.88, 587.33
-  ];
-  const bassSeq = [
-    130.81, 130.81, 196.00, 196.00,
-    146.83, 146.83, 220.00, 220.00,
-    110.00, 110.00, 164.81, 164.81,
-    123.47, 123.47, 196.00, 196.00
-  ];
 
   function startMusic() {
     stopMusic();
-    if (!soundOn) return;
     initAudio();
     stepIndex = 0;
-    bgmTimer = setInterval(function () {
-      if (!soundOn || !running) return;
-      const mFreq = melodySeq[stepIndex % melodySeq.length];
-      const bFreq = bassSeq[stepIndex % bassSeq.length];
-      if (mFreq > 0) playSynthNote(mFreq, 0.16, 0.04, "square");
-      if (bFreq > 0) playSynthNote(bFreq, 0.2, 0.055, "triangle");
-      stepIndex++;
-    }, 235);
+
+    function playNextBeat() {
+      if (!running) return;
+      const step = jazzStrideLoop[stepIndex];
+      const rhNotes = step[0];
+      const lhNotes = step[1];
+      const beats = step[2];
+      const sec = beats * 0.32;
+
+      if (soundOn && audioCtx) {
+        const now = audioCtx.currentTime;
+        if (lhNotes && lhNotes.length) {
+          const bassVol = 0.068 / Math.sqrt(lhNotes.length);
+          lhNotes.forEach(function (f) { playJazzKey(f, now, sec * 1.15, bassVol, true); });
+        }
+        if (rhNotes && rhNotes.length) {
+          const melVol = 0.065 / Math.sqrt(rhNotes.length);
+          rhNotes.forEach(function (f) { playJazzKey(f, now, sec * 1.15, melVol, false); });
+        }
+      }
+
+      stepIndex = (stepIndex + 1) % jazzStrideLoop.length;
+      bgmTimer = setTimeout(playNextBeat, sec * 1000);
+    }
+
+    playNextBeat();
   }
 
   function stopMusic() {
@@ -487,23 +555,75 @@
   function playSfx(kind) {
     if (!soundOn) return;
     initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
     if (kind === "toss") {
-      playSynthNote(480, 0.07, 0.06, "triangle");
-      setTimeout(function () { playSynthNote(720, 0.08, 0.05, "triangle"); }, 35);
-    } else if (kind === "cash") {
-      playSynthNote(587.33, 0.11, 0.08, "square");
-      setTimeout(function () { playSynthNote(880.00, 0.16, 0.08, "square"); }, 55);
-    } else if (kind === "bonus") {
-      playSynthNote(659.25, 0.11, 0.09, "square");
-      setTimeout(function () { playSynthNote(880.00, 0.11, 0.09, "square"); }, 55);
-      setTimeout(function () { playSynthNote(1174.66, 0.22, 0.1, "square"); }, 110);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(380, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
     } else if (kind === "bad") {
-      playSynthNote(196.00, 0.16, 0.09, "sawtooth");
-      setTimeout(function () { playSynthNote(146.83, 0.22, 0.09, "sawtooth"); }, 75);
-    } else if (kind === "win") {
-      [523.25, 659.25, 783.99, 1046.50].forEach(function (n, idx) {
-        setTimeout(function () { playSynthNote(n, 0.22, 0.09, "square"); }, idx * 80);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(155, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.24);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (kind === "bonus") {
+      new Array(1046.5, 1318.51, 1567.98, 2093.0).forEach(function (freq, idx) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + idx * 0.05;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.13, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.26);
       });
+    } else if (kind === "win") {
+      new Array(523.25, 659.25, 783.99, 1046.5, 1318.51).forEach(function (freq, idx) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + idx * 0.07;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    } else {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1046.5, now);
+      osc.frequency.setValueAtTime(1318.5, now + 0.05);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
     }
   }
 
