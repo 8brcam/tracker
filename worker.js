@@ -674,7 +674,7 @@ export default {
                     : `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
                         <h2 style="color:#d85a82;margin-top:0;">Your New Mini-Game Is Unlocked!</h2>
                         <p>Hi ${meta.storeName},</p>
-                        <p>Your arcade upgrade is now unlocked! Open your Store Editor and expand <strong>Mini-Games Arcade &amp; Rewards</strong> to toggle it on or customize its name.</p>
+                        <p>Your arcade upgrade is now unlocked! Open your Store Editor and expand <strong>Mini-Games Arcade &amp; Rewards</strong> to attach a discount code or free digital prize, customize its name, and publish it live.</p>
                         <p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">Open Store Editor</a></p>
                       </div>`
                 });
