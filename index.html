@@ -6537,5 +6537,25 @@ function finishImport() {
   showBoutiqueNotice("Imported!", `Added ${chosen.length} item(s) to your editor!`);
 }
 </script>
+<style>
+@media (max-width: 600px) {
+  #gamesModal > div > div > div:first-child > div:nth-child(2) {
+    display: none !important;
+  }
+  #customGameProgressWrap {
+    margin-top: 4px !important;
+    padding: 4px 8px !important;
+    border-radius: 10px !important;
+  }
+  #cgProgressLabel {
+    font-size: 0.68rem !important;
+    margin-bottom: 2px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+</style>
 </body>
 </html>
+
