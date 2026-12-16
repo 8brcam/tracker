@@ -2784,24 +2784,36 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           let accountId = meta.stripeAccountId;
 
-          if (!accountId) {
-            const acctParams = new URLSearchParams();
-            acctParams.append("type", "express");
-            if (meta.ownerEmail) acctParams.append("email", meta.ownerEmail);
-            if (meta.country) acctParams.append("country", meta.country);
-            acctParams.append("business_type", "individual");
-            acctParams.append("capabilities[card_payments][requested]", "true");
-            acctParams.append("capabilities[transfers][requested]", "true");
-            acctParams.append("business_profile[url]", `${url.origin}/${slug}`);
-            acctParams.append("metadata[store_slug]", slug);
-
-            const acctRes = await fetch(`https://${stripeHost}/v1/accounts`, {
+            if (!accountId) {
+            const acctRes = await fetch(`https://${stripeHost}/v2/core/accounts`, {
               method: "POST",
               headers: {
                 "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-                "Content-Type": "application/x-www-form-urlencoded",
+                "Content-Type": "application/json",
+                "Stripe-Version": "2026-11-18.preview",
               },
-              body: acctParams.toString(),
+              body: JSON.stringify({
+                contact_email: meta.ownerEmail || undefined,
+                dashboard: "express",
+                identity: {
+                  country: (meta.country || "US").toLowerCase(),
+                  entity_type: "individual",
+                },
+                defaults: {
+                  responsibilities: {
+                    fees_collector: "stripe",
+                    losses_collector: "stripe",
+                  },
+                },
+                configuration: {
+                  merchant: {
+                    capabilities: {
+                      card_payments: { requested: true },
+                    },
+                  },
+                },
+                metadata: { store_slug: slug },
+              }),
             });
             const acct = await acctRes.json();
             if (!acctRes.ok || !acct.id) {
@@ -2813,7 +2825,7 @@ export default {
             await env.SHOP_DATA.put(`connect_acct:${accountId}`, slug);
           }
 
-                    if (meta.stripeChargesEnabled) {
+          if (meta.stripeChargesEnabled) {
             const loginRes = await fetch(`https://${stripeHost}/v1/accounts/${encodeURIComponent(accountId)}/login_links`, {
               method: "POST",
               headers: {
@@ -2827,19 +2839,24 @@ export default {
             }
           }
 
-          const linkParams = new URLSearchParams();
-          linkParams.append("account", accountId);
-          linkParams.append("refresh_url", `${url.origin}/${slug}#admin`);
-          linkParams.append("return_url", `${url.origin}/${slug}?stripe_connected=true#admin`);
-          linkParams.append("type", "account_onboarding");
-
-          const linkRes = await fetch(`https://${stripeHost}/v1/account_links`, {
+          const linkRes = await fetch(`https://${stripeHost}/v2/core/account_links`, {
             method: "POST",
             headers: {
               "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
-              "Content-Type": "application/x-www-form-urlencoded",
+              "Content-Type": "application/json",
+              "Stripe-Version": "2026-11-18.preview",
             },
-            body: linkParams.toString(),
+            body: JSON.stringify({
+              account: accountId,
+              use_case: {
+                type: "account_onboarding",
+                account_onboarding: {
+                  configurations: ["merchant"],
+                  refresh_url: `${url.origin}/${slug}#admin`,
+                  return_url: `${url.origin}/${slug}?stripe_connected=true#admin`,
+                },
+              },
+            }),
           });
           const link = await linkRes.json();
           if (!linkRes.ok || !link.url) {
