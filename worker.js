@@ -2839,7 +2839,7 @@ export default {
             }
           }
 
-          const linkRes = await fetch(`https://${stripeHost}/v2/core/account_links`, {
+            const linkRes = await fetch(`https://${stripeHost}/v2/core/account_links`, {
             method: "POST",
             headers: {
               "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
@@ -2851,7 +2851,6 @@ export default {
               use_case: {
                 type: "account_onboarding",
                 account_onboarding: {
-                  configurations: ["merchant"],
                   refresh_url: `${url.origin}/${slug}#admin`,
                   return_url: `${url.origin}/${slug}?stripe_connected=true#admin`,
                 },
