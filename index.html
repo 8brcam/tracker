@@ -1304,9 +1304,58 @@
                 -webkit-appearance: none;
                 transition: border-color 0.15s ease;
             }
-            #gameSelectDropdown:focus {
+                        #gameSelectDropdown:focus {
                 outline: none;
                 border-color: var(--rose-gold);
+            }
+            @media (max-width: 480px) {
+                #gamesModal {
+                    padding: 4px !important;
+                }
+                #gamesModal > div {
+                    width: 100% !important;
+                    height: calc(100svh - 8px) !important;
+                    padding: 3px !important;
+                    border-radius: 18px !important;
+                }
+                #gamesModal > div > div {
+                    border-radius: 15px !important;
+                }
+                #gamesModal > div > div > div:first-child {
+                    padding: 6px 10px !important;
+                }
+                #gamesModal > div > div > div:first-child > div:first-child {
+                    margin-bottom: 4px !important;
+                }
+                #gamesModal > div > div > div:first-child > div:nth-child(2) {
+                    display: none !important;
+                }
+                #gameSelectDropdown {
+                    padding: 6px 36px 6px 12px !important;
+                    font-size: 14px !important;
+                }
+                #gamesModal > div > div > div:nth-child(2) {
+                    padding: 4px !important;
+                }
+                #gameFrameWrap {
+                    padding: 0 !important;
+                    border-radius: 12px !important;
+                }
+                #customGameProgressWrap {
+                    margin-top: 4px !important;
+                    padding: 4px 8px !important;
+                    border-radius: 10px !important;
+                }
+                #cgProgressLabel {
+                    font-size: 0.68rem !important;
+                    margin-bottom: 3px !important;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                #cgProgressBar {
+                    height: 4px !important;
+                }
             }
         </style>
 
