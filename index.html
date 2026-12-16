@@ -1611,6 +1611,12 @@
                 activeCustomReward = reward || null;
 
                 const frame = document.getElementById('activeGameFrame');
+                frame.onload = function() {
+                    try {
+                        frame.contentWindow.dispatchEvent(new Event('resize'));
+                        setTimeout(() => frame.contentWindow.dispatchEvent(new Event('resize')), 120);
+                    } catch (e) {}
+                };
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
 
                 const progWrap = document.getElementById('customGameProgressWrap');
