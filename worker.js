@@ -2813,6 +2813,20 @@ export default {
             await env.SHOP_DATA.put(`connect_acct:${accountId}`, slug);
           }
 
+                    if (meta.stripeChargesEnabled) {
+            const loginRes = await fetch(`https://${stripeHost}/v1/accounts/${encodeURIComponent(accountId)}/login_links`, {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+            });
+            const loginData = await loginRes.json();
+            if (loginRes.ok && loginData.url) {
+              return new Response(JSON.stringify({ url: loginData.url }), { headers: jsonHeaders });
+            }
+          }
+
           const linkParams = new URLSearchParams();
           linkParams.append("account", accountId);
           linkParams.append("refresh_url", `${url.origin}/${slug}#admin`);
