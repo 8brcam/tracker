@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Dice Roll — Boutique Mini-Game</title>
+<style>
+  :root {
+    --bg-cream: #f1f5f9;
+    --bg-blush: #e2e8f0;
+    --card-white: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --gold: #f59e0b;
+    --sage: #10b981;
+    --danger: #ef4444;
+    --border: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-blush) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+  }
+
+  .hud {
+    height: 48px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pill {
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+
+  .pill span.val {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sound-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .progress-wrap {
+    width: 100%;
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--sage));
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 6px 0;
+  }
+
+  .tile {
+    height: 52px;
+    background: var(--card-white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .tile.active {
+    border-color: var(--accent);
+    background: #eff6ff;
+    transform: scale(1.04);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  }
+
+  .tile-tag {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .tile-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .tile.cash .tile-val { color: var(--sage); }
+  .tile.bonus { background: #fffbeb; border-color: #fcd34d; }
+  .tile.bonus .tile-val { color: #b45309; }
+  .tile.spend { background: #fef2f2; border-color: #fecaca; }
+  .tile.spend .tile-val { color: var(--danger); }
+  .tile.start { background: var(--bg-blush); }
+
+  .token {
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    z-index: 3;
+  }
+
+  .dice-dock {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+
+  .die-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--card-white);
+    border: 2px solid var(--accent);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 7px;
+    gap: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 3px 0 var(--border);
+    transition: transform 0.12s ease;
+  }
+
+  .die-box.rolling {
+    animation: shakeDie 0.35s ease infinite;
+  }
+
+  @keyframes shakeDie {
+    0%, 100% { transform: rotate(0deg) scale(1.04); }
+    25% { transform: rotate(-10deg) scale(1.08); }
+    75% { transform: rotate(10deg) scale(1.08); }
+  }
+
+  .pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+    margin: auto;
+    opacity: 0;
+  }
+
+  .pip.on {
+    opacity: 1;
+  }
+
+  .dock-info {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .status-line {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .roll-btn {
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+
+  .roll-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .roll-btn:not(:disabled):active {
+    transform: scale(0.96);
+  }
+
+  .float-toast {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    background: var(--card-white);
+    border: 2px solid var(--sage);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--sage);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 8;
+    transition: opacity 0.2s ease, transform 0.35s ease;
+  }
+
+  .float-toast.show {
+    opacity: 1;
+    transform: translate(-50%, -85%);
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(241, 245, 249, 0.96);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px 18px;
+    z-index: 10;
+    transition: opacity 0.22s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: #dbeafe;
+    color: var(--accent-dark);
+    border: 1px solid #bfdbfe;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 14px;
+    max-width: 250px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 13px;
+    margin-bottom: 16px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11.5px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent-dark);
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrap" id="gameWrap">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">LVL <span class="val" id="hudLevel">1</span>/3</div>
+      <div class="pill">SAVED $<span class="val" id="hudSaved">0</span>/$<span id="hudTarget">50</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill">ROLLS <span class="val" id="hudRolls">7</span></div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <!-- Game Stage -->
+  <div class="stage" id="stage">
+    <div class="progress-wrap">
+      <div class="progress-labels">
+        <span id="jarLabel">Starter Envelope</span>
+        <span id="pctLabel">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- 12-Tile Savings Board -->
+    <div class="board" id="boardGrid"></div>
+
+    <!-- Floating Popup Toast -->
+    <div class="float-toast" id="floatToast">+$15</div>
+
+    <!-- Bottom Dice & Roll Dock -->
+    <div class="dice-dock">
+      <div class="die-box" id="dieBox">
+        <span class="pip" data-p="0"></span>
+        <span class="pip" data-p="1"></span>
+        <span class="pip" data-p="2"></span>
+        <span class="pip" data-p="3"></span>
+        <span class="pip" data-p="4"></span>
+        <span class="pip" data-p="5"></span>
+        <span class="pip" data-p="6"></span>
+        <span class="pip" data-p="7"></span>
+        <span class="pip" data-p="8"></span>
+      </div>
+      <div class="dock-info">
+        <div class="status-line" id="statusLine">Tap Roll to stuff your binder!</div>
+        <button class="roll-btn" id="rollBtn">Roll Die</button>
+      </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">Arcade Mini-Game</div>
+      <div class="title">Dice Roll</div>
+      <div class="subtitle">Roll the die around the board to hit your savings goal across 3 levels!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">1-6</div>
+          <div>Tap <b>Roll Die</b> to move around the savings board</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">+$</div>
+          <div>Land on <b>Cash</b> &amp; <b>2x Bonus</b> tiles to build your total</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">!</div>
+          <div>Watch out for <b>Spend</b> tiles before your rolls run out</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn">Start Challenge</button>
+    </div>
+
+    <!-- Level Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Level 1 Complete</div>
+      <div class="title" id="levelTitle">Goal Hit!</div>
+      <div class="subtitle" id="levelSub">Ready for a bigger target in Level 2?</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlSavedVal">$0</div>
+          <div class="stat-lbl">Total Saved</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlRollsVal">0</div>
+          <div class="stat-lbl">Rolls Left</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn">Next Level</button>
+    </div>
+
+    <!-- Game Over / Victory Overlay (No Promo Code Hardcoded) -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">All 3 Levels Cleared</div>
+      <div class="title" id="endTitle">Challenge Champion!</div>
+      <div class="subtitle" id="endSub">Every savings goal was hit right on budget.</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalSavedVal">$0</div>
+          <div class="stat-lbl">Total Saved</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalRollsVal">0</div>
+          <div class="stat-lbl">Total Rolls</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const wrap = document.getElementById('gameWrap');
+  const hudLevel = document.getElementById('hudLevel');
+  const hudSaved = document.getElementById('hudSaved');
+  const hudTarget = document.getElementById('hudTarget');
+  const hudRolls = document.getElementById('hudRolls');
+  const jarLabel = document.getElementById('jarLabel');
+  const pctLabel = document.getElementById('pctLabel');
+  const progressFill = document.getElementById('progressFill');
+  const soundBtn = document.getElementById('soundBtn');
+
+  const boardGrid = document.getElementById('boardGrid');
+  const dieBox = document.getElementById('dieBox');
+  const pips = Array.from(dieBox.querySelectorAll('.pip'));
+  const statusLine = document.getElementById('statusLine');
+  const rollBtn = document.getElementById('rollBtn');
+  const floatToast = document.getElementById('floatToast');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const levelOverlay = document.getElementById('levelOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+
+  const startBtn = document.getElementById('startBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const scale = Math.min(ww / 310, wh / 430, 1.45);
+    wrap.style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', fitFrame);
+  fitFrame();
+
+  let audioCtx = null;
+  let soundOn = true;
+  let bgmTimer = null;
+  let stepIndex = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playSynthNote(freq, duration, volume, type) {
+    if (!soundOn || !audioCtx) return;
+    const vol = volume || 0.055;
+    const wave = type || 'square';
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Warm lowpass filter so retro square/sawtooth waves stay smooth & punchy
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1650, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  // Upbeat 128 BPM Retro Arcade Arpeggio & Walking Bassline
+  const melodySeq = new Array(
+    523.25, 659.25, 783.99, 1046.50,
+    783.99, 659.25, 587.33, 783.99,
+    440.00, 523.25, 659.25, 880.00,
+    659.25, 587.33, 493.88, 587.33
+  );
+  const bassSeq = new Array(
+    130.81, 130.81, 196.00, 196.00,
+    146.83, 146.83, 220.00, 220.00,
+    110.00, 110.00, 164.81, 164.81,
+    123.47, 123.47, 196.00, 196.00
+  );
+
+  function startMusic() {
+    stopMusic();
+    if (!soundOn) return;
+    initAudio();
+    stepIndex = 0;
+    bgmTimer = setInterval(function() {
+      if (!soundOn || !playing) return;
+      const mFreq = melodySeq[stepIndex % melodySeq.length];
+      const bFreq = bassSeq[stepIndex % bassSeq.length];
+      if (mFreq > 0) playSynthNote(mFreq, 0.16, 0.045, 'square');
+      if (bFreq > 0) playSynthNote(bFreq, 0.2, 0.06, 'triangle');
+      stepIndex++;
+    }, 235);
+  }
+
+  function stopMusic() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (kind === 'tick') {
+      playSynthNote(523.25, 0.06, 0.06, 'square');
+    } else if (kind === 'cash') {
+      playSynthNote(587.33, 0.11, 0.08, 'square');
+      setTimeout(function() { playSynthNote(880.00, 0.16, 0.08, 'square'); }, 55);
+    } else if (kind === 'bonus') {
+      playSynthNote(659.25, 0.11, 0.09, 'square');
+      setTimeout(function() { playSynthNote(880.00, 0.11, 0.09, 'square'); }, 55);
+      setTimeout(function() { playSynthNote(1174.66, 0.22, 0.1, 'square'); }, 110);
+    } else if (kind === 'bad') {
+      playSynthNote(196.00, 0.16, 0.09, 'sawtooth');
+      setTimeout(function() { playSynthNote(146.83, 0.22, 0.09, 'sawtooth'); }, 75);
+    } else if (kind === 'win') {
+      new Array(523.25, 659.25, 783.99, 1046.50).forEach(function(n, idx) {
+        setTimeout(function() { playSynthNote(n, 0.22, 0.09, 'square'); }, idx * 80);
+      });
+    }
+  }
+
+  soundBtn.addEventListener('click', function() {
+    soundOn = !soundOn;
+    soundBtn.style.opacity = soundOn ? '1' : '0.45';
+    if (soundOn && playing) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+  const PATH_ORDER = new Array(0, 1, 2, 3, 7, 11, 10, 9, 8, 4);
+
+  const LEVELS = new Array(
+    {
+      level: 1,
+      jarName: 'Starter Envelope',
+      target: 50,
+      rolls: 7,
+      tiles: new Array(
+        { type: 'start', tag: 'PAYDAY',   val: '+$10',    amount: 10 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$10',    amount: 10 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$15',    amount: 15 },
+        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$10',    amount: 10 },
+        { type: 'spend', tag: 'COFFEE',   val: '-$5',     amount: -5 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
+        { type: 'bonus', tag: '2X STUFF', val: '+$25',    amount: 25 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$15',    amount: 15 },
+        { type: 'spend', tag: 'TAKEOUT',  val: '-$10',    amount: -10 }
+      )
+    },
+    {
+      level: 2,
+      jarName: 'Holiday Binder',
+      target: 110,
+      rolls: 8,
+      tiles: new Array(
+        { type: 'start', tag: 'PAYDAY',   val: '+$15',    amount: 15 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
+        { type: 'spend', tag: 'IMPULSE',  val: '-$15',    amount: -15 },
+        { type: 'bonus', tag: '2X STUFF', val: '+$35',    amount: 35 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$25',    amount: 25 },
+        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
+        { type: 'spend', tag: 'SHIPPING', val: '-$10',    amount: -10 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$30',    amount: 30 },
+        { type: 'spend', tag: 'TREATS',   val: '-$15',    amount: -15 }
+      )
+    },
+    {
+      level: 3,
+      jarName: '100-Envelope Box',
+      target: 180,
+      rolls: 9,
+      tiles: new Array(
+        { type: 'start', tag: 'PAYDAY',   val: '+$20',    amount: 20 },
+        { type: 'spend', tag: 'BILLS',    val: '-$20',    amount: -20 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$35',    amount: 35 },
+        { type: 'bonus', tag: 'JACKPOT',  val: '+$50',    amount: 50 },
+        { type: 'spend', tag: 'CART',     val: '-$25',    amount: -25 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$30',    amount: 30 },
+        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
+        { type: 'spend', tag: 'LATE FEE', val: '-$15',    amount: -15 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$40',    amount: 40 },
+        { type: 'cash',  tag: 'SAVE',     val: '+$25',    amount: 25 }
+      )
+    }
+  );
+
+  const DIE_FACES = {
+    1: new Array(4),
+    2: new Array(2, 6),
+    3: new Array(2, 4, 6),
+    4: new Array(0, 2, 6, 8),
+    5: new Array(0, 2, 4, 6, 8),
+    6: new Array(0, 2, 3, 5, 6, 8)
+  };
+
+  let currentLevelIdx = 0;
+  let savedInLevel = 0;
+  let totalSaved = 0;
+  let rollsLeft = 0;
+  let totalRollsUsed = 0;
+  let pathPos = 0;
+  let playing = false;
+  let busyRolling = false;
+  let toastTimer = null;
+
+  function renderDieFace(face) {
+    const active = DIE_FACES[face] || new Array(4);
+    pips.forEach(function(pip, idx) {
+      pip.classList.toggle('on', active.includes(idx));
+    });
+  }
+
+  function showToast(text, color) {
+    floatToast.textContent = text;
+    floatToast.style.color = color || '#10b981';
+    floatToast.style.borderColor = color || '#10b981';
+    floatToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      floatToast.classList.remove('show');
+    }, 950);
+  }
+
+  function renderBoard() {
+    const cfg = LEVELS[currentLevelIdx];
+    const gridSlots = new Array(12).fill(null);
+
+    PATH_ORDER.forEach(function(gridIdx, stepIdx) {
+      const tileObj = cfg.tiles[stepIdx];
+      gridSlots[gridIdx] = Object.assign({}, tileObj, { stepIdx: stepIdx });
+    });
+
+    boardGrid.innerHTML = gridSlots.map(function(slot, gridIdx) {
+      if (gridIdx === 5) {
+        return '<div style="grid-column: span 2; height:52px; background:var(--bg-cream); border:1.5px dashed var(--accent); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 6px;">' +
+          '<span style="font-size:8.5px; font-weight:800; letter-spacing:.05em; color:var(--muted); text-transform:uppercase;">GOAL</span>' +
+          '<span style="font-size:14px; font-weight:800; color:var(--accent-dark);">$' + cfg.target + '</span>' +
+        '</div>';
+      }
+      if (gridIdx === 6) return '';
+
+      const isHere = slot.stepIdx === pathPos;
+      return '<div class="tile ' + slot.type + (isHere ? ' active' : '') + '" data-step="' + slot.stepIdx + '">' +
+        (isHere ? '<div class="token">YOU</div>' : '') +
+        '<div class="tile-tag">' + slot.tag + '</div>' +
+        '<div class="tile-val">' + slot.val + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function updateHUD() {
+    const cfg = LEVELS[currentLevelIdx];
+    hudLevel.textContent = cfg.level;
+    hudSaved.textContent = savedInLevel;
+    hudTarget.textContent = cfg.target;
+    hudRolls.textContent = rollsLeft;
+    jarLabel.textContent = cfg.jarName;
+    const pct = Math.min(100, Math.round((savedInLevel / cfg.target) * 100));
+    pctLabel.textContent = pct + '%';
+    progressFill.style.width = pct + '%';
+  }
+  function startLevel(idx) {
+    currentLevelIdx = idx;
+    const cfg = LEVELS[currentLevelIdx];
+    savedInLevel = 0;
+    rollsLeft = cfg.rolls;
+    pathPos = 0;
+    playing = true;
+    busyRolling = false;
+    rollBtn.disabled = false;
+    statusLine.textContent = 'Tap Roll to stuff your binder!';
+
+    startOverlay.classList.add('hidden');
+    levelOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+
+    renderDieFace(6);
+    renderBoard();
+    updateHUD();
+    startMusic();
+  }
+
+  function resetFullGame() {
+    totalSaved = 0;
+    totalRollsUsed = 0;
+    startLevel(0);
+  }
+
+  function handleLevelClear() {
+    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
+    playing = false;
+    busyRolling = false;
+    stopMusic();
+    playSfx('win');
+
+    if (currentLevelIdx < LEVELS.length - 1) {
+      const clearedNum = LEVELS[currentLevelIdx].level;
+      document.getElementById('levelBadge').textContent = 'Level ' + clearedNum + ' Complete';
+      document.getElementById('levelTitle').textContent = clearedNum === 1 ? 'Envelope Stuffed!' : 'Binder Filled!';
+      document.getElementById('levelSub').textContent = 'Ready for Level ' + (clearedNum + 1) + ' — bigger goal ahead!';
+      document.getElementById('lvlSavedVal').textContent = '$' + totalSaved;
+      document.getElementById('lvlRollsVal').textContent = rollsLeft;
+      levelOverlay.classList.remove('hidden');
+    } else {
+      document.getElementById('endBadge').textContent = 'All 3 Levels Cleared';
+      document.getElementById('endTitle').textContent = 'Challenge Champion!';
+      document.getElementById('endSub').textContent = 'Every savings goal was hit right on budget.';
+      document.getElementById('finalSavedVal').textContent = '$' + totalSaved;
+      document.getElementById('finalRollsVal').textContent = totalRollsUsed;
+      endOverlay.classList.remove('hidden');
+    }
+  }
+
+  function handleGameOver() {
+    playing = false;
+    busyRolling = false;
+    stopMusic();
+    playSfx('bad');
+    document.getElementById('endBadge').textContent = 'Out of Rolls';
+    document.getElementById('endTitle').textContent = 'Budget Shortfall!';
+    document.getElementById('endSub').textContent = 'Dodge those Spend tiles next time to hit your goal.';
+    document.getElementById('finalSavedVal').textContent = '$' + totalSaved;
+    document.getElementById('finalRollsVal').textContent = totalRollsUsed;
+    endOverlay.classList.remove('hidden');
+  }
+
+  function sleep(ms) {
+    return new Promise(function(resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function handleRoll() {
+    if (!playing || busyRolling || rollsLeft <= 0) return;
+    busyRolling = true;
+    rollBtn.disabled = true;
+    initAudio();
+
+    rollsLeft--;
+    totalRollsUsed++;
+    updateHUD();
+
+    dieBox.classList.add('rolling');
+    statusLine.textContent = 'Rolling...';
+    let finalRoll = 1;
+    for (let i = 0; i < 6; i++) {
+      finalRoll = Math.floor(Math.random() * 6) + 1;
+      renderDieFace(finalRoll);
+      playSfx('tick');
+      await sleep(65);
+    }
+    dieBox.classList.remove('rolling');
+    statusLine.textContent = 'Rolled a ' + finalRoll + '! Moving...';
+
+    const cfg = LEVELS[currentLevelIdx];
+    const loopLen = cfg.tiles.length;
+
+    for (let step = 0; step < finalRoll; step++) {
+      pathPos = (pathPos + 1) % loopLen;
+      renderBoard();
+      playSfx('tick');
+
+      if (pathPos === 0 && step < finalRoll - 1) {
+        const paydayBonus = cfg.tiles[0].amount || 10;
+        savedInLevel += paydayBonus;
+        totalSaved += paydayBonus;
+        updateHUD();
+        showToast('Pass Payday +$' + paydayBonus + '!', '#10b981');
+      }
+      await sleep(155);
+    }
+
+    const landed = cfg.tiles[pathPos];
+    if (landed.extraRoll) {
+      rollsLeft += landed.extraRoll;
+      playSfx('bonus');
+      statusLine.textContent = landed.tag + '! +' + landed.extraRoll + ' Bonus Roll!';
+      showToast('+' + landed.extraRoll + ' Roll!', '#b45309');
+    } else if (landed.amount > 0) {
+      savedInLevel += landed.amount;
+      totalSaved += landed.amount;
+      playSfx(landed.type === 'bonus' ? 'bonus' : 'cash');
+      statusLine.textContent = landed.tag + '! Added +$' + landed.amount;
+      showToast('+$' + landed.amount, landed.type === 'bonus' ? '#b45309' : '#10b981');
+    } else if (landed.amount < 0) {
+      const loss = Math.abs(landed.amount);
+      savedInLevel = Math.max(0, savedInLevel - loss);
+      totalSaved = Math.max(0, totalSaved - loss);
+      playSfx('bad');
+      statusLine.textContent = landed.tag + '! Spent -$' + loss;
+      showToast('-$' + loss, '#ef4444');
+    }
+
+    updateHUD();
+    await sleep(420);
+
+    if (savedInLevel >= cfg.target) {
+      handleLevelClear();
+      return;
+    }
+
+    if (rollsLeft <= 0) {
+      handleGameOver();
+      return;
+    }
+
+    busyRolling = false;
+    rollBtn.disabled = false;
+    statusLine.textContent = 'Need $' + (cfg.target - savedInLevel) + ' more — roll again!';
+  }
+
+  rollBtn.addEventListener('click', handleRoll);
+  startBtn.addEventListener('click', resetFullGame);
+  nextLevelBtn.addEventListener('click', function() { startLevel(currentLevelIdx + 1); });
+  restartBtn.addEventListener('click', resetFullGame);
+
+  renderDieFace(6);
+  renderBoard();
+})();
+</script>
+</body>
+</html>
+
