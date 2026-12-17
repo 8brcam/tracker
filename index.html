@@ -5823,12 +5823,23 @@
                     ? `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`
                     : `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
                 if (subBtn) subBtn.style.display = "none";
-            } else {
+                } else {
                 planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
                     subBtn.innerText = "Upgrade to Pro ($20/mo)";
                     subBtn.style.display = "inline-block";
                 }
+            }
+        }
+        if (stripeEl) {
+            if (billing.stripeChargesEnabled) {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#16a34a;">Connected &amp; Ready</strong>`;
+                if (connBtn) connBtn.innerText = "Manage Stripe";
+            } else if (billing.stripeConnected) {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#d97706;">Setup Incomplete</strong>`;
+                if (connBtn) connBtn.innerText = "Finish Stripe Setup";
+            } else {
+                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#c04055;">Not Connected (Required for customer checkouts)</strong>`;
             }
         }
     }
