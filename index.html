@@ -4641,13 +4641,14 @@
             }
         }
 
-        if (wrap) {
+            if (wrap) {
             wrap.innerHTML = visibleKeys.map(key => {
                 const t = SITE_THEMES[key];
                 if (!t) return '';
                 const unlocked = isThemeUnlocked(key);
+                const isCustomPaid = Boolean(livePlatformThemes[key] && Number(livePlatformThemes[key].priceCents || 0) > 0);
                 const priceDollars = Math.round(Number(t.priceCents || 500) / 100);
-                const lockBadge = unlocked ? '' : ` &#128274; $${priceDollars}`;
+                const lockBadge = unlocked ? '' : (isCustomPaid ? ` &#128274; $${priceDollars}` : ` &#128274; Pro`);
                 return `
                 <button type="button" class="category-pill ${activeThemeKey === key ? 'active' : ''}" data-theme="${escapeHtml(key)}" onclick="selectEditorTheme('${escapeHtml(key)}')">
                     <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${escapeHtml(t.primary || '#d85a82')};margin-right:5px;vertical-align:middle;"></span>${escapeHtml(t.label || key)}${lockBadge}
