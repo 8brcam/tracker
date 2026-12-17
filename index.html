@@ -3541,15 +3541,14 @@
                             <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.78rem;">Remove</button>
                         </div>
 
-                                                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                        <div style="display:flex; gap:8px; margin-bottom:12px;">
                             <button type="button" class="category-pill ${(item.productType || 'physical') !== 'digital' ? 'active' : ''}"
                                 style="flex:1; padding:7px 12px; font-size:0.82rem;"
                                 onclick="setProductType(${idx}, 'physical')">Physical Item</button>
                             <button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
                                 style="flex:1; padding:7px 12px; font-size:0.82rem;"
-                                onclick="setProductType(${idx}, 'digital')">Digital Download</button>
+                                onclick="if(!window._lastLoadedBilling?.isPro){showBoutiqueNotice('Pro Feature ($20/mo)','Digital downloads with automatic 7-day delivery and watermarks are included on Pro ($20/mo).');return;} setProductType(${idx}, 'digital')">Digital Download ${!window._lastLoadedBilling?.isPro ? '&#128274; Pro' : ''}</button>
                         </div>
-
                                                 ${item.productType === 'digital' ? `
                         <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;">
                             <!-- STEP 1: ATTACH THE DIGITAL FILE BUYERS RECEIVE -->
@@ -3733,7 +3732,11 @@
             }).join('');
         }
 
-        function addNewProduct() {
+            function addNewProduct() {
+            if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
+                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 physical items. Upgrade to Pro ($20/mo) in the bar above for unlimited products & digital downloads!");
+                return;
+            }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
             const defaultImg = "https://placehold.co/600x400/fdf6f8/d85a82.png?text=New+Goodie";
             editorItems.push({
@@ -4611,10 +4614,11 @@
         const bundleBar = document.getElementById('themeBundleBar');
         const unlockBar = document.getElementById('lockedThemeUnlockBar');
 
+        const allBuiltInKeys = Object.keys(SITE_THEMES);
         const visibleKeys = [
-            ...FREE_THEME_KEYS,
+            ...allBuiltInKeys,
             ...Object.entries(livePlatformThemes || {})
-                .filter(([k, t]) => t && (t.live !== false || (liveUnlockedThemes || []).includes(k) || editorSettings.siteTheme === k))
+                .filter(([k, t]) => !SITE_THEMES[k] && t && (t.live !== false || (liveUnlockedThemes || []).includes(k) || editorSettings.siteTheme === k))
                 .map(([k]) => k)
         ];
 
@@ -4651,14 +4655,20 @@
             }).join('');
         }
 
-        if (unlockBar) {
-            if (previewingLockedTheme && livePlatformThemes[previewingLockedTheme] && !isThemeUnlocked(previewingLockedTheme)) {
-                const lt = livePlatformThemes[previewingLockedTheme];
-                const priceDollars = (Number(lt.priceCents || 500) / 100).toFixed(0);
-                document.getElementById('lockedThemeNoticeText').innerHTML = `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Unlock it once to publish it on your shop.`;
+                if (unlockBar) {
+            if (previewingLockedTheme && SITE_THEMES[previewingLockedTheme] && !isThemeUnlocked(previewingLockedTheme)) {
+                const lt = SITE_THEMES[previewingLockedTheme];
+                const isCustomPaid = Boolean(livePlatformThemes[previewingLockedTheme] && Number(livePlatformThemes[previewingLockedTheme].priceCents || 0) > 0);
+                document.getElementById('lockedThemeNoticeText').innerHTML = `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Upgrade to Pro ($20/mo) to unlock all themes.`;
                 const btn = document.getElementById('unlockSingleThemeBtn');
-                btn.textContent = `Unlock "${lt.label}" — $${priceDollars}`;
-                btn.onclick = () => buyThemeItem('single_theme', previewingLockedTheme);
+                if (isCustomPaid) {
+                    const priceDollars = (Number(livePlatformThemes[previewingLockedTheme].priceCents || 500) / 100).toFixed(0);
+                    btn.textContent = `Unlock "${lt.label}" ($${priceDollars}) or Upgrade to Pro ($20/mo)`;
+                    btn.onclick = () => buyThemeItem('single_theme', previewingLockedTheme);
+                } else {
+                    btn.textContent = `Upgrade to Pro ($20/mo) to Unlock All Themes`;
+                    btn.onclick = () => startPlanSubscription();
+                }
                 unlockBar.style.display = "block";
             } else {
                 unlockBar.style.display = "none";
@@ -5247,6 +5257,30 @@
         const holiday = purchaseType === "custom_seasonal" ? document.getElementById("customOrderHolidaySelect").value : "";
         buyGameItem(purchaseType, "", { websiteUrl, holiday, baseGame });
     }
+              function testPlaySlotInEditor(file, label) {
+        const modalEl = document.getElementById('gamesModal');
+        const badgeEl = document.getElementById('arcadeBadgeTitle');
+        const switchRow = document.getElementById('switchGameLabelRow');
+        const dropdownWrap = document.querySelector('#gamesModal .game-select-wrap');
+        const progWrap = document.getElementById('customGameProgressWrap');
+        const banner = document.getElementById('customGamePromoBanner');
+        const frame = document.getElementById('activeGameFrame');
+        if (!modalEl || !frame) return;
+        activeCustomReward = null;
+        if (badgeEl) badgeEl.textContent = 'Editor Preview: ' + label;
+        if (switchRow) switchRow.style.display = 'none';
+        if (dropdownWrap) dropdownWrap.style.display = 'none';
+        if (progWrap) progWrap.style.display = 'none';
+        if (banner) banner.style.display = 'none';
+        frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
+        modalEl.style.display = 'flex';
+        const restoreDropdown = () => {
+            if (dropdownWrap) dropdownWrap.style.display = 'block';
+            modalEl.removeEventListener('click', restoreDropdown);
+        };
+        modalEl.addEventListener('click', restoreDropdown);
+       }
+
        function renderMiniGamesEditor() {
         const list = document.getElementById('editorMiniGamesList');
         if (!list || !adminGameCatalog) return;
@@ -5255,13 +5289,13 @@
         if (!editorSettings.gameNames) editorSettings.gameNames = {};
         if (!editorSettings.customGameRewards) editorSettings.customGameRewards = {};
 
+        const isPro = Boolean(window._lastLoadedBilling?.isPro);
         const unlockedSet = new Set([
             ...adminGameCatalog.standard.filter(g => g.free).map(g => g.id),
             ...adminUnlockedGames
         ]);
 
         const lockedStd = adminGameCatalog.standard.filter(g => !g.free && !unlockedSet.has(g.id) && !g.comingSoon);
-        const lockedSea = adminGameCatalog.seasonal.filter(g => !unlockedSet.has(g.id) && !g.comingSoon);
         const delivered = adminCustomOrders.filter(o => o.status === "delivered");
         const pending = adminCustomOrders.filter(o => o.status !== "delivered");
         const pctOptions = ["5% OFF", "10% OFF", "15% OFF", "20% OFF", "25% OFF", "30% OFF", "40% OFF", "50% OFF"];
@@ -5340,9 +5374,8 @@
             </div>`;
         };
 
-            const renderGameRow = (g, isStd) => {
-            const unlocked = (isStd && g.free) || unlockedSet.has(g.id);
-            const buyType = isStd ? "single_standard" : "single_seasonal";
+                        const renderGameRow = (g, isStd) => {
+            const unlocked = isPro || (isStd && g.free) || unlockedSet.has(g.id) || (g.legacyId && unlockedSet.has(g.legacyId));
             const priceLabel = `$${(Number(g.priceCents || 0) / 100).toFixed(0)}`;
             const toggleHtml = unlocked
                 ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
@@ -5355,32 +5388,35 @@
                 ? ``
                 : (g.comingSoon
                     ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
-                    : `<button type="button" class="btn-pink" style="padding:4px 12px; font-size:0.76rem;" onclick="buyGameItem('${buyType}', '${g.id}')">Unlock ${priceLabel}</button>`);
+                    : `<button type="button" class="social-pill-btn" style="padding:3px 10px; font-size:0.74rem; cursor:pointer;" onclick="testPlaySlotInEditor('${escapeHtml(g.file)}', '${escapeHtml(g.label)}')">Test Play</button>
+                       <button type="button" class="btn-pink" style="padding:4px 11px; font-size:0.74rem;" onclick="buyGameItem('single_standard', '${g.id}')">Unlock ${priceLabel}</button>`);
 
-            const isPaidUnlocked = unlocked && !(isStd && g.free);
             const customTitle = (editorSettings.gameNames[g.id] || '').trim();
             const displayNameVal = editorSettings.gameNames[g.id] !== undefined ? editorSettings.gameNames[g.id] : g.label;
             const rw = editorSettings.customGameRewards[g.id];
-            const hasActiveReward = rw && ((rw.rewardType === 'digital_product' && rw.freeProductId) || (rw.rewardType !== 'digital_product' && (rw.code || '').trim()));
+            const hasActiveReward = isPro && rw && ((rw.rewardType === 'digital_product' && rw.freeProductId) || (rw.rewardType !== 'digital_product' && (rw.code || '').trim()));
 
             return `<div style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:7px 10px; margin-bottom:6px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                     <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                         ${toggleHtml}
+                        <span style="font-size:0.7rem; background:#fff; border:1px solid #e5c5ce; color:#b76e79; padding:1px 7px; border-radius:99px; font-weight:700;">Slot ${g.slotNum || ''}</span>
                         <span style="font-size:0.85rem; font-weight:600; color:#3a2e32; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                             ${escapeHtml(customTitle || g.label)}
                         </span>
                         ${isStd && g.free ? `<span style="font-size:0.7rem; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:10px; font-weight:600;">Included</span>` : ''}
                     </div>
                     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                        ${isPaidUnlocked ? `
+                        ${unlocked ? `
                             <button type="button" onclick="const rBox = document.getElementById('reward-game-${g.id}'); if(rBox) rBox.style.display='none'; const box = document.getElementById('rename-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:#fff; border:1px solid #e5c5ce; color:#d85a82; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">Rename</button>
-                            <button type="button" onclick="const nBox = document.getElementById('rename-game-${g.id}'); if(nBox) nBox.style.display='none'; const box = document.getElementById('reward-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:${hasActiveReward ? '#dcfce7' : '#fff'}; border:1px solid ${hasActiveReward ? '#86efac' : '#e5c5ce'}; color:${hasActiveReward ? '#166534' : '#b76e79'}; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">${hasActiveReward ? 'Reward &#10003;' : 'Reward'}</button>
+                            ${isPro
+                                ? `<button type="button" onclick="const nBox = document.getElementById('rename-game-${g.id}'); if(nBox) nBox.style.display='none'; const box = document.getElementById('reward-game-${g.id}'); box.style.display = box.style.display === 'none' ? 'block' : 'none';" style="background:${hasActiveReward ? '#dcfce7' : '#fff'}; border:1px solid ${hasActiveReward ? '#86efac' : '#e5c5ce'}; color:${hasActiveReward ? '#166534' : '#b76e79'}; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">${hasActiveReward ? 'Reward &#10003;' : 'Reward'}</button>`
+                                : `<button type="button" onclick="showBoutiqueNotice('Pro Feature ($20/mo)','Discount codes & free digital prizes on mini-games unlock on Pro ($20/mo)!')" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:2px 9px; border-radius:12px; font-size:0.72rem; font-weight:600; cursor:pointer;">&#128274; Reward (Pro)</button>`}
                         ` : ''}
                         ${actionHtml}
                     </div>
                 </div>
-                ${isPaidUnlocked ? `
+                ${unlocked ? `
                 <div id="rename-game-${g.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce;">
                     <label class="ed-label" style="margin:0 0 3px; font-size:0.74rem;">Display Name on Shop:</label>
                     <input class="ed-input" type="text" placeholder="Enter custom game name..."
@@ -5388,7 +5424,7 @@
                         oninput="editorSettings.gameNames['${g.id}'] = this.value; markEditorDirty();"
                         style="padding:5px 9px; font-size:0.82rem; margin:0;">
                 </div>
-                ${renderRewardDrawerHtml(g.id)}` : ''}
+                ${isPro ? renderRewardDrawerHtml(g.id) : ''}` : ''}
             </div>`;
         };
         let html = `
@@ -5463,44 +5499,21 @@
         const stdBundlePrice = Math.round(Number(adminGameCatalog.bundles?.standard_all?.priceCents || 1500) / 100);
         const stdIndivTotal = lockedStd.reduce((sum, g) => sum + Math.round(Number(g.priceCents || 700) / 100), 0);
         const stdSave = Math.max(0, stdIndivTotal - stdBundlePrice);
-        const seaBundlePrice = Math.round(Number(adminGameCatalog.bundles?.seasonal_all?.priceCents || 4500) / 100);
 
-            html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        html += `<div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.78rem; color:#7a666d; line-height:1.5;">
+            <strong style="color:#d85a82;">Rotating Arcade:</strong> All 5 game slots update throughout the year&mdash;sometimes 1 or 2 games swap out for a surprise drop, and for big holidays like Halloween or Christmas, all 5 games transform into festive holiday editions! Free shops get Slots 1 &amp; 2 live (plus any extra slots you unlock one-time&mdash;and you can test-play Slots 3&ndash;5 right here), while <strong>Pro ($20/mo)</strong> unlocks all 5 live on your shop plus <strong>Discount Codes &amp; Free Digital Prizes</strong>.
+        </div>`;
+
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
             <div>
-                <strong style="font-size:0.88rem; color:#3a2e32; display:block;">Standard Arcade Games (2 Starter Games Included)</strong>
-                <span style="font-size:0.74rem; color:#b76e79;">Every unlocked game includes custom discount codes &amp; free digital prize rewards!</span>
+                <strong style="font-size:0.88rem; color:#3a2e32; display:block;">5 Rotating Arcade Slots (Slots 1 &amp; 2 Free)</strong>
             </div>
-            ${lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Bundle — $${stdBundlePrice}${stdSave > 0 ? ` (Save $${stdSave})` : ''}</button>` : ''}
+            ${!isPro && lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Slots — $${stdBundlePrice}${stdSave > 0 ? ` (Save $${stdSave})` : ''}</button>` : ''}
         </div>`;
 
         html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
 
-        html += `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin:14px 0 8px;">
-            <div>
-                <strong style="font-size:0.88rem; color:#3a2e32; display:block;">Seasonal Editions (20 Holiday Games)</strong>
-                <span style="font-size:0.74rem; color:#b76e79;">All holiday games also unlock custom discount codes &amp; free digital prizes!</span>
-            </div>
-            ${lockedSea.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_seasonal')">All-Seasons VIP Bundle — $${seaBundlePrice}</button>` : ''}
-        </div>`;
-
-        const holidays = ["Halloween", "Christmas", "Valentine's", "Easter"];
-        holidays.forEach(hol => {
-            const holGames = adminGameCatalog.seasonal.filter(g => (g.holiday || "").toLowerCase() === hol.toLowerCase());
-            if (holGames.length === 0) return;
-            const unlockedCount = holGames.filter(g => unlockedSet.has(g.id)).length;
-            html += `
-            <details style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; margin-bottom:8px; overflow:hidden;">
-                <summary style="padding:9px 12px; font-size:0.85rem; font-weight:700; color:#3a2e32; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:#fff9fb;">
-                    <span>${escapeHtml(hol)} Edition (${unlockedCount}/${holGames.length} Unlocked)</span>
-                    <span style="font-size:0.75rem; font-weight:500; color:#7a666d;">Tap to expand</span>
-                </summary>
-                <div style="padding:8px 10px 4px; border-top:1px solid #f8dce4;">
-                    ${holGames.map(g => renderGameRow(g, false)).join('')}
-                </div>
-            </details>`;
-        });
-
-         list.innerHTML = html;
+        list.innerHTML = html;
     }
 
 
@@ -5804,29 +5817,18 @@
         const subBtn = document.getElementById("subscribePlanBtn");
         const connBtn = document.getElementById("connectStripeBtn");
 
-             if (planEl) {
-            if (billing.planStatus === "active") {
+            if (planEl) {
+            if (billing.isPro) {
                 planEl.innerHTML = billing.isVipFree
                     ? `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`
-                    : `<span style="color:#16a34a;"> Pro Plan Active ($20/mo)</span>`;
+                    : `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
                 if (subBtn) subBtn.style.display = "none";
-            } else if (billing.planActive) {
-                planEl.innerHTML = `<span style="color:#d97706;"> Free Trial (${billing.trialDaysLeft} ${billing.trialDaysLeft === 1 ? "day" : "days"} left)</span>`;
-                if (subBtn) subBtn.style.display = "inline-block";
             } else {
-                planEl.innerHTML = `<span style="color:#c04055;"> Trial Expired — Subscribe to Publish Live</span>`;
-                if (subBtn) subBtn.style.display = "inline-block";
-            }
-        }
-        if (stripeEl) {
-            if (billing.stripeChargesEnabled) {
-                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#16a34a;">Connected &amp; Ready</strong>`;
-                if (connBtn) connBtn.innerText = "Manage Stripe";
-            } else if (billing.stripeConnected) {
-                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#d97706;">Setup Incomplete</strong>`;
-                if (connBtn) connBtn.innerText = "Finish Stripe Setup";
-            } else {
-                stripeEl.innerHTML = `Stripe Payouts: <strong style="color:#c04055;">Not Connected (Required for customer checkouts)</strong>`;
+                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max &bull; 2 themes &bull; 2 games)</span>`;
+                if (subBtn) {
+                    subBtn.innerText = "Upgrade to Pro ($20/mo)";
+                    subBtn.style.display = "inline-block";
+                }
             }
         }
     }
