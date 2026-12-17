@@ -1728,8 +1728,12 @@ export default {
             };
           }
         }
-        if (!isPro && !effectiveUnlockedThemes.includes(shopSettings.siteTheme || "pink")) {
+          if (!isPro && !effectiveUnlockedThemes.includes(shopSettings.siteTheme || "pink")) {
           shopSettings.siteTheme = "pink";
+        }
+        const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
+        if (!isPro && !FREE_BORDERS.has(shopSettings.bannerBorderStyle || "classic")) {
+          shopSettings.bannerBorderStyle = "classic";
         }
 
         return new Response(
@@ -2137,11 +2141,14 @@ export default {
             normalizedSettings.siteTheme = "pink";
           }
         }
+         const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
+        if (!isPro && !FREE_BORDERS.has(normalizedSettings.bannerBorderStyle || "classic")) {
+          normalizedSettings.bannerBorderStyle = "classic";
+        }
         if (normalizedSettings.storeName !== meta.storeName) {
           meta.storeName = normalizedSettings.storeName;
           await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
         }
-
         const newData = {
           products: incomingProducts,
           approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : (existingData.approvedReviews || []),
