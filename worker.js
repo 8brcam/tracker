@@ -28,55 +28,37 @@ export default {
     // =========================================================================
      const jsonHeaders = { "Content-Type": "application/json" };
 
-          // All games point to /cashcatch.html for testing — swap each file beside its TODO comment when ready!
+              // 5 Universal Rotating Game Slots — swap any slot's label & .html file anytime in /platform-admin!
     const GAME_CATALOG = {
       standard: [
-        { id: "game-scratch",    label: "Scratch",        file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false }, // TODO: swap to /scratch.html
-        { id: "game-cashcatch",  label: "Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false }, // REAL FILE: /cashcatch.html
-        { id: "game-queenmatch", label: "Queen Match",    file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }, // TODO: swap to /queenmatch.html
-        { id: "game-snoopy",     label: "Snoopy",         file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }, // TODO: swap to /Snoopy.html
-        { id: "game-binder",     label: "Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }  // TODO: swap to /BinderStacker.html
+        { id: "game-slot-1", legacyId: "game-scratch",    slotNum: 1, label: "Scratch",        file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false },
+        { id: "game-slot-2", legacyId: "game-cashcatch",  slotNum: 2, label: "Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, free: true,  priceCents: 0,   comingSoon: false },
+        { id: "game-slot-3", legacyId: "game-queenmatch", slotNum: 3, label: "Queen Match",    file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
+        { id: "game-slot-4", legacyId: "game-snoopy",     slotNum: 4, label: "Snoopy",         file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false },
+        { id: "game-slot-5", legacyId: "game-binder",     slotNum: 5, label: "Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, free: false, priceCents: 700, comingSoon: false }
       ],
-      seasonal: [
-        // --- HALLOWEEN EDITION (5 Games) ---
-        { id: "halloween-scratch",    holiday: "Halloween",   label: "Halloween Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-scratch.html
-        { id: "halloween-cashcatch",  holiday: "Halloween",   label: "Halloween Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-cashcatch.html
-        { id: "halloween-queenmatch", holiday: "Halloween",   label: "Halloween Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-queenmatch.html
-        { id: "halloween-snoopy",     holiday: "Halloween",   label: "Halloween Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-snoopy.html
-        { id: "halloween-binder",     holiday: "Halloween",   label: "Halloween Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /halloween-binder.html
-
-        // --- CHRISTMAS EDITION (5 Games) ---
-        { id: "christmas-scratch",    holiday: "Christmas",   label: "Christmas Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-scratch.html
-        { id: "christmas-cashcatch",  holiday: "Christmas",   label: "Christmas Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-cashcatch.html
-        { id: "christmas-queenmatch", holiday: "Christmas",   label: "Christmas Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-queenmatch.html
-        { id: "christmas-snoopy",     holiday: "Christmas",   label: "Christmas Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-snoopy.html
-        { id: "christmas-binder",     holiday: "Christmas",   label: "Christmas Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /christmas-binder.html
-
-        // --- VALENTINE'S EDITION (5 Games) ---
-        { id: "valentine-scratch",    holiday: "Valentine's", label: "Valentine's Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-scratch.html
-        { id: "valentine-cashcatch",  holiday: "Valentine's", label: "Valentine's Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-cashcatch.html
-        { id: "valentine-queenmatch", holiday: "Valentine's", label: "Valentine's Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-queenmatch.html
-        { id: "valentine-snoopy",     holiday: "Valentine's", label: "Valentine's Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-snoopy.html
-        { id: "valentine-binder",     holiday: "Valentine's", label: "Valentine's Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /valentine-binder.html
-
-        // --- EASTER EDITION (5 Games) ---
-        { id: "easter-scratch",       holiday: "Easter",      label: "Easter Scratch",        file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-scratch.html
-        { id: "easter-cashcatch",     holiday: "Easter",      label: "Easter Cash Catch",     file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-cashcatch.html
-        { id: "easter-queenmatch",    holiday: "Easter",      label: "Easter Queen Match",    file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-queenmatch.html
-        { id: "easter-snoopy",        holiday: "Easter",      label: "Easter Snoopy",         file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }, // TODO: swap to /easter-snoopy.html
-        { id: "easter-binder",        holiday: "Easter",      label: "Easter Binder Stacker", file: "/cashcatch.html", width: 315, height: 435, priceCents: 900, comingSoon: false }  // TODO: swap to /easter-binder.html
-      ],
+      seasonal: [],
       bundles: {
-        standard_all: { label: "Full Arcade Bundle (All 5 Standard Games)", priceCents: 1500 },
-        seasonal_all: { label: "All-Seasons VIP Bundle (All 20 Holiday Games)", priceCents: 4500 }
+        standard_all: { label: "Full 5-Slot Rotating Arcade Bundle", priceCents: 1500 }
       },
-            custom: {
+      custom: {
         custom_standard: { label: "Custom Branded Game", priceCents: 3500 },
         custom_seasonal: { label: "Custom Seasonal Game", priceCents: 4500 }
       }
     };
 
-        async function getEffectiveGameCatalog(env) {
+    const FREE_THEME_IDS = new Set(["pink", "minimal"]);
+    const ALL_CORE_THEME_IDS = ["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"];
+
+    function getStoreUnlockedSlotIds(meta, isPro) {
+      if (isPro) return GAME_CATALOG.standard.map((g) => g.id);
+      const saved = new Set(meta.unlockedGames || []);
+      return GAME_CATALOG.standard
+        .filter((g) => g.free || saved.has(g.id) || (g.legacyId && saved.has(g.legacyId)))
+        .map((g) => g.id);
+    }
+
+    async function getEffectiveGameCatalog(env) {
       const [overridesRaw, legacyLockRaw] = await Promise.all([
         env.SHOP_DATA.get("platform:game_overrides"),
         env.SHOP_DATA.get("platform:games_locked")
@@ -85,7 +67,7 @@ export default {
       const legacyLocked = legacyLockRaw === "true";
 
       const standard = GAME_CATALOG.standard.map((g) => {
-        const ov = overrides[g.id] || {};
+        const ov = overrides[g.id] || overrides[g.legacyId] || {};
         const file = (typeof ov.file === "string" && ov.file.trim())
           ? (ov.file.trim().startsWith("/") ? ov.file.trim() : "/" + ov.file.trim())
           : g.file;
@@ -94,37 +76,16 @@ export default {
         return { ...g, label, file, comingSoon: !isLive };
       });
 
-      const baseLabelBySuffix = Object.fromEntries(
-        standard.map((s) => [s.id.replace(/^game-/, ""), s.label])
-      );
-
-      const seasonal = GAME_CATALOG.seasonal.map((g) => {
-        const ov = overrides[g.id] || {};
-        const file = (typeof ov.file === "string" && ov.file.trim())
-          ? (ov.file.trim().startsWith("/") ? ov.file.trim() : "/" + ov.file.trim())
-          : g.file;
-        const suffix = g.id.split("-").slice(1).join("-");
-        const inheritedLabel = baseLabelBySuffix[suffix] ? `${g.holiday} ${baseLabelBySuffix[suffix]}` : g.label;
-        const label = (typeof ov.label === "string" && ov.label.trim()) ? ov.label.trim() : inheritedLabel;
-        const isLive = ov.live !== undefined ? Boolean(ov.live) : !legacyLocked;
-        return { ...g, label, file, comingSoon: !isLive };
-      });
-
       const customLive = overrides._customGamesLive !== undefined ? Boolean(overrides._customGamesLive) : !legacyLocked;
       const bundles = {
         standard_all: {
           ...GAME_CATALOG.bundles.standard_all,
           ...(Number(overrides._bundleStandardCents) > 0 ? { priceCents: Number(overrides._bundleStandardCents) } : {})
-        },
-        seasonal_all: {
-          ...GAME_CATALOG.bundles.seasonal_all,
-          ...(Number(overrides._bundleSeasonalCents) > 0 ? { priceCents: Number(overrides._bundleSeasonalCents) } : {})
         }
       };
 
-      return { ...GAME_CATALOG, bundles, locked: !customLive, standard, seasonal };
+      return { ...GAME_CATALOG, bundles, locked: !customLive, standard, seasonal: [] };
     }
-
     function toHex(buffer) {
       return [...new Uint8Array(buffer)]
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -247,13 +208,13 @@ export default {
       "s", "terms", "privacy", "contact", "about", "pricing", "robots", "sitemap", "favicon"
     ]);
 
-    function isStorePlanActive(meta) {
+        function isStorePlanActive(meta) {
+      return Boolean(meta);
+    }
+
+    function isStorePro(meta) {
       if (!meta) return false;
-      if (meta.planStatus === "active") return true;
-      if (meta.planStatus === "trialing" && meta.trialEndsAt) {
-        return Date.now() < new Date(meta.trialEndsAt).getTime();
-      }
-      return false;
+      return Boolean(meta.planStatus === "active" || meta.isVipFree);
     }
 
     async function loadStoreMeta(slug) {
@@ -485,8 +446,6 @@ export default {
         }
 
         const passwordHash = await hashPassword(password);
-        const trialDays = 14;
-        const trialEndsAt = new Date(Date.now() + trialDays * 86400000).toISOString();
 
         const meta = {
           slug,
@@ -494,8 +453,8 @@ export default {
           ownerEmail: email,
           country,
           passwordHash,
-          planStatus: "trialing",
-          trialEndsAt,
+          planStatus: "free",
+          trialEndsAt: "",
           stripeCustomerId: "",
           stripeSubscriptionId: "",
           stripeAccountId: "",
@@ -627,12 +586,10 @@ export default {
                 }
                 return new Response(JSON.stringify({ received: true }), { status: 200, headers: jsonHeaders });
               }
-              if (purchaseType === "single_standard" || purchaseType === "single_seasonal") {
+                if (purchaseType === "single_standard" || purchaseType === "single_seasonal") {
                 addUnlock(targetId);
               } else if (purchaseType === "bundle_standard") {
                 liveCatalog.standard.filter(g => !g.free && !g.comingSoon).forEach(g => addUnlock(g.id));
-              } else if (purchaseType === "bundle_seasonal") {
-                liveCatalog.seasonal.filter(g => !g.comingSoon).forEach(g => addUnlock(g.id));
               } else if (purchaseType === "custom_standard" || purchaseType === "custom_seasonal") {
                 if (!Array.isArray(meta.customOrders)) meta.customOrders = [];
                 const newCustomOrder = {
@@ -709,10 +666,10 @@ export default {
             const meta = await loadStoreMeta(slug);
             if (meta) {
               const status = obj.status;
-              if (status === "active" || status === "trialing") {
-                meta.planStatus = status;
+            if (status === "active") {
+                meta.planStatus = "active";
               } else {
-                meta.planStatus = "canceled";
+                meta.planStatus = "free";
               }
               await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
             }
@@ -826,8 +783,8 @@ export default {
 
       <div id="dashArea" style="display:none;">
         <div class="stats">
-          <div class="stat-box"><div class="stat-num" id="stPaid" style="color:#10b981;">0</div><div class="stat-lbl">Paid ($20/mo)</div></div>
-          <div class="stat-box"><div class="stat-num" id="stTrial" style="color:#f59e0b;">0</div><div class="stat-lbl">Active Trials</div></div>
+          <div class="stat-box"><div class="stat-num" id="stPaid" style="color:#10b981;">0</div><div class="stat-lbl">Pro ($20/mo)</div></div>
+          <div class="stat-box"><div class="stat-num" id="stTrial" style="color:#38bdf8;">0</div><div class="stat-lbl">Free Shops</div></div>
           <div class="stat-box"><div class="stat-num" id="stCustom">0</div><div class="stat-lbl">Pending Games</div></div>
           <div class="stat-box"><div class="stat-num" id="stTotal" style="color:#f8fafc;">0</div><div class="stat-lbl">Total Shops</div></div>
         </div>
@@ -862,16 +819,10 @@ export default {
               <label class="switch"><input type="checkbox" id="customOrdersLiveChk"><span class="slider"></span></label>
             </div>
             <div style="background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px;">
-              <strong style="font-size:13px;color:#38bdf8;display:block;margin-bottom:6px;">Arcade Bundle Prices ($ USD)</strong>
-              <div class="grid2">
-                <div>
-                  <label style="font-size:11px;color:#cbd5e1;">Full Arcade Bundle (All 5 Standard)</label>
-                  <input type="number" id="bundleStandardPriceInput" value="15" min="1" step="1">
-                </div>
-                <div>
-                  <label style="font-size:11px;color:#cbd5e1;">All-Seasons VIP Bundle (All 20 Holiday)</label>
-                  <input type="number" id="bundleSeasonalPriceInput" value="45" min="1" step="1">
-                </div>
+              <strong style="font-size:13px;color:#38bdf8;display:block;margin-bottom:6px;">5-Slot Arcade Bundle Price ($ USD)</strong>
+              <div>
+                <label style="font-size:11px;color:#cbd5e1;">Unlock All 5 Rotating Slots Bundle (For Free Tier Shops)</label>
+                <input type="number" id="bundleStandardPriceInput" value="15" min="1" step="1">
               </div>
             </div>
             <div id="gamesManagerList"></div>
@@ -1224,8 +1175,8 @@ export default {
           const filtered = allStores.filter(s => {
             if(q && !(s.storeName||"").toLowerCase().includes(q) && !(s.slug||"").toLowerCase().includes(q) && !(s.ownerEmail||"").toLowerCase().includes(q)) return false;
             if(currentFilter === "paid") return s.planStatus === "active";
-            if(currentFilter === "trial") return s.planStatus === "trialing" && s.trialDaysLeft > 0;
-            if(currentFilter === "expiring") return s.planStatus === "trialing" && s.trialDaysLeft <= 3;
+            if(currentFilter === "trial") return s.planStatus !== "active";
+            if(currentFilter === "expiring") return false;
             if(currentFilter === "nostripe") return !s.stripeChargesEnabled;
             return true;
           });
@@ -1234,10 +1185,9 @@ export default {
             ? "<p style='font-size:13px;color:#94a3b8;text-align:center;'>No matching stores.</p>"
             : filtered.map(s => {
               const isPaid = s.planStatus === "active";
-              const isExp = s.planStatus === "trialing" && s.trialDaysLeft <= 0;
-              const pLbl = isPaid ? "UNLIMITED / PRO" : (isExp ? "TRIAL EXPIRED" : "TRIAL (" + s.trialDaysLeft + "d left)");
-              const pBg = isPaid ? "#064e3b" : (isExp ? "#7f1d1d" : "#78350f");
-              const pCol = isPaid ? "#34d399" : (isExp ? "#fca5a5" : "#fbbf24");
+              const pLbl = isPaid ? "PRO ($20/MO / VIP)" : "FREE TIER";
+              const pBg = isPaid ? "#064e3b" : "#1e3a8a";
+              const pCol = isPaid ? "#34d399" : "#93c5fd";
               return \`<div style="border:1px solid #1f2937;border-radius:10px;padding:12px;margin-bottom:8px;background:#0f172a;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
                   <div>
@@ -1280,66 +1230,40 @@ export default {
             if(baseMap[suffix]) el.textContent = hol + " " + baseMap[suffix];
           });
         }
-          function renderGamesManager(){
+           function renderGamesManager(){
           if(!catalogData) return;
           document.getElementById("customOrdersLiveChk").checked = Boolean(overridesData._customGamesLive);
           document.getElementById("bundleStandardPriceInput").value = Math.round(Number(catalogData.bundles?.standard_all?.priceCents || 1500) / 100);
-          document.getElementById("bundleSeasonalPriceInput").value = Math.round(Number(catalogData.bundles?.seasonal_all?.priceCents || 4500) / 100);
           let liveCount = 0;
-          const baseLabels = {};
-          const makeStdRow = (g) => {
-            const ov = overridesData[g.id] || {};
+          const makeStdRow = (g, i) => {
+            const ov = overridesData[g.id] || overridesData[g.legacyId] || {};
             const isLive = g.free ? true : Boolean(ov.live);
             const curLabel = (ov.label && ov.label.trim()) ? ov.label.trim() : g.label;
-            baseLabels[g.id.replace(/^game-/, "")] = curLabel;
             if(isLive) liveCount++;
             return \`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:7px 10px;margin-bottom:6px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:190px;">
-                \${g.free ? \`<span class="badge" style="background:#064e3b;color:#34d399;">ALWAYS ON</span>\` : \`<label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>\`}
-                <input data-game-label="\${g.id}" value="\${esc(curLabel)}" placeholder="\${esc(g.label)}" oninput="syncSeasonalPreviewLabels()" style="margin:0;padding:5px 8px;font-size:13px;font-weight:700;">
+                <span class="badge" style="background:#1e293b;color:#38bdf8;">SLOT \${i + 1}</span>
+                \${g.free ? \`<span class="badge" style="background:#064e3b;color:#34d399;">FREE</span>\` : \`<label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>\`}
+                <input data-game-label="\${g.id}" value="\${esc(curLabel)}" placeholder="\${esc(g.label)}" style="margin:0;padding:5px 8px;font-size:13px;font-weight:700;">
               </div>
               <input data-game-file="\${g.id}" value="\${esc(ov.file || g.file)}" placeholder="/game.html" style="width:185px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;">
             </div>\`;
           };
-          let html = "<h4 style='margin:6px 0;color:#38bdf8;'>Standard Games (5 — Renaming updates all Holidays)</h4>" + catalogData.standard.map(makeStdRow).join("");
-          const makeSeasonalRow = (g) => {
-            const ov = overridesData[g.id] || {};
-            const isLive = Boolean(ov.live);
-            if(isLive) liveCount++;
-            const suffix = g.id.split("-").slice(1).join("-");
-            const displayLbl = (ov.label && ov.label.trim()) ? ov.label.trim() : (baseLabels[suffix] ? \`\${g.holiday} \${baseLabels[suffix]}\` : g.label);
-            return \`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:7px 10px;margin-bottom:6px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:8px;min-width:170px;">
-                <label class="switch"><input type="checkbox" data-game-live="\${g.id}" \${isLive?'checked':''}><span class="slider"></span></label>
-                <strong data-seasonal-lbl="\${g.id}" data-holiday="\${esc(g.holiday)}" data-suffix="\${esc(suffix)}" style="font-size:13px;color:#f8fafc;">\${esc(displayLbl)}</strong>
-              </div>
-              <input data-game-file="\${g.id}" value="\${esc(ov.file || g.file)}" placeholder="/game.html" style="width:185px;max-width:100%;margin:0;padding:5px 8px;font-size:12px;">
-            </div>\`;
-          };
-          ["Halloween","Christmas","Valentine's","Easter"].forEach(hol => {
-            const list = catalogData.seasonal.filter(x => x.holiday === hol);
-            const activeInHol = list.filter(x => Boolean((overridesData[x.id]||{}).live)).length;
-            html += \`<details style="border:1px solid #1f2937;border-radius:9px;margin-top:8px;background:#0f172a;">
-              <summary style="padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#162033;color:#e2e8f0;">\${hol} Games (\${activeInHol}/\${list.length} Live)</summary>
-              <div style="padding:8px 10px;">\${list.map(makeSeasonalRow).join("")}</div>
-            </details>\`;
-          });
-          document.getElementById("gamesManagerList").innerHTML = html;
+          document.getElementById("gamesManagerList").innerHTML =
+            "<h4 style='margin:6px 0;color:#38bdf8;'>5 Rotating Arcade Slots (Swap anytime for Holidays or Surprise Drops!)</h4>" +
+            catalogData.standard.map((g, i) => makeStdRow(g, i)).join("");
           document.getElementById("liveGamesCountLabel").textContent = liveCount;
         }
           async function saveGameOverrides(){
           const msg = document.getElementById("gamesSaveMsg");
           msg.style.color = "#94a3b8"; msg.textContent = "Saving...";
           const stdCents = Math.max(100, Math.round((parseFloat(document.getElementById("bundleStandardPriceInput").value) || 15) * 100));
-          const seaCents = Math.max(100, Math.round((parseFloat(document.getElementById("bundleSeasonalPriceInput").value) || 45) * 100));
           const next = {
             _customGamesLive: document.getElementById("customOrdersLiveChk").checked,
-            _bundleStandardCents: stdCents,
-            _bundleSeasonalCents: seaCents
+            _bundleStandardCents: stdCents
           };
           if (catalogData?.bundles) {
             catalogData.bundles.standard_all.priceCents = stdCents;
-            catalogData.bundles.seasonal_all.priceCents = seaCents;
           }
           document.querySelectorAll("[data-game-file]").forEach(inp => {
             const id = inp.dataset.gameFile;
@@ -1386,7 +1310,7 @@ export default {
           const orders = (data.orders || []).slice().sort((a,b) => (a.status === "pending" ? -1 : 1));
           const pendingCount = orders.filter(o => o.status !== "delivered").length;
           document.getElementById("stPaid").textContent = allStores.filter(s => s.planStatus === "active").length;
-          document.getElementById("stTrial").textContent = allStores.filter(s => s.planStatus === "trialing" && s.trialDaysLeft > 0).length;
+          document.getElementById("stTrial").textContent = allStores.filter(s => s.planStatus !== "active").length;
           document.getElementById("stCustom").textContent = pendingCount;
           document.getElementById("stTotal").textContent = allStores.length;
           document.getElementById("customCountLabel").textContent = pendingCount + " pending / " + orders.length + " total";
@@ -1771,16 +1695,13 @@ export default {
         const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
         const shopSettings = normalizeShopSettings(parsed.shopSettings, meta.storeName);
 
-                        const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
-        const unlockedSet = new Set([
-          ...GAME_CATALOG.standard.filter(g => g.free).map(g => g.id),
-          ...(meta.unlockedGames || []),
-          ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
-        ]);
-        const effectiveUnlockedThemes = isVipStore
-          ? [...new Set([...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
-          : (meta.unlockedThemes || []);
-                const gameToggles = shopSettings.gameToggles || {};
+                                const isPro = isStorePro(meta);
+        const unlockedSet = new Set(getStoreUnlockedSlotIds(meta, isPro));
+        const effectiveUnlockedThemes = isPro
+          ? [...new Set([...ALL_CORE_THEME_IDS, ...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
+          : [...new Set([...FREE_THEME_IDS, ...(meta.unlockedThemes || [])])];
+
+        const gameToggles = shopSettings.gameToggles || {};
         const deliveredCustoms = (meta.customOrders || [])
           .filter(o => o.status === "delivered" && o.file)
           .map(o => ({
@@ -1792,62 +1713,75 @@ export default {
             isCustom: true
           }));
 
-                const productsList = Array.isArray(parsed.products) ? parsed.products : [];
-        const effectiveCatalog = await getEffectiveGameCatalog(env);
-        const allPaidCatalogGames = [
-          ...effectiveCatalog.standard.filter(g => !g.free && unlockedSet.has(g.id)),
-          ...effectiveCatalog.seasonal.filter(g => unlockedSet.has(g.id))
-        ].map(g => ({ id: g.id }));
+        const rawProductsList = Array.isArray(parsed.products) ? parsed.products : [];
+        const publicProductsList = isPro
+          ? rawProductsList
+          : rawProductsList.filter(p => p.productType !== "digital").slice(0, 5);
 
-        const allRewardEligibleGames = [...deliveredCustoms, ...allPaidCatalogGames]
-          .filter(g => gameToggles[g.id] !== false);
+        const effectiveCatalog = await getEffectiveGameCatalog(env);
+        const publicCatalog = {
+          ...effectiveCatalog,
+          standard: effectiveCatalog.standard.filter(g => unlockedSet.has(g.id))
+        };
 
         const activeRewardsMap = {};
-        for (const g of allRewardEligibleGames) {
-          const rw = shopSettings.customGameRewards && shopSettings.customGameRewards[g.id];
-          if (!rw) continue;
-          const rType = rw.rewardType === "digital_product" ? "digital_product" : "discount";
-          if (rType === "digital_product" && rw.freeProductId) {
-            const giftProd = productsList.find(p => String(p.id) === String(rw.freeProductId) && p.productType === "digital");
-            if (giftProd) {
+        if (isPro) {
+          const allRewardEligibleGames = [
+            ...deliveredCustoms,
+            ...publicCatalog.standard.map(g => ({ id: g.id }))
+          ].filter(g => gameToggles[g.id] !== false);
+
+          for (const g of allRewardEligibleGames) {
+            const rw = shopSettings.customGameRewards && shopSettings.customGameRewards[g.id];
+            if (!rw) continue;
+            const rType = rw.rewardType === "digital_product" ? "digital_product" : "discount";
+            if (rType === "digital_product" && rw.freeProductId) {
+              const giftProd = publicProductsList.find(p => String(p.id) === String(rw.freeProductId) && p.productType === "digital");
+              if (giftProd) {
+                activeRewardsMap[g.id] = {
+                  rewardType: "digital_product",
+                  freeProductId: String(giftProd.id),
+                  freeProductName: giftProd.name,
+                  discountText: "FREE " + giftProd.name,
+                  winMessage: rw.winMessage || "Congrats! You unlocked a free digital gift:",
+                  unlockLevel: Number(rw.unlockLevel) || 1
+                };
+              }
+            } else if (rw.code && String(rw.code).trim()) {
               activeRewardsMap[g.id] = {
-                rewardType: "digital_product",
-                freeProductId: String(giftProd.id),
-                freeProductName: giftProd.name,
-                discountText: "FREE " + giftProd.name,
-                winMessage: rw.winMessage || "Congrats! You unlocked a free digital gift:",
+                rewardType: "discount",
+                discountText: rw.discountText || "15% OFF",
+                winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
                 unlockLevel: Number(rw.unlockLevel) || 1
               };
             }
-          } else if (rw.code && String(rw.code).trim()) {
-            activeRewardsMap[g.id] = {
-              rewardType: "discount",
-              discountText: rw.discountText || "15% OFF",
-              winMessage: rw.winMessage || "Congrats! Use this code at checkout:",
-              unlockLevel: Number(rw.unlockLevel) || 1
-            };
           }
         }
 
-          return new Response(
+        if (!isPro && !effectiveUnlockedThemes.includes(shopSettings.siteTheme || "pink")) {
+          shopSettings.siteTheme = "pink";
+        }
+
+        return new Response(
           JSON.stringify({
             storeMeta: {
               slug: meta.slug,
               storeName: meta.storeName,
-              planActive,
+              planActive: true,
+              isPro,
               stripeReady: Boolean(meta.stripeAccountId),
             },
             platformThemes,
             themeBundle,
             unlockedThemes: effectiveUnlockedThemes,
-            gameCatalog: effectiveCatalog,
+            gameCatalog: publicCatalog,
             unlockedGames: [...unlockedSet],
             deliveredCustoms,
             customGameRewards: activeRewardsMap,
             customGameReward: null,
-            products: planActive ? parsed.products || [] : [],
-            approvedReviews: planActive ? parsed.approvedReviews || [] : [],
-            categories: planActive ? parsed.categories || [] : [],
+            products: publicProductsList,
+            approvedReviews: parsed.approvedReviews || [],
+            categories: parsed.categories || [],
             shopSettings,
           }),
           { headers: jsonHeaders }
@@ -2158,15 +2092,13 @@ export default {
         const platformNotice = directNoticeRaw
           ? JSON.parse(directNoticeRaw)
           : (globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null);
-        const isVipFree = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
-        const allUnlockedThemes = isVipFree
-          ? [...new Set([...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
-          : (meta.unlockedThemes || []);
-        const allUnlockedGames = isVipFree
-          ? [...new Set([...(meta.unlockedGames || []), ...effectiveCatalog.standard.map(g => g.id), ...effectiveCatalog.seasonal.map(g => g.id)])]
-          : (meta.unlockedGames || []);
+                const isPro = isStorePro(meta);
+        const allUnlockedThemes = isPro
+          ? [...new Set([...ALL_CORE_THEME_IDS, ...(meta.unlockedThemes || []), ...Object.keys(platformThemes)])]
+          : [...new Set([...FREE_THEME_IDS, ...(meta.unlockedThemes || [])])];
+        const allUnlockedGames = getStoreUnlockedSlotIds(meta, isPro);
 
-                return new Response(
+        return new Response(
           JSON.stringify({
             ...data,
             ownerEmail: meta.ownerEmail || "",
@@ -2177,12 +2109,11 @@ export default {
             gameCatalog: effectiveCatalog,
             unlockedGames: allUnlockedGames,
             customOrders: meta.customOrders || [],
-              billing: {
+            billing: {
               planStatus: meta.planStatus,
+              isPro,
               isVipFree: Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId)),
-              planActive: isStorePlanActive(meta),
-              trialEndsAt: meta.trialEndsAt,
-              trialDaysLeft,
+              planActive: true,
               stripeAccountId: meta.stripeAccountId,
               stripeConnected: Boolean(meta.stripeAccountId),
               stripeChargesEnabled: Boolean(meta.stripeChargesEnabled),
@@ -2203,29 +2134,37 @@ export default {
         if (!authorized) {
           return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
         }
-        if (!isStorePlanActive(meta)) {
-          return new Response(
-            JSON.stringify({ error: "Your 14-day trial has ended. Subscribe ($20/mo) to publish updates." }),
-            { status: 402, headers: jsonHeaders }
-          );
-        }
-
+                const isPro = isStorePro(meta);
         const existingRaw = await env.SHOP_DATA.get(`store:${slug}:data`);
         const existingData = existingRaw ? JSON.parse(existingRaw) : {};
+
+        const incomingProducts = Array.isArray(body.products) ? body.products : (existingData.products || []);
+        if (!isPro) {
+          if (incomingProducts.length > 5) {
+            return new Response(
+              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for unlimited products!" }),
+              { status: 402, headers: jsonHeaders }
+            );
+          }
+          if (incomingProducts.some(p => p.productType === "digital")) {
+            return new Response(
+              JSON.stringify({ error: "Digital downloads require Pro ($20/mo). Upgrade or switch items to Physical to publish." }),
+              { status: 402, headers: jsonHeaders }
+            );
+          }
+        }
 
         const normalizedSettings = normalizeShopSettings(
           body.shopSettings || existingData.shopSettings,
           meta.storeName
         );
-         const FREE_KEYS = new Set(["pink", "minimal", "slate", "forest", "obsidian", "valentine", "halloween", "christmas"]);
-        const isVipFree = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
         const chosenTheme = normalizedSettings.siteTheme || "pink";
-        if (!FREE_KEYS.has(chosenTheme) && !isVipFree && !(meta.unlockedThemes || []).includes(chosenTheme)) {
+        if (!isPro && !FREE_THEME_IDS.has(chosenTheme) && !(meta.unlockedThemes || []).includes(chosenTheme)) {
           const themesRaw = await env.SHOP_DATA.get("platform:custom_themes");
           const allThemes = themesRaw ? JSON.parse(themesRaw) : {};
           const tObj = allThemes[chosenTheme];
           if (!tObj || Number(tObj.priceCents || 0) > 0) {
-            normalizedSettings.siteTheme = existingData.shopSettings?.siteTheme || "pink";
+            normalizedSettings.siteTheme = "pink";
           }
         }
         if (normalizedSettings.storeName !== meta.storeName) {
@@ -2234,7 +2173,7 @@ export default {
         }
 
         const newData = {
-          products: Array.isArray(body.products) ? body.products : (existingData.products || []),
+          products: incomingProducts,
           approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : (existingData.approvedReviews || []),
           pendingReviews: Array.isArray(body.pendingReviews) ? body.pendingReviews : (existingData.pendingReviews || []),
           categories: Array.isArray(body.categories) ? body.categories : (existingData.categories || []),
@@ -2891,14 +2830,12 @@ export default {
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
           const toggles = settings.gameToggles || {};
 
-          const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
-          const unlockedSet = new Set([
-            ...(meta.unlockedGames || []),
-            ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
-          ]);
+           if (!isStorePro(meta)) {
+            return new Response(JSON.stringify({ error: "Game rewards require Pro." }), { status: 403, headers: jsonHeaders });
+          }
+          const unlockedSet = new Set(getStoreUnlockedSlotIds(meta, true));
           const isCustomEligible = (meta.customOrders || []).some(o => o.id === gameId && o.status === "delivered" && o.file);
-          const isPaidEligible = GAME_CATALOG.standard.some(g => g.id === gameId && !g.free && unlockedSet.has(g.id))
-            || GAME_CATALOG.seasonal.some(g => g.id === gameId && unlockedSet.has(g.id));
+          const isPaidEligible = GAME_CATALOG.standard.some(g => g.id === gameId && unlockedSet.has(g.id));
 
           if (toggles[gameId] === false || (!isCustomEligible && !isPaidEligible)) {
             return new Response(JSON.stringify({ error: "This game promotion is no longer active." }), { status: 400, headers: jsonHeaders });
@@ -3020,19 +2957,14 @@ export default {
 
                     let freeGiftProductId = "";
 
-             if (cleanPromo) {
+            if (cleanPromo && isStorePro(meta)) {
             const rawToken = await env.SHOP_DATA.get(`reward_token:${slug}:${cleanPromo}`);
             if (rawToken) {
               const tok = JSON.parse(rawToken);
-              const isVipStore = Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId));
-              const unlockedSet = new Set([
-                ...(meta.unlockedGames || []),
-                ...(isVipStore ? [...GAME_CATALOG.standard.map(g => g.id), ...GAME_CATALOG.seasonal.map(g => g.id)] : [])
-              ]);
+              const unlockedSet = new Set(getStoreUnlockedSlotIds(meta, true));
               const isCustomOk = Array.isArray(meta.customOrders)
                 && meta.customOrders.some(o => o.id === tok.gameId && o.status === "delivered" && o.file);
-              const isPaidOk = GAME_CATALOG.standard.some(g => g.id === tok.gameId && !g.free && unlockedSet.has(g.id))
-                || GAME_CATALOG.seasonal.some(g => g.id === tok.gameId && unlockedSet.has(g.id));
+              const isPaidOk = GAME_CATALOG.standard.some(g => g.id === tok.gameId && unlockedSet.has(g.id));
               const stillActiveGame = toggles[tok.gameId] !== false && (isCustomOk || isPaidOk);
               const currentRw = stillActiveGame
                 ? (settings.customGameRewards && settings.customGameRewards[tok.gameId])
