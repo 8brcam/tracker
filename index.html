@@ -1245,7 +1245,7 @@
     <header>
         <div class="banner-frame border-classic" id="mainBannerFrame">
             <div class="banner-inner">
-                <img id="mainHeaderBannerImg" fetchpriority="high" decoding="async" src="https://placehold.co" alt="Store Banner">
+                <img id="mainHeaderBannerImg" fetchpriority="high" decoding="async" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" alt="Store Banner">
             </div>
         </div>
         <div class="channel-intro">
@@ -1979,7 +1979,7 @@
 
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--bg-color); padding:10px 12px; border-radius:10px; border:1px dashed var(--soft-pink); margin-top:10px;">
                             <div style="display:flex; align-items:center; gap:10px;">
-                                <img id="edBannerPreview" src="https://placehold.co" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
+                                <img id="edBannerPreview" src="https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner" style="width:76px; height:32px; object-fit:cover; border-radius:6px; border:1px solid var(--soft-pink);">
 
                                 <div>
                                     <div style="font-size:0.8rem; font-weight:600;">Header Banner Image</div>
@@ -4559,9 +4559,9 @@
         root.setProperty("--text-dark", palette.text);
         root.setProperty("--text-muted", palette.muted || palette.text);
 
-                        const bannerImg = document.getElementById("mainHeaderBannerImg");
+        const bannerImg = document.getElementById("mainHeaderBannerImg");
         if (bannerImg) {
-            bannerImg.src = s.bannerUrl || "https://placehold.co";
+            bannerImg.src = s.bannerUrl || "https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner";
         }
 
         const bannerFrame = document.getElementById("mainBannerFrame");
@@ -4730,7 +4730,7 @@
         }
 
         const bannerPrev = document.getElementById('edBannerPreview');
-        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co';
+        if (bannerPrev) bannerPrev.src = editorSettings.bannerUrl || 'https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner';
         renderBannerBorderControls();
     }
     function renderTopBannerAndVacation() {
