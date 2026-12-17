@@ -4626,19 +4626,8 @@
             .filter(k => !isThemeUnlocked(k) && livePlatformThemes[k] && livePlatformThemes[k].live !== false)
             .map(k => ({ key: k, ...livePlatformThemes[k] }));
 
-        if (bundleBar) {
-            if (liveThemeBundle && liveThemeBundle.enabled && lockedPaidThemes.length >= 2) {
-                const individualSumCents = lockedPaidThemes.reduce((s, t) => s + Number(t.priceCents || 500), 0);
-                const bundlePriceCents = Number(liveThemeBundle.priceCents || 1500);
-                const savingsDollars = Math.max(0, Math.round((individualSumCents - bundlePriceCents) / 100));
-                const priceDollars = (bundlePriceCents / 100).toFixed(0);
-                bundleBar.style.display = "block";
-                bundleBar.innerHTML = `<button type="button" class="btn-pink" style="width:100%; padding:8px 14px; font-size:0.82rem;" onclick="buyThemeItem('bundle_themes')">
-                    ${escapeHtml(liveThemeBundle.label || 'All-Access Theme Bundle')} — $${priceDollars}${savingsDollars > 0 ? ` (Save $${savingsDollars})` : ''}
-                </button>`;
-            } else {
-                bundleBar.style.display = "none";
-            }
+                if (bundleBar) {
+            bundleBar.style.display = "none";
         }
 
             if (wrap) {
@@ -5497,11 +5486,7 @@
                 </div>`;
             }).join('')}
         </div>`;
-        const stdBundlePrice = Math.round(Number(adminGameCatalog.bundles?.standard_all?.priceCents || 1500) / 100);
-        const stdIndivTotal = lockedStd.reduce((sum, g) => sum + Math.round(Number(g.priceCents || 700) / 100), 0);
-        const stdSave = Math.max(0, stdIndivTotal - stdBundlePrice);
-
-        html += `<div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.78rem; color:#7a666d; line-height:1.5;">
+                html += `<div style="background:#fff; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.78rem; color:#7a666d; line-height:1.5;">
             <strong style="color:#d85a82;">Rotating Arcade:</strong> All 5 game slots update throughout the year&mdash;sometimes 1 or 2 games swap out for a surprise drop, and for big holidays like Halloween or Christmas, all 5 games transform into festive holiday editions! Free shops get Slots 1 &amp; 2 live (plus any extra slots you unlock one-time&mdash;and you can test-play Slots 3&ndash;5 right here), while <strong>Pro ($20/mo)</strong> unlocks all 5 live on your shop plus <strong>Discount Codes &amp; Free Digital Prizes</strong>.
         </div>`;
 
@@ -5509,7 +5494,7 @@
             <div>
                 <strong style="font-size:0.88rem; color:#3a2e32; display:block;">5 Rotating Arcade Slots (Slots 1 &amp; 2 Free)</strong>
             </div>
-            ${!isPro && lockedStd.length > 1 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="buyGameItem('bundle_standard')">Unlock All 5 Slots — $${stdBundlePrice}${stdSave > 0 ? ` (Save $${stdSave})` : ''}</button>` : ''}
+            ${!isPro && lockedStd.length > 0 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="startPlanSubscription()">Unlock All 5 + Rewards (Pro $20/mo)</button>` : ''}
         </div>`;
 
         html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
