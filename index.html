@@ -4630,14 +4630,12 @@
             bundleBar.style.display = "none";
         }
 
-            if (wrap) {
+           if (wrap) {
             wrap.innerHTML = visibleKeys.map(key => {
                 const t = SITE_THEMES[key];
                 if (!t) return '';
                 const unlocked = isThemeUnlocked(key);
-                const isCustomPaid = Boolean(livePlatformThemes[key] && Number(livePlatformThemes[key].priceCents || 0) > 0);
-                const priceDollars = Math.round(Number(t.priceCents || 500) / 100);
-                const lockBadge = unlocked ? '' : (isCustomPaid ? ` &#128274; $${priceDollars}` : ` &#128274; Pro`);
+                const lockBadge = unlocked ? '' : ` &#128274; Pro`;
                 return `
                 <button type="button" class="category-pill ${activeThemeKey === key ? 'active' : ''}" data-theme="${escapeHtml(key)}" onclick="selectEditorTheme('${escapeHtml(key)}')">
                     <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${escapeHtml(t.primary || '#d85a82')};margin-right:5px;vertical-align:middle;"></span>${escapeHtml(t.label || key)}${lockBadge}
@@ -4645,20 +4643,15 @@
             }).join('');
         }
 
-                if (unlockBar) {
+        if (unlockBar) {
             if (previewingLockedTheme && SITE_THEMES[previewingLockedTheme] && !isThemeUnlocked(previewingLockedTheme)) {
                 const lt = SITE_THEMES[previewingLockedTheme];
-                const isCustomPaid = Boolean(livePlatformThemes[previewingLockedTheme] && Number(livePlatformThemes[previewingLockedTheme].priceCents || 0) > 0);
-                document.getElementById('lockedThemeNoticeText').innerHTML = `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Upgrade to Pro ($20/mo) to unlock all themes.`;
+                const priceDollars = (Number(livePlatformThemes[previewingLockedTheme]?.priceCents || 500) / 100).toFixed(0);
+                document.getElementById('lockedThemeNoticeText').innerHTML =
+                    `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Included with <strong>Pro ($20/mo)</strong>, or <a href="#" onclick="buyThemeItem('single_theme','${escapeHtml(previewingLockedTheme)}');return false;" style="color:#d85a82;font-weight:700;">unlock just this theme for $${priceDollars}</a>.`;
                 const btn = document.getElementById('unlockSingleThemeBtn');
-                if (isCustomPaid) {
-                    const priceDollars = (Number(livePlatformThemes[previewingLockedTheme].priceCents || 500) / 100).toFixed(0);
-                    btn.textContent = `Unlock "${lt.label}" ($${priceDollars}) or Upgrade to Pro ($20/mo)`;
-                    btn.onclick = () => buyThemeItem('single_theme', previewingLockedTheme);
-                } else {
-                    btn.textContent = `Upgrade to Pro ($20/mo) to Unlock All Themes`;
-                    btn.onclick = () => startPlanSubscription();
-                }
+                btn.textContent = `Upgrade to Pro ($20/mo) — Unlock All Themes`;
+                btn.onclick = () => startPlanSubscription();
                 unlockBar.style.display = "block";
             } else {
                 unlockBar.style.display = "none";
@@ -5374,12 +5367,12 @@
                     <span class="ed-toggle-slider"></span>
                    </label>`
                 : `<span>&#128274;</span>`;
-            const actionHtml = unlocked
+                const actionHtml = unlocked
                 ? ``
                 : (g.comingSoon
                     ? `<span style="font-size:0.75rem; color:#7a666d; font-style:italic;">Coming Soon</span>`
                     : `<button type="button" class="social-pill-btn" style="padding:3px 10px; font-size:0.74rem; cursor:pointer;" onclick="testPlaySlotInEditor('${escapeHtml(g.file)}', '${escapeHtml(g.label)}')">Test Play</button>
-                       <button type="button" class="btn-pink" style="padding:4px 11px; font-size:0.74rem;" onclick="buyGameItem('single_standard', '${g.id}')">Unlock ${priceLabel}</button>`);
+                       <button type="button" class="btn-pink" style="padding:4px 11px; font-size:0.74rem;" onclick="const p=document.getElementById('pro-slot-${g.id}');p.style.display=p.style.display==='none'?'block':'none';">&#128274; Pro</button>`);
 
             const customTitle = (editorSettings.gameNames[g.id] || '').trim();
             const displayNameVal = editorSettings.gameNames[g.id] !== undefined ? editorSettings.gameNames[g.id] : g.label;
@@ -5414,7 +5407,11 @@
                         oninput="editorSettings.gameNames['${g.id}'] = this.value; markEditorDirty();"
                         style="padding:5px 9px; font-size:0.82rem; margin:0;">
                 </div>
-                ${isPro ? renderRewardDrawerHtml(g.id) : ''}` : ''}
+                ${isPro ? renderRewardDrawerHtml(g.id) : ''}` : `
+                <div id="pro-slot-${g.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce; text-align:center; font-size:0.78rem;">
+                    Included with <strong>Pro ($20/mo)</strong> (all 5 slots + prize rewards), or <a href="#" onclick="buyGameItem('single_standard', '${g.id}');return false;" style="color:#d85a82;font-weight:700;">unlock just this slot for ${priceLabel}</a>.
+                    <div style="margin-top:6px;"><button type="button" class="btn-pink" style="padding:5px 14px; font-size:0.76rem;" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button></div>
+                </div>`}
             </div>`;
         };
         let html = `
