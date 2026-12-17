@@ -500,12 +500,11 @@ export default {
           headers.append("Set-Cookie", buildSessionCookie(slug, token, url.protocol === "https:"));
         }
 
-        return new Response(
+          return new Response(
           JSON.stringify({
             success: true,
             slug,
             redirectUrl: `/${slug}#admin`,
-            trialEndsAt,
           }),
           { status: 201, headers }
         );
