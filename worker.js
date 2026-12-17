@@ -817,13 +817,7 @@ export default {
               </div>
               <label class="switch"><input type="checkbox" id="customOrdersLiveChk"><span class="slider"></span></label>
             </div>
-            <div style="background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px;">
-              <strong style="font-size:13px;color:#38bdf8;display:block;margin-bottom:6px;">5-Slot Arcade Bundle Price ($ USD)</strong>
-              <div>
-                <label style="font-size:11px;color:#cbd5e1;">Unlock All 5 Rotating Slots Bundle (For Free Tier Shops)</label>
-                <input type="number" id="bundleStandardPriceInput" value="15" min="1" step="1">
-              </div>
-            </div>
+            
             <div id="gamesManagerList"></div>
             <button style="width:100%;margin-top:10px;padding:11px;" onclick="saveGameOverrides()">Save Game Settings</button>
             <p id="gamesSaveMsg" style="font-size:13px;font-weight:700;text-align:center;margin:8px 0 0;"></p>
@@ -954,11 +948,10 @@ export default {
         <div class="card">
           <h3 style="margin:0 0 10px;color:#38bdf8;font-size:1.05rem;">Stores Directory (<span id="storeCount">0</span>)</h3>
           <input id="storeSearch" placeholder="Search by shop name, slug, or email..." oninput="renderStores()" style="margin-bottom:10px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="storeFilters">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="storeFilters">
             <button type="button" class="pill active" onclick="setFilter('all',this)">All</button>
-            <button type="button" class="pill" onclick="setFilter('paid',this)">Paid</button>
-            <button type="button" class="pill" onclick="setFilter('trial',this)">Trialing</button>
-            <button type="button" class="pill" onclick="setFilter('expiring',this)">Expiring (&le;3d)</button>
+            <button type="button" class="pill" onclick="setFilter('paid',this)">Pro ($20/mo / VIP)</button>
+            <button type="button" class="pill" onclick="setFilter('trial',this)">Free Tier</button>
             <button type="button" class="pill" onclick="setFilter('nostripe',this)">No Stripe</button>
           </div>
           <div id="storesList"></div>
@@ -1070,11 +1063,7 @@ export default {
           document.getElementById("prevThemeBtn").style.background = primary;
         }
 
-        function renderThemesManager(){
-          document.getElementById("themeBundleEnabledChk").checked = Boolean(themeBundleData?.enabled);
-          document.getElementById("themeBundleLabel").value = themeBundleData?.label || "All-Access Theme Bundle";
-          document.getElementById("themeBundlePrice").value = Math.round(Number(themeBundleData?.priceCents || 1500) / 100);
-
+          function renderThemesManager(){
           const entries = Object.entries(themesData || {});
           document.getElementById("customThemesCountLabel").textContent = entries.length;
           document.getElementById("platformThemesList").innerHTML = !entries.length
@@ -1199,14 +1188,10 @@ export default {
                     <div style="font-size:12px;color:#94a3b8;margin-top:5px;">\${esc(s.ownerEmail)} &bull; \${esc(s.country||'US')}</div>
                   </div>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-                    <select onchange="if(this.value){updPlan('\${esc(s.slug)}',this.value);this.value='';}" style="width:auto;margin:0;padding:4px 8px;font-size:11px;font-weight:700;">
-                      <option value="">Set Trial / Plan...</option>
-                      <option value="14d">14-Day Trial</option>
-                      <option value="30d">1 Month Trial</option>
-                      <option value="60d">2 Months Trial</option>
-                      <option value="90d">3 Months Trial</option>
-                      <option value="unlimited">Unlimited VIP Free</option>
-                      <option value="expire">Expire Trial Now</option>
+                      <select onchange="if(this.value){updPlan('\${esc(s.slug)}',this.value);this.value='';}" style="width:auto;margin:0;padding:4px 8px;font-size:11px;font-weight:700;">
+                      <option value="">Change Plan...</option>
+                      <option value="unlimited">Grant Pro / VIP (Free)</option>
+                      <option value="free">Set to Free Tier</option>
                     </select>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="giftCustomGame('\${esc(s.slug)}')">+ Gift Game</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="msgStore('\${esc(s.slug)}')">Message</button>
@@ -1229,10 +1214,9 @@ export default {
             if(baseMap[suffix]) el.textContent = hol + " " + baseMap[suffix];
           });
         }
-           function renderGamesManager(){
+          function renderGamesManager(){
           if(!catalogData) return;
           document.getElementById("customOrdersLiveChk").checked = Boolean(overridesData._customGamesLive);
-          document.getElementById("bundleStandardPriceInput").value = Math.round(Number(catalogData.bundles?.standard_all?.priceCents || 1500) / 100);
           let liveCount = 0;
           const makeStdRow = (g, i) => {
             const ov = overridesData[g.id] || overridesData[g.legacyId] || {};
@@ -1256,14 +1240,9 @@ export default {
           async function saveGameOverrides(){
           const msg = document.getElementById("gamesSaveMsg");
           msg.style.color = "#94a3b8"; msg.textContent = "Saving...";
-          const stdCents = Math.max(100, Math.round((parseFloat(document.getElementById("bundleStandardPriceInput").value) || 15) * 100));
           const next = {
-            _customGamesLive: document.getElementById("customOrdersLiveChk").checked,
-            _bundleStandardCents: stdCents
+            _customGamesLive: document.getElementById("customOrdersLiveChk").checked
           };
-          if (catalogData?.bundles) {
-            catalogData.bundles.standard_all.priceCents = stdCents;
-          }
           document.querySelectorAll("[data-game-file]").forEach(inp => {
             const id = inp.dataset.gameFile;
             const chk = document.querySelector(\`[data-game-live="\${id}"]\`);
@@ -1492,22 +1471,17 @@ export default {
       const targetSlug = sanitizeSlug(body.slug);
       const meta = await loadStoreMeta(targetSlug);
       if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-        const act = String(body.action || "");
+      const act = String(body.action || "");
       if (act === "unlimited") {
         meta.planStatus = "active";
         meta.isVipFree = true;
         meta.stripeSubscriptionId = "";
         meta.trialEndsAt = "";
-      } else if (act === "expire") {
-        meta.planStatus = "trialing";
-        meta.isVipFree = false;
-        meta.trialEndsAt = new Date(Date.now() - 86400000).toISOString();
       } else {
-        const daysMap = { "14d": 14, "30d": 30, "60d": 60, "90d": 90 };
-        const days = daysMap[act] || 14;
-        meta.planStatus = "trialing";
+        meta.planStatus = "free";
         meta.isVipFree = false;
-        meta.trialEndsAt = new Date(Date.now() + days * 86400000).toISOString();
+        meta.stripeSubscriptionId = "";
+        meta.trialEndsAt = "";
       }
       await env.SHOP_DATA.put(`store:${targetSlug}:meta`, JSON.stringify(meta));
       return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
