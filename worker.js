@@ -2549,13 +2549,21 @@ export default {
           let itemName = "";
           let priceCents = 0;
 
-          if (purchaseType === "single_theme") {
+                    if (purchaseType === "single_theme") {
+            const CORE_THEME_LABELS = {
+              slate: "Midnight Slate", forest: "Forest & Brass", obsidian: "Obsidian Gold",
+              valentine: "Valentine's", halloween: "Halloween", christmas: "Christmas"
+            };
             const t = allThemes[targetId];
-            if (!t || t.live === false || Number(t.priceCents || 0) <= 0) {
-              return new Response(JSON.stringify({ error: "This theme is not available for purchase." }), { status: 400, headers: jsonHeaders });
+            if (t && t.live !== false && Number(t.priceCents || 0) > 0) {
+              itemName = `Storefront Theme Unlock: ${t.label}`;
+              priceCents = Number(t.priceCents);
+            } else if (CORE_THEME_LABELS[targetId]) {
+              itemName = `Storefront Theme Unlock: ${CORE_THEME_LABELS[targetId]}`;
+              priceCents = 500;
+                        } else {
+            return new Response(JSON.stringify({ error: "This theme is not available for purchase." }), { status: 400, headers: jsonHeaders });
             }
-            itemName = `Storefront Theme Unlock: ${t.label}`;
-            priceCents = Number(t.priceCents);
           } else if (purchaseType === "bundle_themes") {
             if (!bundle.enabled) {
               return new Response(JSON.stringify({ error: "Theme bundle is not currently active." }), { status: 400, headers: jsonHeaders });
