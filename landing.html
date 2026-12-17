@@ -676,21 +676,21 @@
 <body>
   <div class="top-ticker">
     <div class="ticker-track">
-      <div class="ticker-group">
-        <span>14-Day Free Trial &bull; Then $20/mo</span>
+        <div class="ticker-group">
+        <span>Free Forever Starter Plan &bull; Unlock Pro Anytime for $20/mo</span>
         <span class="ticker-sep">&bull;</span>
         <span>0% Sales Commission &mdash; Keep 100% of Your Orders</span>
         <span class="ticker-sep">&bull;</span>
-        <span>1-Click Etsy CSV &amp; Ko-fi Product Importer</span>
+        <span>5 Rotating Mini-Games &amp; Custom Prize Rewards</span>
         <span class="ticker-sep">&bull;</span>
         <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
       </div>
       <div class="ticker-group" aria-hidden="true">
-        <span>14-Day Free Trial &bull; Then $20/mo</span>
+        <span>Free Forever Starter Plan &bull; Unlock Pro Anytime for $20/mo</span>
         <span class="ticker-sep">&bull;</span>
         <span>0% Sales Commission &mdash; Keep 100% of Your Orders</span>
         <span class="ticker-sep">&bull;</span>
-        <span>1-Click Etsy CSV &amp; Ko-fi Product Importer</span>
+        <span>5 Rotating Mini-Games &amp; Custom Prize Rewards</span>
         <span class="ticker-sep">&bull;</span>
         <span>Sell Physical Goods &amp; Instant Digital Downloads</span>
       </div>
@@ -703,7 +703,7 @@
       <div class="brand-header">
           <img src="/MyLittleShopPageLogo.jpg" alt="MyLittleShopPage.com" class="brand-logo-img" />
         </div>
-        <div class="badge">14-Day Free Trial &bull; $20/mo &bull; 0% Sales Commission</div>
+        <div class="badge">Free Forever Starter Plan &bull; Pro $20/mo &bull; 0% Sales Commission</div>
         <h1>Your Own Online Shop&mdash;With <span>Zero</span> Sales Commission.</h1>
         <p class="sub">
           Built for independent makers, creators, and small brands. <strong>Designed to be effortless on your phone or laptop</strong>&mdash;sell physical goods and instant digital downloads, print packing slips in one click, and manage everything from one simple page.
@@ -852,7 +852,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
             </span>
             <div>
-              <strong>Customer Photo Reviews &amp; Interactive Mini-Games:</strong> Showcase customer photo reviews and keep visitors browsing longer with <strong>Scratch</strong> &amp; <strong>Cash Catch</strong> all included free. Want to boost sales? Every paid game (standard, seasonal, and custom branded) lets you reward winners with your own discount codes or free digital gifts.
+              <strong>Customer Photo Reviews &amp; 5-Slot Rotating Arcade:</strong> Showcase customer photo reviews and keep visitors browsing longer with <strong>2 rotating mini-games</strong> included free (and test-play all 5 slots in your editor!). Upgrade to <strong>Pro ($20/mo)</strong> to publish all 5 rotating games live and reward winners with your own discount codes or free digital gifts.
               <div>
                 <button type="button" class="inline-pill-btn" onclick="openCashCatch()">Play Cash Catch Demo</button>
               </div>
@@ -947,7 +947,7 @@
               <button type="button" class="pw-toggle" id="togglePw" aria-label="Show password">Show</button>
             </div>
 
-            <button type="submit" id="signupBtn" class="btn">Launch My 14-Day Free Trial</button>
+          <button type="submit" id="signupBtn" class="btn">Launch My Free Shop</button>
           </form>
 
           <div class="trust-row">
@@ -1164,7 +1164,7 @@
           <p style="margin-bottom:10px;"><strong>1. Platform Role &amp; Merchant Responsibility:</strong> My Little Shop Page provides storefront software only and is not a party to transactions between shop owners and buyers. As a shop owner, you are the sole Merchant of Record responsible for your listings, order fulfillment, customer support, refunds, and Stripe chargebacks or disputes.</p>
           <p style="margin-bottom:10px;"><strong>2. Intellectual Property &amp; Acceptable Use:</strong> You confirm that you own or hold valid commercial rights to all products, digital downloads, images, and imported listings you upload. Listing illegal items, counterfeit goods, or copyrighted/trademarked material without permission is prohibited and may result in immediate store suspension without refund.</p>
           <p style="margin-bottom:10px;"><strong>3. Taxes &amp; Sales Tax:</strong> My Little Shop Page is not a Marketplace Facilitator and does not calculate, collect, or remit US state sales tax, VAT, or income taxes on your behalf. Shop owners are solely responsible for their own tax compliance.</p>
-          <p style="margin-bottom:10px;"><strong>4. Free Trial, Subscription &amp; Add-Ons:</strong> New accounts receive a 14-day free trial, followed by a $20/month subscription billed in advance (cancel anytime; no partial-month refunds). We charge 0% sales commission, though standard Stripe processing fees apply. Digital add-ons, themes, mini-games, and custom branded games are non-refundable once unlocked or delivered.</p>
+          <p style="margin-bottom:10px;"><strong>4. Free Plan, Pro Subscription &amp; Add-Ons:</strong> New accounts start on our Free Forever Starter plan (up to 5 physical products, 2 starter themes, and 2 rotating mini-game slots). Upgrading to the Pro plan ($20/month billed in advance; cancel anytime with no partial-month refunds) unlocks unlimited products, digital downloads, all active themes, all 5 rotating mini-game slots, and game prize rewards. We charge 0% sales commission, though standard Stripe processing fees apply. One-time digital add-ons, themes, mini-game slots, and custom branded games are non-refundable once unlocked or delivered.</p>
           <p style="margin-bottom:0;"><strong>5. Limitation of Liability &amp; Governing Law:</strong> To the fullest extent permitted by law, you agree to indemnify My Little Shop Page against claims arising from your shop or products, and our total liability is limited to the subscription fees paid by you in the preceding 3 months. These Terms are governed by the laws of England and Wales.</p>
         `;
       }
@@ -1273,13 +1273,13 @@
           errBox.textContent = data.error || "Could not create store. Please try again.";
           errBox.style.display = "block";
           btn.disabled = false;
-          btn.textContent = "Launch My 14-Day Free Trial";
+                    btn.textContent = "Launch My Free Shop";
         }
       } catch (err) {
         errBox.textContent = "Connection error. Please check your internet and try again.";
         errBox.style.display = "block";
         btn.disabled = false;
-        btn.textContent = "Launch My 14-Day Free Trial";
+        btn.textContent = "Launch My Free Shop";
       }
     });
   </script>
