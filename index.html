@@ -1930,7 +1930,11 @@
                         </div>
                     </div>
 
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+                        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+                        <div class="ed-stat-card">
+                            <div class="ed-stat-num" id="analyticsTaxCollected" style="font-size:1.15rem; color:#d97706;">$0.00</div>
+                            <div class="ed-stat-label">Tax Collected</div>
+                        </div>
                         <div class="ed-stat-card">
                             <div class="ed-stat-num" id="analyticsAvgOrder" style="font-size:1.15rem; color:#3a2e32;">$0.00</div>
                             <div class="ed-stat-label">Avg. Order</div>
@@ -5065,6 +5069,7 @@
         });
 
         let gross = 0;
+        let totalTax = 0;
         let stripeFees = 0;
         let totalUnits = 0;
         const itemCounts = {};
@@ -5072,7 +5077,9 @@
 
         filtered.forEach(order => {
             const total = Number(order.total || 0);
-            gross += total;
+            const tax = Number(order.taxCollected || 0);
+            gross += Math.max(0, total - tax);
+            totalTax += tax;
             if (total > 0) {
                 stripeFees += (total * 0.029) + 0.30;
             }
@@ -5104,7 +5111,9 @@
         const topEl = document.getElementById('analyticsTopSeller');
 
         if (countEl) countEl.textContent = filtered.length;
-                const sym = getCurrencySymbol();
+        const sym = getCurrencySymbol();
+        const taxEl = document.getElementById('analyticsTaxCollected');
+        if (taxEl) taxEl.textContent = sym + totalTax.toFixed(2);
         if (grossEl) grossEl.textContent = sym + gross.toFixed(2);
         if (profitEl) profitEl.textContent = sym + netAfterFees.toFixed(2);
         if (avgEl) avgEl.textContent = sym + avgOrder.toFixed(2);
