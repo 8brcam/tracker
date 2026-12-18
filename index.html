@@ -3564,9 +3564,15 @@
                             <button type="button" class="category-pill ${(item.productType || 'physical') !== 'digital' ? 'active' : ''}"
                                 style="flex:1; padding:7px 12px; font-size:0.82rem;"
                                 onclick="setProductType(${idx}, 'physical')">Physical Item</button>
-                            <button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
-                                style="flex:1; padding:7px 12px; font-size:0.82rem;"
-                                onclick="if(!window._lastLoadedBilling?.isPro){showBoutiqueNotice('Pro Feature ($20/mo)','Digital downloads with automatic 7-day delivery and watermarks are included on Pro ($20/mo).');return;} setProductType(${idx}, 'digital')">Digital Download ${!window._lastLoadedBilling?.isPro ? '&#128274; Pro' : ''}</button>
+                                 ${(() => {
+                                const isPro = Boolean(window._lastLoadedBilling?.isPro);
+                                const otherDigitalCount = editorItems.filter((p, i) => i !== idx && p.productType === 'digital').length;
+                                const canUseDigital = isPro || item.productType === 'digital' || otherDigitalCount < 1;
+                                const badge = isPro ? '' : (canUseDigital ? ' (1 Free)' : ' &#128274; Pro');
+                                return `<button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
+                                    style="flex:1; padding:7px 12px; font-size:0.82rem;"
+                                    onclick="if(!${canUseDigital}){showBoutiqueNotice('1 Free Digital Product Limit','Free shops include 1 digital download! Upgrade to Pro ($20/mo) for unlimited digital products.');return;} setProductType(${idx}, 'digital')">Digital Download${badge}</button>`;
+                            })()}
                         </div>
                                                 ${item.productType === 'digital' ? `
                         <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;">
