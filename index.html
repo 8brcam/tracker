@@ -2060,10 +2060,13 @@
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
                 </summary>
                                 <div class="ed-drawer-body">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px; margin-bottom:10px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:8px 12px; margin-bottom:10px;">
                         <div>
                             <strong style="font-size:0.84rem; color:#3a2e32;">Automatic Sales Tax / VAT (via Stripe Tax)</strong>
-                            <div style="font-size:0.74rem; color:#7a666d;">Enable <strong>Tax</strong> in your Stripe Dashboard first, then turn this ON to auto-calculate tax at checkout</div>
+                            <div style="font-size:0.74rem; color:#7a666d;">
+                                Enable <strong>Tax</strong> in your Stripe Dashboard first, then turn this ON.
+                                <button type="button" onclick="document.getElementById('stripeTaxHelpModal').style.display='flex'" style="background:none; border:none; color:#d85a82; font-size:0.74rem; font-weight:700; text-decoration:underline; cursor:pointer; padding:0; margin-left:3px;">How to set up?</button>
+                            </div>
                         </div>
                         <label class="ed-toggle-switch" style="width:42px; height:24px;">
                             <input type="checkbox" id="edAutoTaxToggle" onchange="editorSettings.automaticTax = this.checked; markEditorDirty();">
@@ -6600,7 +6603,30 @@ function printPickList() {
                     window.print();
 }
 </script>
-<div class="modal-overlay" id="customGameOrderModal" style="z-index: 2710;" onclick="if(event.target.id==='customGameOrderModal') this.style.display='none'">
+<div class="modal-overlay" id="stripeTaxHelpModal" style="z-index: 2715;" onclick="if(event.target.id==='stripeTaxHelpModal') this.style.display='none'">
+    <div class="modal-box" style="max-width: 450px; grid-template-columns: 1fr; padding: 26px 24px; text-align: left;">
+        <button type="button" class="modal-close" onclick="document.getElementById('stripeTaxHelpModal').style.display='none'">&times;</button>
+        <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 6px;">How to Set Up Stripe Tax</h3>
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
+            Takes about 2 minutes inside your Stripe Dashboard (only done once):
+        </p>
+
+        <ol style="padding-left: 18px; font-size: 0.84rem; color: var(--text-dark); line-height: 1.6; margin-bottom: 14px;">
+            <li style="margin-bottom: 8px;"><strong>Open Stripe:</strong> Click <strong>Manage Stripe</strong> at the top of this editor, then click <strong>Tax</strong> in your Stripe menu.</li>
+            <li style="margin-bottom: 8px;"><strong>Enter Your Address &amp; Product Type:</strong> Add your home/studio address and pick <em>Tangible Goods</em> (physical items) or <em>Electronically Supplied Services</em> (digital downloads).</li>
+            <li style="margin-bottom: 8px;"><strong>Add Your Tax Registration:</strong> Click <strong>Registrations &rarr; + Add</strong> and enter your US state sales tax ID (or UK/EU VAT number).</li>
+            <li><strong>Turn On Here:</strong> Come back here, flip <strong>Automatic Sales Tax / VAT</strong> ON, and click <strong>Save &amp; Publish Live</strong>.</li>
+        </ol>
+
+        <div style="background: var(--bg-color); border: 1px dashed var(--soft-pink); border-radius: 10px; padding: 10px 12px; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 16px;">
+            <strong>Note:</strong> UK sellers making under &pound;90,000/year and sellers in tax-free US states (AK, DE, MT, NH, OR) should leave this switch <strong>OFF</strong>.
+        </div>
+
+        <button type="button" class="btn-pink" style="width: 100%; padding: 11px; font-size: 0.94rem;" onclick="document.getElementById('stripeTaxHelpModal').style.display='none'">Got It!</button>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="customGameOrderModal" style="z-index: 2710;" onclick="if(event.target.id==='customGameOrderModal') this.style.display='none'">
     <div class="modal-box" style="max-width: 440px; grid-template-columns: 1fr; padding: 26px 24px; text-align: left;">
         <button type="button" class="modal-close" onclick="document.getElementById('customGameOrderModal').style.display='none'">&times;</button>
         <h3 id="customOrderModalTitle" style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 8px;">Order Custom Game</h3>
