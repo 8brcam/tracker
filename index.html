@@ -3759,7 +3759,7 @@
 
             function addNewProduct() {
             if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 physical items. Upgrade to Pro ($20/mo) in the bar above for unlimited products & digital downloads!");
+                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (including 1 digital download). Upgrade to Pro ($20/mo) in the bar above for unlimited products!");
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -5884,8 +5884,8 @@
                     ? `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`
                     : `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
                 if (subBtn) subBtn.style.display = "none";
-                } else {
-                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max &bull; 2 themes &bull; 2 games)</span>`;
+                 } else {
+                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
                     subBtn.innerText = "Upgrade to Pro ($20/mo)";
                     subBtn.style.display = "inline-block";
