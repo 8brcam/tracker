@@ -1742,11 +1742,14 @@ export default {
           if (!isPro && !effectiveUnlockedThemes.includes(shopSettings.siteTheme || "pink")) {
           shopSettings.siteTheme = "pink";
         }
-        const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
-        if (!isPro && !FREE_BORDERS.has(shopSettings.bannerBorderStyle || "classic")) {
-          shopSettings.bannerBorderStyle = "classic";
+       const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
+        if (!isPro) {
+          if (!FREE_BORDERS.has(shopSettings.bannerBorderStyle || "classic")) {
+            shopSettings.bannerBorderStyle = "classic";
+          }
+          delete shopSettings.bannerBorderColor;
+          delete shopSettings.bannerBorderSpeed;
         }
-
         return new Response(
           JSON.stringify({
             storeMeta: {
@@ -2153,9 +2156,13 @@ export default {
             normalizedSettings.siteTheme = "pink";
           }
         }
-         const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
-        if (!isPro && !FREE_BORDERS.has(normalizedSettings.bannerBorderStyle || "classic")) {
-          normalizedSettings.bannerBorderStyle = "classic";
+        const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
+        if (!isPro) {
+          if (!FREE_BORDERS.has(normalizedSettings.bannerBorderStyle || "classic")) {
+            normalizedSettings.bannerBorderStyle = "classic";
+          }
+          delete normalizedSettings.bannerBorderColor;
+          delete normalizedSettings.bannerBorderSpeed;
         }
         if (normalizedSettings.storeName !== meta.storeName) {
           meta.storeName = normalizedSettings.storeName;
