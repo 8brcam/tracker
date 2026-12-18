@@ -234,29 +234,30 @@
         }
         .banner-frame.border-classic::before {
             opacity: 1;
-            background: conic-gradient(from 0deg, transparent 0deg 310deg, var(--primary-pink) 332deg, #fffaf5 348deg, var(--rose-gold) 356deg, transparent 360deg);
-            animation: spinBannerGlow 6s linear infinite;
+            background: conic-gradient(from 0deg, transparent 0deg 310deg, var(--banner-anim-color, var(--primary-pink)) 332deg, #fffaf5 348deg, var(--rose-gold) 356deg, transparent 360deg);
+            animation: spinBannerGlow var(--banner-anim-speed, 6s) linear infinite;
         }
         .banner-frame.border-shimmer::before {
             inset: 0;
             opacity: 0.85;
-            background: linear-gradient(135deg, var(--primary-pink), #fffaf5, var(--rose-gold), var(--primary-pink));
-            animation: pulseBannerGlow 3s ease-in-out infinite;
+            background: linear-gradient(135deg, var(--banner-anim-color, var(--primary-pink)), #fffaf5, var(--rose-gold), var(--banner-anim-color, var(--primary-pink)));
+            animation: pulseBannerGlow calc(var(--banner-anim-speed, 6s) * 0.5) ease-in-out infinite;
         }
         .banner-frame.border-dual::before {
             opacity: 1;
-            background: conic-gradient(from 0deg, transparent 0deg 135deg, #fffaf5 162deg, var(--primary-pink) 176deg, transparent 180deg 315deg, #fffaf5 342deg, var(--rose-gold) 356deg, transparent 360deg);
-            animation: spinBannerGlow 5s linear infinite;
+            background: conic-gradient(from 0deg, transparent 0deg 135deg, #fffaf5 162deg, var(--banner-anim-color, var(--primary-pink)) 176deg, transparent 180deg 315deg, #fffaf5 342deg, var(--rose-gold) 356deg, transparent 360deg);
+            animation: spinBannerGlow var(--banner-anim-speed, 5s) linear infinite;
         }
         .banner-frame.border-prism::before {
             opacity: 1;
             background: conic-gradient(from 0deg, #ff6b9d, #fbbf24, #34d399, #38bdf8, #a855f7, #ff6b9d);
-            animation: spinBannerGlow 4.5s linear infinite;
+            animation: spinBannerGlow var(--banner-anim-speed, 4.5s) linear infinite;
         }
         .banner-frame.border-sparkle::before {
             opacity: 1;
-            background: conic-gradient(from 0deg, transparent 0deg 325deg, #ffffff 345deg, #fde047 353deg, transparent 360deg);
-            animation: spinBannerGlow 3.2s linear infinite;
+            background: conic-gradient(from 0deg, transparent 0deg 325deg, #ffffff 345deg, var(--banner-anim-color, #fde047) 353deg, transparent 360deg);
+            animation: spinBannerGlow var(--banner-anim-speed, 3.2s) linear infinite;
+        }
         }
         body.game-open .banner-frame::before,
         body.game-open .announcement-ticker-track {
@@ -1971,6 +1972,16 @@
                             <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Banner Border Animation</strong>
                             <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Turn the moving banner glow off or pick a style (2 free styles + Off included).</p>
                             <div id="bannerBorderPresetButtons" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:8px;"></div>
+                            <div id="bannerBorderCustomControls" style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                                    <span style="font-size:0.8rem; font-weight:600; color:#3a2e32;">Glow Color <span id="borderColorProBadge" style="font-size:0.72rem; color:#d85a82;"></span></span>
+                                    <div id="bannerBorderColorDots" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"></div>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <span style="font-size:0.8rem; font-weight:600; color:#3a2e32;">Animation Speed <span id="borderSpeedProBadge" style="font-size:0.72rem; color:#d85a82;"></span></span>
+                                    <div id="bannerBorderSpeedPills" style="display:flex; gap:6px;"></div>
+                                </div>
+                            </div>
                             <div id="lockedBorderNoticeBar" style="display:none; background:#fff0f5; border:1.5px dashed #d85a82; border-radius:12px; padding:9px 12px; text-align:center;">
                                 <div style="font-size:0.78rem; color:#3a2e32; margin-bottom:6px;">Previewing a <strong>Pro Border Animation</strong> live! Upgrade to <strong>Pro ($20/mo)</strong> to publish it.</div>
                                 <button type="button" class="btn-pink" style="width:100%; padding:7px 14px; font-size:0.82rem;" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button>
@@ -4348,6 +4359,8 @@
         liveUnlockedThemes = data.unlockedThemes || [];
         previewingLockedTheme = "";
         previewingLockedBorder = "";
+        previewingLockedBorderColor = "";
+        previewingLockedBorderSpeed = "";
             adminGameCatalog = data.gameCatalog || null;
             adminUnlockedGames = data.unlockedGames || [];
             adminCustomOrders = data.customOrders || [];
@@ -4570,12 +4583,24 @@
             bannerImg.src = s.bannerUrl || "https://placehold.co/1200x360/fdf6f8/d85a82.png?text=Upload+Your+Banner";
         }
 
-        const bannerFrame = document.getElementById("mainBannerFrame");
+                const bannerFrame = document.getElementById("mainBannerFrame");
         if (bannerFrame) {
             const validStyles = ["none", "classic", "shimmer", "dual", "prism", "sparkle"];
             const chosen = validStyles.includes(s.bannerBorderStyle) ? s.bannerBorderStyle : "classic";
             bannerFrame.classList.remove("border-none", "border-classic", "border-shimmer", "border-dual", "border-prism", "border-sparkle");
             bannerFrame.classList.add("border-" + chosen);
+
+            if (s.bannerBorderColor) {
+                bannerFrame.style.setProperty("--banner-anim-color", s.bannerBorderColor);
+            } else {
+                bannerFrame.style.removeProperty("--banner-anim-color");
+            }
+            const spd = Number(s.bannerBorderSpeed);
+            if (spd >= 1 && spd <= 15) {
+                bannerFrame.style.setProperty("--banner-anim-speed", spd + "s");
+            } else {
+                bannerFrame.style.removeProperty("--banner-anim-speed");
+            }
         }
     }
 
@@ -4587,7 +4612,31 @@
         { key: "prism",   label: "Rainbow Prism",  free: false },
         { key: "sparkle", label: "Sparkle Pulse",  free: false }
     ];
+    const BANNER_COLOR_DOTS = [
+        { label: "Auto (Theme)", hex: "" },
+        { label: "Gold",         hex: "#fbbf24" },
+        { label: "Pure White",   hex: "#ffffff" },
+        { label: "Hot Pink",     hex: "#ec4899" },
+        { label: "Ice Blue",     hex: "#38bdf8" },
+        { label: "Mint",         hex: "#34d399" }
+    ];
+    const BANNER_SPEED_OPTIONS = [
+        { label: "Slow",   val: 9 },
+        { label: "Normal", val: 5.5 },
+        { label: "Fast",   val: 2.5 }
+    ];
     let previewingLockedBorder = "";
+    let previewingLockedBorderColor = "";
+    let previewingLockedBorderSpeed = "";
+
+    function getPreviewBannerSettings() {
+        return {
+            ...editorSettings,
+            ...(previewingLockedBorder ? { bannerBorderStyle: previewingLockedBorder } : {}),
+            ...(previewingLockedBorderColor !== "" ? { bannerBorderColor: previewingLockedBorderColor === "AUTO" ? "" : previewingLockedBorderColor } : {}),
+            ...(previewingLockedBorderSpeed !== "" ? { bannerBorderSpeed: Number(previewingLockedBorderSpeed) } : {})
+        };
+    }
 
     function selectBannerBorderStyle(key) {
         const opt = BANNER_BORDER_OPTIONS.find(o => o.key === key);
@@ -4596,12 +4645,39 @@
         if (opt.free || isPro) {
             previewingLockedBorder = "";
             editorSettings.bannerBorderStyle = key;
-            applySiteTheme(editorSettings);
             markEditorDirty();
         } else {
             previewingLockedBorder = key;
-            applySiteTheme({ ...editorSettings, bannerBorderStyle: key });
         }
+        applySiteTheme(getPreviewBannerSettings());
+        renderBannerBorderControls();
+    }
+
+    function selectBannerBorderColor(hex) {
+        const isPro = Boolean(window._lastLoadedBilling?.isPro);
+        const cleanHex = (hex || "").trim();
+        if (isPro) {
+            previewingLockedBorderColor = "";
+            editorSettings.bannerBorderColor = cleanHex;
+            markEditorDirty();
+        } else {
+            previewingLockedBorderColor = cleanHex === "" ? "" : cleanHex;
+        }
+        applySiteTheme(getPreviewBannerSettings());
+        renderBannerBorderControls();
+    }
+
+    function selectBannerBorderSpeed(spd) {
+        const isPro = Boolean(window._lastLoadedBilling?.isPro);
+        const num = Number(spd) || 5.5;
+        if (isPro) {
+            previewingLockedBorderSpeed = "";
+            editorSettings.bannerBorderSpeed = num;
+            markEditorDirty();
+        } else {
+            previewingLockedBorderSpeed = num === 5.5 ? "" : String(num);
+        }
+        applySiteTheme(getPreviewBannerSettings());
         renderBannerBorderControls();
     }
 
@@ -4611,14 +4687,46 @@
         if (!wrap) return;
         const isPro = Boolean(window._lastLoadedBilling?.isPro);
         const activeKey = previewingLockedBorder || editorSettings.bannerBorderStyle || "classic";
+        const activeColor = previewingLockedBorderColor !== "" ? (previewingLockedBorderColor === "AUTO" ? "" : previewingLockedBorderColor) : (editorSettings.bannerBorderColor || "");
+        const activeSpeed = previewingLockedBorderSpeed !== "" ? Number(previewingLockedBorderSpeed) : Number(editorSettings.bannerBorderSpeed || 5.5);
 
         wrap.innerHTML = BANNER_BORDER_OPTIONS.map(opt => {
             const unlocked = opt.free || isPro;
             return `<button type="button" class="category-pill ${activeKey === opt.key ? 'active' : ''}" style="width:100%; text-align:center; padding:8px 6px; font-size:0.8rem;" onclick="selectBannerBorderStyle('${opt.key}')">${escapeHtml(opt.label)}${unlocked ? '' : ' &#128274; Pro'}</button>`;
         }).join("");
 
+        const colorBadge = document.getElementById("borderColorProBadge");
+        if (colorBadge) colorBadge.innerHTML = isPro ? "" : "(&#128274; Pro)";
+        const speedBadge = document.getElementById("borderSpeedProBadge");
+        if (speedBadge) speedBadge.innerHTML = isPro ? "" : "(&#128274; Pro)";
+
+        const dotsWrap = document.getElementById("bannerBorderColorDots");
+        if (dotsWrap) {
+            const pickerVal = activeColor || (SITE_THEMES[editorSettings.siteTheme || "pink"]?.primary || "#d85a82");
+            dotsWrap.innerHTML = BANNER_COLOR_DOTS.map(d => {
+                const isSelected = activeColor.toLowerCase() === d.hex.toLowerCase();
+                if (!d.hex) {
+                    return `<button type="button" title="Auto (Theme Color)" onclick="selectBannerBorderColor('')" style="padding:3px 9px; border-radius:99px; font-size:0.72rem; font-weight:600; cursor:pointer; background:${isSelected ? 'var(--primary-pink)' : '#fff'}; color:${isSelected ? '#fff' : '#3a2e32'}; border:1.5px solid ${isSelected ? 'var(--primary-pink)' : '#e5c5ce'};">Auto</button>`;
+                }
+                return `<button type="button" title="${escapeHtml(d.label)}" onclick="selectBannerBorderColor('${d.hex}')" style="width:24px; height:24px; border-radius:50%; background:${d.hex}; border:${isSelected ? '2.5px solid #3a2e32' : '1.5px solid #cbd5e1'}; box-shadow:${isSelected ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; flex-shrink:0;"></button>`;
+            }).join("") + `
+            <label title="Custom Color" style="position:relative; width:24px; height:24px; border-radius:50%; overflow:hidden; border:1.5px dashed #b76e79; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; background:#fff; font-size:0.75rem; font-weight:700; color:#d85a82;">
+                +
+                <input type="color" value="${escapeHtml(pickerVal)}" oninput="selectBannerBorderColor(this.value)" style="position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer;">
+            </label>`;
+        }
+
+        const speedWrap = document.getElementById("bannerBorderSpeedPills");
+        if (speedWrap) {
+            speedWrap.innerHTML = BANNER_SPEED_OPTIONS.map(s => {
+                const isSelected = Math.abs(activeSpeed - s.val) < 0.2;
+                return `<button type="button" class="category-pill ${isSelected ? 'active' : ''}" style="padding:4px 11px; font-size:0.75rem;" onclick="selectBannerBorderSpeed(${s.val})">${s.label}</button>`;
+            }).join("");
+        }
+
         if (notice) {
-            notice.style.display = previewingLockedBorder ? "block" : "none";
+            const isPreviewingPro = Boolean(previewingLockedBorder || previewingLockedBorderColor || previewingLockedBorderSpeed);
+            notice.style.display = isPreviewingPro ? "block" : "none";
         }
     }
 
