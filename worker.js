@@ -270,6 +270,7 @@ export default {
         freeShippingThreshold: Number.isFinite(Number(s.freeShippingThreshold)) ? Math.max(0, Number(s.freeShippingThreshold)) : 50,
         flatShippingRate: Number.isFinite(Number(s.flatShippingRate)) ? Math.max(0, Number(s.flatShippingRate)) : 6,
         shippingCountry: typeof s.shippingCountry === "string" && s.shippingCountry ? s.shippingCountry : "US",
+        automaticTax: Boolean(s.automaticTax),
         contactEmail: typeof s.contactEmail === "string" ? s.contactEmail : "",
         youtubeChannelId: typeof s.youtubeChannelId === "string" ? s.youtubeChannelId : "",
         welcomeText: typeof s.welcomeText === "string" && s.welcomeText
@@ -2517,7 +2518,7 @@ export default {
             );
           }
 
-          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "subscription");
           params.append("line_items[0][price]", planPriceId);
@@ -3070,6 +3071,10 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
+          if (settings.automaticTax) {
+            params.append("automatic_tax[enabled]", "true");
+            params.append("billing_address_collection", "required");
+          }
 
           const homeCountry = (settings.shippingCountry || "US").toUpperCase();
           if (hasPhysicalItems) {
