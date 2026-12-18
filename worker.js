@@ -1687,9 +1687,20 @@ export default {
           }));
 
         const rawProductsList = Array.isArray(parsed.products) ? parsed.products : [];
-        const publicProductsList = isPro
-          ? rawProductsList
-          : rawProductsList.filter(p => p.productType !== "digital").slice(0, 5);
+        let publicProductsList = rawProductsList;
+        if (!isPro) {
+          let digitalIncluded = 0;
+          publicProductsList = rawProductsList
+            .filter(p => {
+              if (p.productType !== "digital") return true;
+              if (digitalIncluded < 1) {
+                digitalIncluded++;
+                return true;
+              }
+              return false;
+            })
+            .slice(0, 5);
+        }
 
         const effectiveCatalog = await getEffectiveGameCatalog(env);
         const publicCatalog = {
@@ -2120,9 +2131,10 @@ export default {
               { status: 402, headers: jsonHeaders }
             );
           }
-          if (incomingProducts.some(p => p.productType === "digital")) {
+          const digitalCount = incomingProducts.filter(p => p.productType === "digital").length;
+          if (digitalCount > 1) {
             return new Response(
-              JSON.stringify({ error: "Digital downloads require Pro ($20/mo). Upgrade or switch items to Physical to publish." }),
+              JSON.stringify({ error: "Free shops can include up to 1 digital download. Upgrade to Pro ($20/mo) for unlimited digital products!" }),
               { status: 402, headers: jsonHeaders }
             );
           }
