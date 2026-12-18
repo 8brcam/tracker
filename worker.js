@@ -3384,6 +3384,7 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     shippingAddress: addrLines,
     orderNote: session.metadata?.order_note || "",
     total: (session.amount_total || 0) / 100,
+    taxCollected: (session.total_details?.amount_tax || 0) / 100,
     items: orderItems.map((i) => `${i.qty}x ${i.name || i.id}`),
     downloads,
     isDigitalOrder: downloads.length > 0 && orderItems.every(i => i.isDigital),
