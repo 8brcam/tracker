@@ -4594,8 +4594,8 @@
             } else {
                 bannerFrame.style.removeProperty("--banner-anim-color");
             }
-            const spd = Number(s.bannerBorderSpeed);
-            if (spd >= 1 && spd <= 15) {
+             const spd = Number(s.bannerBorderSpeed);
+            if (spd >= 1 && spd <= 30) {
                 bannerFrame.style.setProperty("--banner-anim-speed", spd + "s");
             } else {
                 bannerFrame.style.removeProperty("--banner-anim-speed");
@@ -4611,17 +4611,20 @@
         { key: "prism",   label: "Rainbow Prism",  free: false },
         { key: "sparkle", label: "Sparkle Pulse",  free: false }
     ];
-    const BANNER_COLOR_DOTS = [
-        { label: "Auto (Theme)", hex: "" },
-        { label: "Gold",         hex: "#fbbf24" },
-        { label: "Pure White",   hex: "#ffffff" },
-        { label: "Hot Pink",     hex: "#ec4899" },
-        { label: "Ice Blue",     hex: "#38bdf8" },
-        { label: "Mint",         hex: "#34d399" }
+        const BANNER_COLOR_DOTS = [
+        { label: "Match Theme", hex: "" },
+        { label: "Gold",        hex: "#fbbf24" },
+        { label: "Pure White",  hex: "#ffffff" },
+        { label: "Hot Pink",    hex: "#ec4899" },
+        { label: "Rose Red",    hex: "#f43f5e" },
+        { label: "Peach",       hex: "#fb923c" },
+        { label: "Mint",        hex: "#34d399" },
+        { label: "Ice Blue",    hex: "#38bdf8" },
+        { label: "Lavender",    hex: "#a855f7" }
     ];
-    const BANNER_SPEED_OPTIONS = [
-        { label: "Slow",   val: 9 },
-        { label: "Normal", val: 5.5 },
+        const BANNER_SPEED_OPTIONS = [
+        { label: "Slow",   val: 18 },
+        { label: "Normal", val: 7 },
         { label: "Fast",   val: 2.5 }
     ];
     let previewingLockedBorder = "";
@@ -4666,15 +4669,15 @@
         renderBannerBorderControls();
     }
 
-    function selectBannerBorderSpeed(spd) {
+        function selectBannerBorderSpeed(spd) {
         const isPro = Boolean(window._lastLoadedBilling?.isPro);
-        const num = Number(spd) || 5.5;
+        const num = Number(spd) || 7;
         if (isPro) {
             previewingLockedBorderSpeed = "";
             editorSettings.bannerBorderSpeed = num;
             markEditorDirty();
         } else {
-            previewingLockedBorderSpeed = num === 5.5 ? "" : String(num);
+            previewingLockedBorderSpeed = num === 7 ? "" : String(num);
         }
         applySiteTheme(getPreviewBannerSettings());
         renderBannerBorderControls();
@@ -4687,7 +4690,7 @@
         const isPro = Boolean(window._lastLoadedBilling?.isPro);
         const activeKey = previewingLockedBorder || editorSettings.bannerBorderStyle || "classic";
         const activeColor = previewingLockedBorderColor !== "" ? (previewingLockedBorderColor === "AUTO" ? "" : previewingLockedBorderColor) : (editorSettings.bannerBorderColor || "");
-        const activeSpeed = previewingLockedBorderSpeed !== "" ? Number(previewingLockedBorderSpeed) : Number(editorSettings.bannerBorderSpeed || 5.5);
+        const activeSpeed = previewingLockedBorderSpeed !== "" ? Number(previewingLockedBorderSpeed) : Number(editorSettings.bannerBorderSpeed || 7);
 
         wrap.innerHTML = BANNER_BORDER_OPTIONS.map(opt => {
             const unlocked = opt.free || isPro;
@@ -4699,22 +4702,16 @@
         const speedBadge = document.getElementById("borderSpeedProBadge");
         if (speedBadge) speedBadge.innerHTML = isPro ? "" : "(&#128274; Pro)";
 
-        const dotsWrap = document.getElementById("bannerBorderColorDots");
+     const dotsWrap = document.getElementById("bannerBorderColorDots");
         if (dotsWrap) {
-            const pickerVal = activeColor || (SITE_THEMES[editorSettings.siteTheme || "pink"]?.primary || "#d85a82");
             dotsWrap.innerHTML = BANNER_COLOR_DOTS.map(d => {
                 const isSelected = activeColor.toLowerCase() === d.hex.toLowerCase();
                 if (!d.hex) {
-                    return `<button type="button" title="Auto (Theme Color)" onclick="selectBannerBorderColor('')" style="padding:3px 9px; border-radius:99px; font-size:0.72rem; font-weight:600; cursor:pointer; background:${isSelected ? 'var(--primary-pink)' : '#fff'}; color:${isSelected ? '#fff' : '#3a2e32'}; border:1.5px solid ${isSelected ? 'var(--primary-pink)' : '#e5c5ce'};">Auto</button>`;
+                    return `<button type="button" title="Match Storefront Theme" onclick="selectBannerBorderColor('')" style="padding:4px 10px; border-radius:99px; font-size:0.72rem; font-weight:600; cursor:pointer; background:${isSelected ? 'var(--primary-pink)' : '#fff'}; color:${isSelected ? '#fff' : '#3a2e32'}; border:1.5px solid ${isSelected ? 'var(--primary-pink)' : '#e5c5ce'};">Match Theme</button>`;
                 }
                 return `<button type="button" title="${escapeHtml(d.label)}" onclick="selectBannerBorderColor('${d.hex}')" style="width:24px; height:24px; border-radius:50%; background:${d.hex}; border:${isSelected ? '2.5px solid #3a2e32' : '1.5px solid #cbd5e1'}; box-shadow:${isSelected ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; flex-shrink:0;"></button>`;
-            }).join("") + `
-            <label title="Custom Color" style="position:relative; width:24px; height:24px; border-radius:50%; overflow:hidden; border:1.5px dashed #b76e79; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; background:#fff; font-size:0.75rem; font-weight:700; color:#d85a82;">
-                +
-                <input type="color" value="${escapeHtml(pickerVal)}" oninput="selectBannerBorderColor(this.value)" style="position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer;">
-            </label>`;
+            }).join("");
         }
-
         const speedWrap = document.getElementById("bannerBorderSpeedPills");
         if (speedWrap) {
             speedWrap.innerHTML = BANNER_SPEED_OPTIONS.map(s => {
