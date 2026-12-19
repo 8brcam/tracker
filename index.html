@@ -5177,6 +5177,33 @@
         renderSalesStats(currentAnalyticsDays);
         if (!list) return;
 
+                if (editorRecentOrders.length === 0) {
+            editorRecentOrders.push(
+                {
+                    id: "test_1001",
+                    date: new Date().toISOString(),
+                    customerName: "Sarah Jenkins",
+                    customerEmail: "sarah@example.com",
+                    shippingAddress: "742 Evergreen Terrace\nApt 4B\nSpringfield, OR 97477\nUS",
+                    orderNote: "Please include a happy birthday note!",
+                    total: 34.50,
+                    items: ["2x A6 Frosted Cash Envelope", "1x 100 Savings Challenge Binder"],
+                    packed: false
+                },
+                {
+                    id: "test_1002",
+                    date: new Date().toISOString(),
+                    customerName: "Chloe Bennett",
+                    customerEmail: "chloe@example.com",
+                    shippingAddress: "88 Rosehip Lane\nLondon, SW1A 1AA\nGB",
+                    orderNote: "Pink packaging if possible please!",
+                    total: 52.00,
+                    items: ["3x Mini Savings Tracker", "1x Rose Gold Zipper Pouch"],
+                    packed: false
+                }
+            );
+        }
+
         const visible = editorRecentOrders
             .map((order, idx) => ({ order, idx }))
             .filter(({ order }) => showPacked || !order.packed);
