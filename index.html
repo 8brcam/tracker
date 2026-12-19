@@ -6608,16 +6608,9 @@ function printPickList() {
     <div class="modal-box" style="max-width: 450px; grid-template-columns: 1fr; padding: 26px 24px; text-align: left;">
         <button type="button" class="modal-close" onclick="document.getElementById('stripeTaxHelpModal').style.display='none'">&times;</button>
         <h3 style="font-family: 'Playfair Display', serif; color: var(--primary-pink); font-size: 1.45rem; margin-bottom: 6px;">How to Turn On Automatic Tax</h3>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
-            You don't need to set any tax rates—Stripe calculates the exact local tax automatically at checkout. Just follow these 3 quick steps once:
+         <p style="font-size: 0.84rem; color: var(--text-dark); margin-bottom: 14px; line-height: 1.6;">
+            When turned <strong>ON</strong>, Stripe automatically looks up your customer's shipping address at checkout and adds the exact local sales tax or VAT rate—no manual tax rates needed. Just flip the switch <strong>ON</strong> and tap <strong>Save &amp; Publish Live</strong>.
         </p>
-
-        <ol style="padding-left: 18px; font-size: 0.84rem; color: var(--text-dark); line-height: 1.65; margin-bottom: 14px;">
-            <li style="margin-bottom: 8px;"><strong>Connect Stripe Payouts:</strong> Make sure your Stripe payouts are connected at the top of this editor so your business address is verified.</li>
-            <li style="margin-bottom: 8px;"><strong>Register Your Tax ID:</strong> If you're on a Standard Stripe account, enable <strong>Tax</strong> in your Stripe Dashboard. (If you're on a simplified Express login, message us via the contact form with your state/VAT registration and we'll activate it on your Stripe profile for you!)</li>
-            <li><strong>Flip the Switch On Here:</strong> Turn <strong>Automatic Sales Tax / VAT</strong> ON above and tap <strong>Save &amp; Publish Live</strong>.</li>
-        </ol>
-
         <div style="background: var(--bg-color); border: 1px dashed var(--soft-pink); border-radius: 10px; padding: 10px 12px; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 16px;">
             <strong>Don't need to collect tax?</strong> If your state or country doesn't require you to charge sales tax or VAT (for example, UK shops under the &pound;90,000 VAT threshold), just leave this switch <strong>OFF</strong>.
         </div>
