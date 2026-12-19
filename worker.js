@@ -2053,9 +2053,52 @@ export default {
           } catch (e) {}
         }
 
-        const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
+                const raw = await env.SHOP_DATA.get(`store:${slug}:data`);
         const data = raw ? JSON.parse(raw) : { products: [], approvedReviews: [], pendingReviews: [], categories: [], recentOrders: [] };
         data.shopSettings = normalizeShopSettings(data.shopSettings, meta.storeName);
+
+        const DEMO_ORDERS = [
+          {
+            id: "cs_test_demo9941",
+            date: new Date().toISOString(),
+            customerName: "Laura Jenkins",
+            customerEmail: "laura.j@example.com",
+            shippingAddress: "742 Evergreen Terrace\nPortland, OR 97205\nUS",
+            orderNote: "Gift for Laura! Thank you so much for the cute stickers!",
+            total: 15.50,
+            items: ["1x Cozy Cafe Sticker Pack", "1x Happy Croissant Hard Enamel Pin"],
+            downloads: [],
+            isDigitalOrder: false,
+            packed: false
+          },
+          {
+            id: "cs_test_demo9942",
+            date: new Date(Date.now() - 7200000).toISOString(),
+            customerName: "Chloe Martinez",
+            customerEmail: "chloe.m@example.com",
+            shippingAddress: "128 Maplewood Ave\nAustin, TX 78701\nUS",
+            orderNote: "So excited to put these on my Kindle!",
+            total: 19.50,
+            items: ["2x Cozy Cafe Sticker Pack", "1x Cozy Cafe iPad & Phone Wallpaper"],
+            downloads: [],
+            isDigitalOrder: false,
+            packed: false
+          },
+          {
+            id: "cs_test_demo9943",
+            date: new Date(Date.now() - 18000000).toISOString(),
+            customerName: "Hannah Kim",
+            customerEmail: "hannah.k@example.com",
+            shippingAddress: "89 Beacon Street, Apt 4B\nBoston, MA 02108\nUS",
+            orderNote: "",
+            total: 8.00,
+            items: ["1x Happy Croissant Hard Enamel Pin"],
+            downloads: [],
+            isDigitalOrder: false,
+            packed: false
+          }
+        ];
+        data.recentOrders = [...DEMO_ORDERS, ...(data.recentOrders || [])];
 
         const trialDaysLeft = meta.trialEndsAt
           ? Math.max(0, Math.ceil((new Date(meta.trialEndsAt).getTime() - Date.now()) / 86400000))
