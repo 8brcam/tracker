@@ -2826,10 +2826,9 @@ export default {
           const gameId = String(body.gameId || "");
           const beatenLevel = Number(body.beatenLevel) || 0;
           const claimLockKey = `claim_limit:${slug}:${gameId}:${ip}`;
-          if (false && await env.SHOP_DATA.get(claimLockKey)) {
+          if (await env.SHOP_DATA.get(claimLockKey)) {
             return new Response(JSON.stringify({ error: "You've already claimed a reward for this game recently!" }), { status: 429, headers: jsonHeaders });
           }
-
 
           const storeData = rawData ? JSON.parse(rawData) : {};
           const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
