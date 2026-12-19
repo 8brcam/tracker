@@ -1423,13 +1423,13 @@
 
                                 const customNames = shopSettings.gameNames || {};
 
-                   const ownedStandardAndSeasonal = allCatalogGames
+                 const ownedStandardAndSeasonal = allCatalogGames
                     .filter(g => g.free || unlockedSet.has(g.id))
                     .map(g => ({
                         ...g,
-                        label: (!g.free && customNames[g.id] && customNames[g.id].trim()) ? customNames[g.id].trim() : g.label,
+                        label: (customNames[g.id] && customNames[g.id].trim()) ? customNames[g.id].trim() : g.label,
                         badge: "",
-                        hasReward: !g.free,
+                        hasReward: Boolean(liveCustomGameRewards && liveCustomGameRewards[g.id]),
                         enabled: toggles[g.id] !== false
                     }));
 
