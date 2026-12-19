@@ -270,7 +270,6 @@ export default {
         freeShippingThreshold: Number.isFinite(Number(s.freeShippingThreshold)) ? Math.max(0, Number(s.freeShippingThreshold)) : 50,
         flatShippingRate: Number.isFinite(Number(s.flatShippingRate)) ? Math.max(0, Number(s.flatShippingRate)) : 6,
         shippingCountry: typeof s.shippingCountry === "string" && s.shippingCountry ? s.shippingCountry : "US",
-        automaticTax: Boolean(s.automaticTax),
         contactEmail: typeof s.contactEmail === "string" ? s.contactEmail : "",
         youtubeChannelId: typeof s.youtubeChannelId === "string" ? s.youtubeChannelId : "",
         welcomeText: typeof s.welcomeText === "string" && s.welcomeText
@@ -2518,7 +2517,7 @@ export default {
             );
           }
 
-           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "subscription");
           params.append("line_items[0][price]", planPriceId);
@@ -3071,10 +3070,6 @@ export default {
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
-          if (settings.automaticTax) {
-            params.append("automatic_tax[enabled]", "true");
-            params.append("billing_address_collection", "required");
-          }
 
           const homeCountry = (settings.shippingCountry || "US").toUpperCase();
           if (hasPhysicalItems) {
@@ -3270,40 +3265,15 @@ export default {
     // =========================================================================
     // G. STATIC ASSET & SPA PAGE ROUTING
     // =========================================================================
-           if (slug && (subPath === "/" || subPath === "")) {
+       if (slug && (subPath === "/" || subPath === "")) {
       const meta = await loadStoreMeta(slug);
       if (!meta) {
         return Response.redirect(`${url.origin}/?notfound=${encodeURIComponent(slug)}`, 302);
       }
-      const rawData = await env.SHOP_DATA.get(`store:${slug}:data`);
-      const parsedData = rawData ? JSON.parse(rawData) : {};
-      const settings = normalizeShopSettings(parsedData.shopSettings, meta.storeName);
-
-      const escAttr = (s) => String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-
-      const shopTitle = escAttr(`${settings.storeName} | Official Store`);
-      const shopSiteName = escAttr(settings.storeName);
-      const shopDesc = escAttr(settings.welcomeText);
-      const shopUrl = escAttr(`${url.origin}/${slug}`);
-
       const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
-      let html = await assetRes.text();
-
-      html = html
-        .replace(/<title>.*?<\/title>/i, `<title>${shopTitle}</title>`)
-        .replace(/(<meta\s+property=["']og:site_name["']\s+content=["'])[^"']*(['"])/i, `$1${shopSiteName}$2`)
-        .replace(/(<meta\s+property=["']og:title["']\s+content=["'])[^"']*(['"])/i, `$1${shopTitle}$2`)
-        .replace(/(<meta\s+property=["']og:description["']\s+content=["'])[^"']*(['"])/i, `$1${shopDesc}$2`)
-        .replace(/(<meta\s+property=["']og:url["']\s+content=["'])[^"']*(['"])/i, `$1${shopUrl}$2`);
-
       const headers = new Headers(assetRes.headers);
-      headers.set("Content-Type", "text/html; charset=utf-8");
       headers.set("Cache-Control", "no-store, must-revalidate");
-      return new Response(html, { status: assetRes.status, headers });
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
     if (url.pathname === "/" || url.pathname === "") {
@@ -3384,7 +3354,6 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
     shippingAddress: addrLines,
     orderNote: session.metadata?.order_note || "",
     total: (session.amount_total || 0) / 100,
-    taxCollected: (session.total_details?.amount_tax || 0) / 100,
     items: orderItems.map((i) => `${i.qty}x ${i.name || i.id}`),
     downloads,
     isDigitalOrder: downloads.length > 0 && orderItems.every(i => i.isDigital),
@@ -3516,4 +3485,3 @@ async function recordAndDeductOrderOnce(env, slug, session, orderItems, origin =
   }
   return downloads;
 }
-
