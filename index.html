@@ -1883,8 +1883,7 @@
                     <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; background:#fff0f5; border:1px solid #f8dce4; border-radius:12px; padding:7px 10px; margin-bottom:10px;">
                         <div style="display:flex; flex-wrap:wrap; gap:6px;">
                             <button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.78rem;" onclick="printAllUnpacked()">🖨️ Print All Unpacked</button>
-                            <button type="button" onclick="printPickList()" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;"> Pick List</button>
-<button type="button" onclick="addTestOrder()" style="background:#fff; border:1px dashed #b76e79; color:#b76e79; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">+ Test Order</button>
+                            <button type="button" onclick="printPickList()" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">📋 Pick List</button>
                         </div>
                         <button type="button" onclick="openPrintCustomizeModal()" style="background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">⚙️ Customize Slip</button>
                     </div>
@@ -5177,33 +5176,6 @@
         renderSalesStats(currentAnalyticsDays);
         if (!list) return;
 
-                if (editorRecentOrders.length === 0) {
-            editorRecentOrders.push(
-                {
-                    id: "test_1001",
-                    date: new Date().toISOString(),
-                    customerName: "Sarah Jenkins",
-                    customerEmail: "sarah@example.com",
-                    shippingAddress: "742 Evergreen Terrace\nApt 4B\nSpringfield, OR 97477\nUS",
-                    orderNote: "Please include a happy birthday note!",
-                    total: 34.50,
-                    items: ["2x A6 Frosted Cash Envelope", "1x 100 Savings Challenge Binder"],
-                    packed: false
-                },
-                {
-                    id: "test_1002",
-                    date: new Date().toISOString(),
-                    customerName: "Chloe Bennett",
-                    customerEmail: "chloe@example.com",
-                    shippingAddress: "88 Rosehip Lane\nLondon, SW1A 1AA\nGB",
-                    orderNote: "Pink packaging if possible please!",
-                    total: 52.00,
-                    items: ["3x Mini Savings Tracker", "1x Rose Gold Zipper Pouch"],
-                    packed: false
-                }
-            );
-        }
-
         const visible = editorRecentOrders
             .map((order, idx) => ({ order, idx }))
             .filter(({ order }) => showPacked || !order.packed);
@@ -6559,46 +6531,9 @@ function triggerPrintBatch(orderIndices) {
     }
 }
 
-function addTestOrder() {
-    const samples = [
-        {
-            customerName: "Sarah Jenkins",
-            customerEmail: "sarah.test@example.com",
-            shippingAddress: "742 Evergreen Terrace\nApt 4B\nSpringfield, OR 97477\nUS",
-            orderNote: "Please include a happy birthday note for my sister!",
-            total: 34.50,
-            items: ["2x A6 Frosted Cash Envelope", "1x 100 Savings Challenge Binder"]
-        },
-        {
-            customerName: "Chloe Bennett",
-            customerEmail: "chloe.test@example.com",
-            shippingAddress: "88 Rosehip Lane\nLondon, SW1A 1AA\nGB",
-            orderNote: "Pink packaging if possible please!",
-            total: 52.00,
-            items: ["3x Mini Savings Tracker", "1x Rose Gold Zipper Pouch"]
-        }
-    ];
-    const pick = samples[editorRecentOrders.length % samples.length];
-    editorRecentOrders.unshift({
-        id: "test_" + Date.now(),
-        date: new Date().toISOString(),
-        customerName: pick.customerName,
-        customerEmail: pick.customerEmail,
-        shippingAddress: pick.shippingAddress,
-        orderNote: pick.orderNote,
-        total: pick.total,
-        items: pick.items,
-        packed: false,
-        checkedItems: []
-    });
-    markEditorDirty();
-    renderRecentOrdersEditor();
-}
-
 function printSingleOrder(idx) {
     if (editorRecentOrders[idx]) triggerPrintBatch([idx]);
 }
-
 
 function printAllUnpacked() {
     const indices = editorRecentOrders.map((o, idx) => (!o.packed && !isDigitalOnlyOrder(o) ? idx : -1)).filter(idx => idx !== -1);
