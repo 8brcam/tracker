@@ -188,9 +188,36 @@ export default {
       return `bd_session_${slug}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=14400${secureFlag}`;
     }
 
-    function clearSessionCookie(slug, isSecure) {
+     function clearSessionCookie(slug, isSecure) {
       const secureFlag = isSecure ? "; Secure" : "";
       return `bd_session_${slug}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureFlag}`;
+    }
+
+    async function signMemberToken(slug, email, tier, expMs, secret) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const payload = `${slug}:${email}:${tier}:${expMs}`;
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+      return `${btoa(email)}.${tier}.${expMs}.${toHex(sig)}`;
+    }
+
+    async function verifyMemberToken(slug, token, secret) {
+      if (!token || !secret) return null;
+      const parts = token.split(".");
+      if (parts.length !== 4) return null;
+      const [b64Email, tierStr, expStr, sigHex] = parts;
+      const expMs = Number(expStr);
+      const tier = Number(tierStr);
+      if (!Number.isFinite(expMs) || Date.now() > expMs || tier < 1 || tier > 5) return null;
+      let email = "";
+      try { email = atob(b64Email); } catch (e) { return null; }
+      const expected = await signMemberToken(slug, email, tier, expMs, secret);
+      return timingSafeEqual(token, expected) ? { email, tier } : null;
+    }
+
+    function buildMemberCookie(slug, token, isSecure) {
+      const secureFlag = isSecure ? "; Secure" : "";
+      return `vip_session_${slug}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureFlag}`;
     }
 
     function sanitizeSlug(raw) {
@@ -712,12 +739,83 @@ export default {
           }
         }
 
-          if (event.type === "checkout.session.completed" && obj.mode === "payment") {
+                    if (event.type === "checkout.session.completed" && obj.mode === "payment") {
           const slug = obj.metadata?.store_slug;
           const itemsStr = obj.metadata?.order_items;
           if (slug && itemsStr) {
             const orderItems = JSON.parse(itemsStr);
             await recordAndDeductOrderOnce(env, slug, obj, orderItems, url.origin);
+          }
+        }
+
+        if (event.type === "checkout.session.completed" && obj.mode === "subscription" && obj.metadata?.member_tier) {
+          const slug = obj.metadata.store_slug;
+          const tier = Number(obj.metadata.member_tier) || 1;
+          const tierName = String(obj.metadata.member_tier_name || `Tier ${tier}`);
+          const email = String(obj.customer_details?.email || obj.customer_email || "").trim().toLowerCase();
+          const name = String(obj.customer_details?.name || "VIP Member").trim();
+          if (slug && email) {
+            const memberRec = {
+              email,
+              name,
+              tier,
+              tierName,
+              status: "active",
+              customerId: obj.customer || "",
+              subscriptionId: obj.subscription || "",
+              joinedAt: new Date().toISOString()
+            };
+            await env.SHOP_DATA.put(`member:${slug}:${email}`, JSON.stringify(memberRec));
+            if (obj.subscription) {
+              await env.SHOP_DATA.put(`member_sub:${obj.subscription}`, JSON.stringify({ slug, email }));
+            }
+            const [meta, rawStore] = await Promise.all([loadStoreMeta(slug), env.SHOP_DATA.get(`store:${slug}:data`)]);
+            let storeName = meta?.storeName || slug;
+            let ownerEmail = meta?.ownerEmail || "";
+            if (rawStore) {
+              const sData = JSON.parse(rawStore);
+              storeName = sData.shopSettings?.storeName || storeName;
+              ownerEmail = sData.shopSettings?.contactEmail || ownerEmail;
+              if (!Array.isArray(sData.membersList)) sData.membersList = [];
+              sData.membersList = [memberRec, ...sData.membersList.filter(m => m.email !== email)];
+              await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(sData));
+            }
+            if (ownerEmail) {
+              await sendEmail(env, {
+                to: ownerEmail,
+                subject: `New VIP Member on ${storeName}! (${tierName})`,
+                html: `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;">
+                  <h2 style="color:#d85a82;margin-top:0;">New VIP Club Member!</h2>
+                  <p><strong>${name}</strong> (${email}) just joined <strong>${tierName}</strong> on <strong>${storeName}</strong>!</p>
+                  <p style="margin-top:20px;"><a href="${url.origin}/${slug}#admin" style="background:#d85a82;color:#fff;padding:10px 18px;border-radius:99px;text-decoration:none;font-weight:bold;">View Members in Editor</a></p>
+                </div>`
+              });
+            }
+          }
+        }
+
+        if ((event.type === "customer.subscription.deleted" || event.type === "customer.subscription.updated") && obj.id) {
+          const subMapRaw = await env.SHOP_DATA.get(`member_sub:${obj.id}`);
+          if (subMapRaw) {
+            const { slug, email } = JSON.parse(subMapRaw);
+            const active = obj.status === "active" || obj.status === "trialing";
+            const mRaw = await env.SHOP_DATA.get(`member:${slug}:${email}`);
+            if (mRaw) {
+              const mRec = JSON.parse(mRaw);
+              mRec.status = active ? "active" : "canceled";
+              if (active) await env.SHOP_DATA.put(`member:${slug}:${email}`, JSON.stringify(mRec));
+              else await env.SHOP_DATA.delete(`member:${slug}:${email}`);
+            }
+            const rawStore = await env.SHOP_DATA.get(`store:${slug}:data`);
+            if (rawStore) {
+              const sData = JSON.parse(rawStore);
+              if (Array.isArray(sData.membersList)) {
+                sData.membersList = active
+                  ? sData.membersList.map(m => m.email === email ? { ...m, status: "active" } : m)
+                  : sData.membersList.filter(m => m.email !== email);
+                await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(sData));
+              }
+            }
           }
         }
 
@@ -1750,8 +1848,34 @@ export default {
           delete shopSettings.bannerBorderColor;
           delete shopSettings.bannerBorderSpeed;
         }
+                let activeMember = null;
+        const vipCookie = getCookie(request, `vip_session_${slug}`);
+        if (vipCookie && env.SESSION_SECRET) {
+          const verified = await verifyMemberToken(slug, vipCookie, env.SESSION_SECRET);
+          if (verified) {
+            const mRaw = await env.SHOP_DATA.get(`member:${slug}:${verified.email}`);
+            if (mRaw) {
+              const mRec = JSON.parse(mRaw);
+              if (mRec.status === "active") {
+                activeMember = { email: mRec.email, name: mRec.name, tier: mRec.tier, tierName: mRec.tierName || `Tier ${mRec.tier}` };
+              }
+            }
+          }
+        }
+
+        const safeMembershipConfig = isPro && shopSettings.membership?.enabled
+          ? {
+              enabled: true,
+              title: shopSettings.membership.title || "VIP Club",
+              subtitle: shopSettings.membership.subtitle || "Join for exclusive digital drops & VIP perks!",
+              tiers: (shopSettings.membership.tiers || []).filter(t => t && t.enabled !== false)
+            }
+          : { enabled: false, tiers: [] };
+
         return new Response(
           JSON.stringify({
+            activeMember,
+            membershipConfig: safeMembershipConfig,
             storeMeta: {
               slug: meta.slug,
               storeName: meta.storeName,
@@ -2168,14 +2292,16 @@ export default {
           meta.storeName = normalizedSettings.storeName;
           await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
         }
-        const newData = {
+          const newData = {
           products: incomingProducts,
           approvedReviews: Array.isArray(body.approvedReviews) ? body.approvedReviews : (existingData.approvedReviews || []),
           pendingReviews: Array.isArray(body.pendingReviews) ? body.pendingReviews : (existingData.pendingReviews || []),
           categories: Array.isArray(body.categories) ? body.categories : (existingData.categories || []),
           recentOrders: Array.isArray(body.recentOrders) ? body.recentOrders : (existingData.recentOrders || []),
+          membersList: Array.isArray(existingData.membersList) ? existingData.membersList : [],
           shopSettings: normalizedSettings,
         };
+
                 const cleanData = await extractImagesToKV(env, slug, newData);
         await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
@@ -2920,7 +3046,170 @@ export default {
         }
       }
 
+            // 8C. MEMBERSHIP SUBSCRIBE & MAGIC LINK
+      if (subPath === "/api/membership/subscribe" && request.method === "POST") {
+        try {
+          const [meta, rawData] = await Promise.all([loadStoreMeta(slug), env.SHOP_DATA.get(`store:${slug}:data`)]);
+          if (!meta || !isStorePro(meta) || !meta.stripeAccountId) {
+            return new Response(JSON.stringify({ error: "Memberships are not available on this shop." }), { status: 400, headers: jsonHeaders });
+          }
+          const { tierLevel } = await request.json();
+          const storeData = rawData ? JSON.parse(rawData) : {};
+          const settings = normalizeShopSettings(storeData.shopSettings, meta.storeName);
+          const tier = (settings.membership?.tiers || []).find(t => Number(t.level) === Number(tierLevel) && t.enabled !== false);
+          if (!tier || !settings.membership?.enabled) {
+            return new Response(JSON.stringify({ error: "Selected tier is unavailable." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const CURRENCY_BY_COUNTRY = { GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd", IE: "eur", FR: "eur", DE: "eur", ES: "eur", IT: "eur", NL: "eur", JP: "jpy" };
+          const storeCurrency = CURRENCY_BY_COUNTRY[(settings.shippingCountry || "US").toUpperCase()] || "usd";
+          const mult = storeCurrency === "jpy" ? 1 : 100;
+          const unitAmount = Math.max(100, Math.round((Number(tier.price) || 5) * mult));
+
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          const params = new URLSearchParams();
+          params.append("mode", "subscription");
+          params.append("line_items[0][price_data][currency]", storeCurrency);
+          params.append("line_items[0][price_data][product_data][name]", `${settings.storeName} - ${tier.name} Membership`);
+          params.append("line_items[0][price_data][recurring][interval]", "month");
+          params.append("line_items[0][price_data][unit_amount]", String(unitAmount));
+          params.append("line_items[0][quantity]", "1");
+          params.append("metadata[store_slug]", slug);
+          params.append("metadata[member_tier]", String(tier.level));
+          params.append("metadata[member_tier_name]", String(tier.name || `Tier ${tier.level}`).slice(0, 60));
+          params.append("subscription_data[metadata][store_slug]", slug);
+          params.append("subscription_data[metadata][member_tier]", String(tier.level));
+          params.append("success_url", `${url.origin}/${slug}?vip_joined=1`);
+          params.append("cancel_url", `${url.origin}/${slug}`);
+
+          const stripeRes = await fetch(`https://${stripeHost}/v1/checkout/sessions`, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+              "Content-Type": "application/x-www-form-urlencoded",
+              "Stripe-Account": meta.stripeAccountId
+            },
+            body: params.toString()
+          });
+          const session = await stripeRes.json();
+          if (!stripeRes.ok) return new Response(JSON.stringify({ error: session.error?.message || "Stripe error." }), { status: 400, headers: jsonHeaders });
+          return new Response(JSON.stringify({ url: session.url }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+      if (subPath === "/api/membership/magic-link" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          const body = await request.json().catch(() => ({}));
+          const email = String(body.email || "").trim().toLowerCase();
+          if (!email || !email.includes("@")) {
+            return new Response(JSON.stringify({ error: "Please enter a valid email." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const mRaw = await env.SHOP_DATA.get(`member:${slug}:${email}`);
+          if (mRaw && env.SESSION_SECRET) {
+            const mRec = JSON.parse(mRaw);
+            if (mRec.status === "active") {
+              const expMs = Date.now() + 30 * 24 * 3600 * 1000;
+              const token = await signMemberToken(slug, email, mRec.tier, expMs, env.SESSION_SECRET);
+              const magicUrl = `${url.origin}/${slug}/api/membership/verify?token=${encodeURIComponent(token)}`;
+              await sendEmail(env, {
+                to: email,
+                subject: `Your VIP Member Access Link for ${meta.storeName}`,
+                html: `<div style="font-family:sans-serif;max-width:460px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;text-align:center;">
+                  <h2 style="color:#d85a82;margin-top:0;">Unlock Your VIP Perks</h2>
+                  <p>Tap the button below to unlock your <strong>${mRec.tierName || "Tier " + mRec.tier}</strong> downloads and member discounts on <strong>${meta.storeName}</strong>:</p>
+                  <p style="margin:22px 0;"><a href="${magicUrl}" style="background:#d85a82;color:#fff;padding:12px 24px;border-radius:99px;text-decoration:none;font-weight:bold;">Unlock VIP Access</a></p>
+                  <p style="font-size:12px;color:#7a666d;">No password needed! This link unlocks your browser automatically.</p>
+                </div>`
+              });
+            }
+          }
+          return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+            if (subPath === "/api/membership/verify" && request.method === "GET") {
+        const token = url.searchParams.get("token") || "";
+        const verified = env.SESSION_SECRET ? await verifyMemberToken(slug, token, env.SESSION_SECRET) : null;
+        if (!verified) {
+          return Response.redirect(`${url.origin}/${slug}?vip_error=1`, 302);
+        }
+        const headers = new Headers({ Location: `${url.origin}/${slug}?vip_unlocked=1` });
+        headers.append("Set-Cookie", buildMemberCookie(slug, token, url.protocol === "https:"));
+        return new Response(null, { status: 302, headers });
+      }
+
+      if (subPath === "/api/membership/download" && request.method === "POST") {
+        try {
+          const [meta, rawData] = await Promise.all([loadStoreMeta(slug), env.SHOP_DATA.get(`store:${slug}:data`)]);
+          if (!meta || !isStorePro(meta)) return new Response(JSON.stringify({ error: "Unavailable." }), { status: 403, headers: jsonHeaders });
+          const vipCookie = getCookie(request, `vip_session_${slug}`);
+          const verified = (vipCookie && env.SESSION_SECRET) ? await verifyMemberToken(slug, vipCookie, env.SESSION_SECRET) : null;
+          if (!verified) return new Response(JSON.stringify({ error: "Please unlock your VIP email first." }), { status: 401, headers: jsonHeaders });
+
+          const mRaw = await env.SHOP_DATA.get(`member:${slug}:${verified.email}`);
+          const mRec = mRaw ? JSON.parse(mRaw) : null;
+          if (!mRec || mRec.status !== "active") return new Response(JSON.stringify({ error: "Membership inactive." }), { status: 403, headers: jsonHeaders });
+
+          const { productId } = await request.json();
+          const storeData = rawData ? JSON.parse(rawData) : {};
+          const prod = (storeData.products || []).find(p => String(p.id) === String(productId) && p.productType === "digital");
+          const reqTier = Number(prod?.memberTier || 0);
+          if (!prod || !prod.digitalFileId || reqTier <= 0 || mRec.tier < reqTier) {
+            return new Response(JSON.stringify({ error: "Your tier does not include this download." }), { status: 403, headers: jsonHeaders });
+          }
+
+          const dlToken = `vip_${Date.now()}_${crypto.randomUUID().slice(0, 12)}`;
+          await env.SHOP_DATA.put(`dl_token:${slug}:${dlToken}`, JSON.stringify({ fileId: prod.digitalFileId, memberEmail: mRec.email }), { expirationTtl: 86400 });
+          return new Response(JSON.stringify({ url: `/${slug}/download/${dlToken}`, name: prod.name }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+      if (subPath === "/api/membership/portal" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta || !meta.stripeAccountId) return new Response(JSON.stringify({ error: "Unavailable." }), { status: 400, headers: jsonHeaders });
+          const vipCookie = getCookie(request, `vip_session_${slug}`);
+          const verified = (vipCookie && env.SESSION_SECRET) ? await verifyMemberToken(slug, vipCookie, env.SESSION_SECRET) : null;
+          if (!verified) return new Response(JSON.stringify({ error: "Please unlock your VIP email first." }), { status: 401, headers: jsonHeaders });
+
+          const mRaw = await env.SHOP_DATA.get(`member:${slug}:${verified.email}`);
+          const mRec = mRaw ? JSON.parse(mRaw) : null;
+          if (!mRec || !mRec.customerId) {
+            return new Response(JSON.stringify({ error: "Portal unavailable — check your Stripe receipt email to manage your subscription." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
+          const params = new URLSearchParams();
+          params.append("customer", mRec.customerId);
+          params.append("return_url", `${url.origin}/${slug}`);
+          const pRes = await fetch(`https://${stripeHost}/v1/billing_portal/sessions`, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.STRIPE_SECRET_KEY,
+              "Content-Type": "application/x-www-form-urlencoded",
+              "Stripe-Account": meta.stripeAccountId
+            },
+            body: params.toString()
+          });
+          const pData = await pRes.json();
+          if (!pRes.ok || !pData.url) return new Response(JSON.stringify({ error: pData.error?.message || "Could not open portal." }), { status: 400, headers: jsonHeaders });
+          return new Response(JSON.stringify({ url: pData.url }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
       // 9. STOREFRONT CUSTOMER CHECKOUT (POST /s/<slug>/api/checkout)
+
       if (subPath === "/api/checkout" && request.method === "POST") {
         try {
           const [meta, rawData] = await Promise.all([
@@ -3050,12 +3339,32 @@ export default {
               { status: 400, headers: jsonHeaders }
             );
           }
+                    let vipFreeShipping = false;
+          const vipCookie = getCookie(request, `vip_session_${slug}`);
+          if (isStorePro(meta) && settings.membership?.enabled && vipCookie && env.SESSION_SECRET) {
+            const verified = await verifyMemberToken(slug, vipCookie, env.SESSION_SECRET);
+            if (verified) {
+              const mRaw = await env.SHOP_DATA.get(`member:${slug}:${verified.email}`);
+              const mRec = mRaw ? JSON.parse(mRaw) : null;
+              if (mRec && mRec.status === "active") {
+                const tierObj = (settings.membership.tiers || []).find(t => Number(t.level) === Number(mRec.tier) && t.enabled !== false);
+                if (tierObj) {
+                  const vipDisc = Number(tierObj.discountPct || 0);
+                  if (vipDisc > discountPct) {
+                    discountPct = Math.min(90, vipDisc);
+                  }
+                  if (tierObj.freeShipping) vipFreeShipping = true;
+                }
+              }
+            }
+          }
+
           if (discountPct > 0) {
             subtotalCents = 0;
             for (const item of validatedItems) {
               if (!item.isWonFreeGift) {
                 item.unitAmountCents = Math.max(50, Math.round(item.unitAmountCents * (1 - discountPct / 100)));
-                item.name = `${item.name} (${discountPct}% Off - ${cleanPromo})`;
+                item.name = `${item.name} (${discountPct}% Off${cleanPromo ? " - " + cleanPromo : " - VIP"})`;
               }
               subtotalCents += item.unitAmountCents * item.qty;
             }
@@ -3065,7 +3374,8 @@ export default {
           const physicalSubtotalCents = validatedItems.filter(i => !i.isDigital).reduce((s, i) => s + i.unitAmountCents * i.qty, 0);
           const freeThresholdCents = Math.round(Number(settings.freeShippingThreshold ?? 50) * mult);
           const flatRateCents = Math.round(Number(settings.flatShippingRate ?? 6) * mult);
-          const shippingCents = (!hasPhysicalItems || freeThresholdCents === 0 || physicalSubtotalCents >= freeThresholdCents) ? 0 : flatRateCents;
+          const shippingCents = (vipFreeShipping || !hasPhysicalItems || freeThresholdCents === 0 || physicalSubtotalCents >= freeThresholdCents) ? 0 : flatRateCents;
+
 
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
