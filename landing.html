@@ -1013,14 +1013,33 @@
     </div>
   </main>
 
-  <div class="modal-bg" id="cashCatchModal" onclick="if(event.target.id==='cashCatchModal') closeCashCatch()">
+    <div class="modal-bg" id="cashCatchModal" onclick="if(event.target.id==='cashCatchModal') closeCashCatch()">
     <div class="modal-shell" style="max-width:375px; text-align:center;">
       <div class="modal-stitched" style="padding:16px 12px;">
         <button type="button" class="modal-x" onclick="closeCashCatch()">&times;</button>
-        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:2px;">Live Arcade Preview</div>
-        <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.35rem; margin-bottom:10px;">Cash Catch</h3>
-        <div style="display:flex; justify-content:center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:6px; overflow:hidden;">
+        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:2px;">Live Arcade &amp; Prize Preview</div>
+        <h3 style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.35rem; margin-bottom:6px;">Cash Catch</h3>
+
+        <div id="demoPrizeGoal" style="font-size:0.76rem; font-weight:700; color:var(--primary); background:var(--soft); border-radius:999px; padding:4px 12px; margin-bottom:8px;">
+          Beat Level 1 to test-unlock a 15% OFF shop prize!
+        </div>
+
+        <div style="position:relative; display:flex; justify-content:center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:6px; overflow:hidden;">
           <iframe id="cashCatchFrame" src="" width="315" height="435" scrolling="no" style="border:none; border-radius:10px; display:block; max-width:100%;"></iframe>
+
+          <div id="demoPrizePopup" style="display:none; position:absolute; left:10px; right:10px; bottom:10px; z-index:20; background:var(--card-bg); border:2px solid var(--primary); border-radius:14px; padding:12px; text-align:center; box-shadow:0 10px 26px rgba(0,0,0,0.25);">
+            <button type="button" onclick="document.getElementById('demoPrizePopup').style.display='none'" aria-label="Close prize preview" style="position:absolute; top:6px; right:8px; width:22px; height:22px; border-radius:50%; border:1px solid var(--soft); background:var(--bg-color); color:var(--text-muted); font-size:0.95rem; line-height:1; cursor:pointer;">&times;</button>
+            <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--primary); margin-bottom:2px;">Level 1 Complete!</div>
+            <p style="font-size:0.78rem; color:var(--text-dark); margin-bottom:6px; line-height:1.4;">
+              Here&rsquo;s what your shoppers see when they win:
+            </p>
+             <div style="display:inline-block; font-weight:800; font-size:0.86rem; color:var(--primary); background:var(--bg-color); padding:4px 12px; border-radius:8px; border:1px dashed var(--primary); margin-bottom:8px;">
+              MyLittleShopPage (15% OFF)
+            </div>
+            <button type="button" class="btn" style="padding:8px 14px; font-size:0.82rem; margin-top:0;" onclick="closeCashCatch(); document.getElementById('storeName').focus();">
+              Create Your Shop &amp; Set Your Prize
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1137,15 +1156,33 @@
       if (totalEl) totalEl.style.visibility = hide ? "hidden" : "visible";
     }
 
-    /* --- Modals (Cash Catch & Feedback) --- */
+     /* --- Modals (Cash Catch & Feedback) --- */
     function openCashCatch() {
+      const popup = document.getElementById("demoPrizePopup");
+      const goal = document.getElementById("demoPrizeGoal");
+      if (popup) popup.style.display = "none";
+      if (goal) goal.textContent = "Beat Level 1 to test-unlock a 15% OFF shop prize!";
       document.getElementById("cashCatchFrame").src = "/cashcatch.html";
       document.getElementById("cashCatchModal").style.display = "flex";
     }
     function closeCashCatch() {
       document.getElementById("cashCatchModal").style.display = "none";
       document.getElementById("cashCatchFrame").src = "";
+      const popup = document.getElementById("demoPrizePopup");
+      if (popup) popup.style.display = "none";
     }
+
+    window.addEventListener("message", function (e) {
+      const modal = document.getElementById("cashCatchModal");
+      if (!modal || modal.style.display !== "flex") return;
+      if (!e.data || e.data.type !== "GAME_LEVEL_COMPLETE") return;
+      if ((Number(e.data.level) || 1) >= 1) {
+        const popup = document.getElementById("demoPrizePopup");
+        const goal = document.getElementById("demoPrizeGoal");
+        if (goal) goal.textContent = "Level 1 Beaten — Sample Prize Unlocked!";
+        if (popup) popup.style.display = "block";
+      }
+    });
 
     function openFeedbackModal() {
       document.getElementById("feedbackModal").style.display = "flex";
