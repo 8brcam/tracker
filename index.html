@@ -2860,12 +2860,13 @@
                     localStorage.setItem("owned_digital_" + STORE_SLUG, JSON.stringify(ownedMap));
                     renderStore();
 
-                    const a = document.createElement("a");
+                   const a = document.createElement("a");
                     a.href = data.url;
                     a.download = data.name || "";
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
+                    showBoutiqueNotice("VIP Download Started!", "Your file is downloading now — we've also sent a backup download link to your email!");
                 } else {
                     showBoutiqueNotice("VIP Download", data.error || "Could not unlock file.");
                 }
