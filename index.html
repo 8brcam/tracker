@@ -5580,9 +5580,14 @@
                             ${[0, 5, 10, 15, 20, 25, 30].map(p => `<option value="${p}" ${Number(t.discountPct) === p ? 'selected' : ''}>${p === 0 ? 'None' : p + '% Off'}</option>`).join("")}
                         </select></div>
                     </div>
-                    <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;margin-bottom:6px;cursor:pointer;">
-                        <input type="checkbox" ${t.freeShipping ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].freeShipping = this.checked; markEditorDirty();"> Free Shipping on All Orders
-                    </label>
+                                        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px;">
+                        <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;cursor:pointer;">
+                            <input type="checkbox" ${t.freeShipping ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].freeShipping = this.checked; markEditorDirty();"> Free Shipping on All Orders
+                        </label>
+                        <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;cursor:pointer;">
+                            <input type="checkbox" ${t.collectAddress ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].collectAddress = this.checked; markEditorDirty();"> Collect Shipping Address (for physical mail/giveaways)
+                        </label>
+                    </div>
                     <label class="ed-label" style="margin-top:0;">Perks List (1 per line — write anything you want to offer!)</label>
                     <textarea class="ed-textarea" style="height:54px;" oninput="editorSettings.membership.tiers[${i}].perks = this.value; markEditorDirty();">${escapeHtml(t.perks || "")}</textarea>
                 </div>
@@ -5593,7 +5598,15 @@
                     <strong style="font-size:0.84rem;">Active Members (${activeMembers.length})</strong>
                     ${activeMembers.length ? `<button type="button" onclick="navigator.clipboard.writeText('${escapeHtml(emailsCsv)}');this.innerText='Copied!'" style="background:#fff0f5;border:1px solid #d85a82;color:#d85a82;padding:3px 10px;border-radius:12px;font-size:0.74rem;font-weight:600;cursor:pointer;">Copy All Emails</button>` : ""}
                 </div>
-                ${activeMembers.length ? activeMembers.map(x => `<div style="font-size:0.78rem;padding:4px 0;border-bottom:1px dashed #f8dce4;"><strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.email)}) &bull; ${escapeHtml(x.tierName || 'Tier ' + x.tier)}</div>`).join("") : `<div style="font-size:0.78rem;color:#7a666d;">No active members yet.</div>`}
+                ${activeMembers.length ? activeMembers.map((x, mIdx) => `
+                    <div style="font-size:0.78rem;padding:6px 0;border-bottom:1px dashed #f8dce4;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <div><strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.email)}) &bull; <span style="color:#d85a82;font-weight:600;">${escapeHtml(x.tierName || 'Tier ' + x.tier)}</span></div>
+                            ${x.shippingAddress ? `<button type="button" onclick="navigator.clipboard.writeText(${JSON.stringify((x.name + '\n' + x.shippingAddress).trim())});this.innerText='Copied!';setTimeout(()=>this.innerText='Copy Address',1500)" style="background:#fff0f5;border:1px solid #e5c5ce;color:#d85a82;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:600;cursor:pointer;">Copy Address</button>` : ""}
+                        </div>
+                        ${x.shippingAddress ? `<div style="font-size:0.74rem;color:#5a4a4f;background:#fdf6f8;border:1px solid #f3dce3;border-radius:6px;padding:4px 7px;margin-top:4px;white-space:pre-line;line-height:1.35;">${escapeHtml(x.shippingAddress)}</div>` : ""}
+                    </div>
+                `).join("") : `<div style="font-size:0.78rem;color:#7a666d;">No active members yet.</div>`}
             </div>
         `;
     }
