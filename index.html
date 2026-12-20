@@ -3659,27 +3659,22 @@
             }
         }
 
-        async function handleDigitalProductUpload(event, idx) {
+                async function handleDigitalProductUpload(event, idx) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
-            if (file.size > 20 * 1024 * 1024) {
-                return alert("Please keep digital files under 20MB.");
+            if (file.size > 75 * 1024 * 1024) {
+                return alert("Please keep digital files under 75MB.");
             }
             const statusEl = document.getElementById(`digUploadStatus-${idx}`);
             if (statusEl) statusEl.textContent = "Uploading file...";
 
             try {
-                const dataUrl = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                });
+                const formData = new FormData();
+                formData.append("file", file);
 
                 const res = await fetch(apiUrl('/api/admin/upload-digital'), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fileName: file.name, mime: file.type, dataUrl })
+                    body: formData
                 });
                 const result = await res.json();
                 if (!res.ok || !result.fileId) {
@@ -3797,7 +3792,7 @@
                                         <span style="background:#d85a82; color:#fff; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:99px; text-transform:uppercase;">Step 1</span>
                                         <strong style="font-size:0.86rem; color:#3a2e32; margin-left:4px;">Digital File Buyer Downloads</strong>
                                         <div style="font-size:0.75rem; color:#7a666d; margin-top:3px;">
-                                            ${item.digitalFileName ? `Attached: <strong style="color:#16a34a;">${escapeHtml(item.digitalFileName)}</strong>` : 'Upload the PDF, image, or ZIP file buyers get after checkout (max 20MB).'}
+                                            ${item.digitalFileName ? `Attached: <strong style="color:#16a34a;">${escapeHtml(item.digitalFileName)}</strong>` : 'Upload the PDF, image, or ZIP file buyers get after checkout (max 75MB).'}
                                         </div>
                                     </div>
                                      <label class="btn-pink" style="padding:7px 15px; font-size:0.8rem; cursor:pointer; flex-shrink:0;">
