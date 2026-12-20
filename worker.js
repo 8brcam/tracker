@@ -3286,14 +3286,28 @@ export default {
       const themeKey = settings.siteTheme || "pink";
       const themeHex = CORE_THEME_COLORS[themeKey] || customThemes[themeKey]?.primary || "#d85a82";
 
-      const shopTitle = `${settings.storeName} | Official Store`;
-      const shopDesc = (settings.welcomeText || "Handmade goods and boutique favorites.").replace(/\s+/g, " ").trim().slice(0, 200);
-      const shopUrl = `${url.origin}/${slug}`;
+            const prodParam = url.searchParams.get("product");
+      const sharedProd = prodParam
+        ? (parsedData.products || []).find(p => String(p.id) === prodParam && (p.category || "").trim().toUpperCase() !== "HIDE")
+        : null;
 
-      // Priority: Custom Banner -> First Product Photo -> Fallback Logo
+      const CURRENCY_SYMBOLS = { GB: "£", GI: "£", JP: "¥", IE: "€", AT: "€", BE: "€", HR: "€", CY: "€", EE: "€", FI: "€", FR: "€", DE: "€", GR: "€", IT: "€", LV: "€", LT: "€", LU: "€", MT: "€", NL: "€", PT: "€", SK: "€", SI: "€", ES: "€" };
+      const sym = CURRENCY_SYMBOLS[(settings.shippingCountry || "US").toUpperCase()] || "$";
+
+      const shopTitle = sharedProd
+        ? `${sharedProd.name} (${sym}${Number(sharedProd.price || 0).toFixed(2)}) | ${settings.storeName}`
+        : `${settings.storeName} | Official Store`;
+      const shopDesc = sharedProd
+        ? (sharedProd.shortDesc || sharedProd.fullDesc || settings.welcomeText || "Handmade goods and boutique favorites.").replace(/\s+/g, " ").trim().slice(0, 200)
+        : (settings.welcomeText || "Handmade goods and boutique favorites.").replace(/\s+/g, " ").trim().slice(0, 200);
+      const shopUrl = sharedProd
+        ? `${url.origin}/${slug}?product=${encodeURIComponent(sharedProd.id)}`
+        : `${url.origin}/${slug}`;
+
       const rawBanner = settings.bannerUrl && !settings.bannerUrl.includes("placehold.co") ? settings.bannerUrl : "";
       const firstProdImg = (parsedData.products || []).find(p => p.image && !p.image.includes("placehold.co"))?.image || "";
-      const chosenImg = rawBanner || firstProdImg || `${url.origin}/favicon.png.png`;
+      const prodImg = sharedProd && sharedProd.image && !sharedProd.image.includes("placehold.co") ? sharedProd.image : "";
+      const chosenImg = prodImg || rawBanner || firstProdImg || `${url.origin}/favicon.png.png`;
       const shopImage = chosenImg.startsWith("http") ? chosenImg : `${url.origin}${chosenImg.startsWith("/") ? "" : "/"}${chosenImg}`;
 
       const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
