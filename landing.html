@@ -80,12 +80,38 @@
       100% { transform: translateX(-50%); }
     }
 
+        /* --- Full-Width Top Banner --- */
+    .top-banner-wrap {
+      max-width: 1100px;
+      width: 100%;
+      margin: 26px auto 0;
+      padding: 0 20px;
+    }
+    .brand-header {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      background-color: #ffffff;
+      border: 1.5px solid var(--soft);
+      border-radius: 20px;
+      padding: 0;
+      box-shadow: 0 6px 18px var(--shadow-tint);
+      overflow: hidden;
+    }
+    .brand-logo-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      mix-blend-mode: multiply;
+      margin: 0;
+    }
+
     /* --- Main Layout (Desktop 2-Column) --- */
     .wrap {
       max-width: 1100px;
       width: 100%;
-      margin: auto;
-      padding: 36px 20px 44px;
+      margin: 0 auto auto;
+      padding: 22px 20px 44px;
       display: grid;
       grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
       gap: 36px;
@@ -101,26 +127,7 @@
       top: 20px;
       align-self: start;
     }
-     .brand-header {
-      margin-bottom: 18px;
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      background-color: #ffffff;
-      border: 1.5px solid var(--soft);
-      border-radius: 18px;
-      padding: 0;
-      box-shadow: 0 4px 12px var(--shadow-tint);
-      overflow: hidden;
-    }
-       .brand-logo-img {
-      width: 100%;
-      height: 280px;
-      object-fit: fill;
-      display: block;
-      mix-blend-mode: multiply;
-      margin: 0;
-    }
+
 
 
     .badge {
@@ -655,18 +662,23 @@
     }
 
     /* --- Mobile Responsive Breakpoint --- */
-    @media (max-width: 860px) {
+        @media (max-width: 860px) {
+      .top-banner-wrap {
+        margin-top: 14px;
+        padding: 0 14px;
+      }
       .wrap {
         display: flex;
         flex-direction: column;
-        padding: 20px 14px 36px;
+        padding: 14px 14px 36px;
         gap: 18px;
       }
       .left-col { display: contents; }
       .hero-top { order: 1; width: 100%; }
       .right-col { order: 2; width: 100%; position: static; }
       .hero-details { order: 3; width: 100%; }
-      .brand-logo-img { width: 100%; height: 190px; }
+      .brand-logo-img { width: 100%; height: auto; }
+
       .badge {
         display: flex;
         width: 100%;
@@ -719,13 +731,17 @@
     </div>
   </div>
 
+    <div class="top-banner-wrap">
+    <div class="brand-header">
+      <img src="/MyLittleShopPageLogo.jpg.jpg" alt="MyLittleShopPage.com — Your Own Online Shop With Zero Sales Commission" class="brand-logo-img" />
+    </div>
+  </div>
+
   <main class="wrap">
     <div class="left-col">
       <div class="hero-top">
-         <div class="brand-header">
-          <img src="/MyLittleShopPageLogo.jpg.jpg" alt="MyLittleShopPage.com — Your Own Online Shop With Zero Sales Commission" class="brand-logo-img" />
-        </div>
         <div class="badge">Free Forever Starter Plan &bull; Pro $20/mo &bull; 0% Sales Commission</div>
+
         <p class="sub">
           Built for independent makers, creators, and small brands. <strong>Designed to be effortless on your phone or laptop</strong>&mdash;sell physical goods and instant digital downloads, print packing slips in one click, and manage everything from one simple page.
         </p>
