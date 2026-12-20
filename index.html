@@ -1137,29 +1137,37 @@
             transform: translateY(-2px);
         }
 
-                /* --- Even Theme Selector Grid --- */
-        #themePresetButtons {
+                        /* --- Even Theme & Border Selector Grids --- */
+        #themePresetButtons,
+        #bannerBorderPresetButtons {
             display: grid !important;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
         }
-        #themePresetButtons .category-pill {
+        #themePresetButtons .category-pill,
+        #bannerBorderPresetButtons .category-pill {
             width: 100%;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             text-align: center;
             padding: 8px 6px;
             font-size: 0.82rem;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            line-height: 1.25;
+            white-space: normal;
         }
 
         /* --- Mobile Phone Optimizations --- */
         @media (max-width: 600px) {
-            #themePresetButtons {
+            #themePresetButtons,
+            #bannerBorderPresetButtons {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
-            #themePresetButtons .category-pill {
+            #themePresetButtons .category-pill,
+            #bannerBorderPresetButtons .category-pill {
                 font-size: 0.78rem;
-                padding: 8px 4px;
+                padding: 8px 6px;
             }
             .top-nav { padding: 10px 14px; }
             .nav-actions { gap: 12px; }
@@ -1972,7 +1980,7 @@
                                                 <div style="border-top:1px dashed #e5c5ce; padding-top:12px; margin-top:12px; margin-bottom:10px;">
                             <strong style="font-size:0.9rem; color:#3a2e32; display:block; margin-bottom:4px;">Banner Border Animation</strong>
                             <p style="font-size:0.78rem; color:#7a666d; margin-bottom:8px;">Turn the moving banner glow off or pick a style (2 free styles + Off included).</p>
-                            <div id="bannerBorderPresetButtons" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:8px;"></div>
+                            <div id="bannerBorderPresetButtons" style="margin-bottom:8px;"></div>
                             <div id="bannerBorderCustomControls" style="background:#fdf6f8; border:1px solid #e5c5ce; border-radius:10px; padding:10px 12px; margin-bottom:8px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
                                     <span style="font-size:0.8rem; font-weight:600; color:#3a2e32;">Glow Color <span id="borderColorProBadge" style="font-size:0.72rem; color:#d85a82;"></span></span>
@@ -4696,7 +4704,7 @@
 
         wrap.innerHTML = BANNER_BORDER_OPTIONS.map(opt => {
             const unlocked = opt.free || isPro;
-            return `<button type="button" class="category-pill ${activeKey === opt.key ? 'active' : ''}" style="width:100%; text-align:center; padding:8px 6px; font-size:0.8rem;" onclick="selectBannerBorderStyle('${opt.key}')">${escapeHtml(opt.label)}${unlocked ? '' : ' &#128274; Pro'}</button>`;
+            return `<button type="button" class="category-pill ${activeKey === opt.key ? 'active' : ''}" onclick="selectBannerBorderStyle('${opt.key}')">${escapeHtml(opt.label)}${unlocked ? '' : '&nbsp;&#128274;&nbsp;Pro'}</button>`;
         }).join("");
 
         const colorBadge = document.getElementById("borderColorProBadge");
