@@ -3265,15 +3265,58 @@ export default {
     // =========================================================================
     // G. STATIC ASSET & SPA PAGE ROUTING
     // =========================================================================
-       if (slug && (subPath === "/" || subPath === "")) {
-      const meta = await loadStoreMeta(slug);
+              if (slug && (subPath === "/" || subPath === "")) {
+      const [meta, rawData, themesRaw] = await Promise.all([
+        loadStoreMeta(slug),
+        env.SHOP_DATA.get(`store:${slug}:data`),
+        env.SHOP_DATA.get("platform:custom_themes")
+      ]);
       if (!meta) {
         return Response.redirect(`${url.origin}/?notfound=${encodeURIComponent(slug)}`, 302);
       }
+
+      const parsedData = rawData ? JSON.parse(rawData) : {};
+      const customThemes = themesRaw ? JSON.parse(themesRaw) : {};
+      const settings = normalizeShopSettings(parsedData.shopSettings, meta.storeName);
+
+      const CORE_THEME_COLORS = {
+        pink: "#d85a82", minimal: "#1e293b", slate: "#1d4ed8", forest: "#1b4332",
+        obsidian: "#eab308", valentine: "#e11d48", halloween: "#f97316", christmas: "#b91c1c"
+      };
+      const themeKey = settings.siteTheme || "pink";
+      const themeHex = CORE_THEME_COLORS[themeKey] || customThemes[themeKey]?.primary || "#d85a82";
+
+      const shopTitle = `${settings.storeName} | Official Store`;
+      const shopDesc = (settings.welcomeText || "Handmade goods and boutique favorites.").replace(/\s+/g, " ").trim().slice(0, 200);
+      const shopUrl = `${url.origin}/${slug}`;
+
+      // Priority: Custom Banner -> First Product Photo -> Fallback Logo
+      const rawBanner = settings.bannerUrl && !settings.bannerUrl.includes("placehold.co") ? settings.bannerUrl : "";
+      const firstProdImg = (parsedData.products || []).find(p => p.image && !p.image.includes("placehold.co"))?.image || "";
+      const chosenImg = rawBanner || firstProdImg || `${url.origin}/favicon.png.png`;
+      const shopImage = chosenImg.startsWith("http") ? chosenImg : `${url.origin}${chosenImg.startsWith("/") ? "" : "/"}${chosenImg}`;
+
       const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
       const headers = new Headers(assetRes.headers);
       headers.set("Cache-Control", "no-store, must-revalidate");
-      return new Response(assetRes.body, { status: assetRes.status, headers });
+
+      const rewritten = new HTMLRewriter()
+        .on("title", { element(el) { el.setInnerContent(shopTitle); } })
+        .on('link[rel="canonical"]', { element(el) { el.setAttribute("href", shopUrl); } })
+        .on('meta[name="description"]', { element(el) { el.setAttribute("content", shopDesc); } })
+        .on('meta[name="theme-color"]', { element(el) { el.setAttribute("content", themeHex); } })
+        .on('meta[property="og:site_name"]', { element(el) { el.setAttribute("content", settings.storeName); } })
+        .on('meta[property="og:title"]', { element(el) { el.setAttribute("content", shopTitle); } })
+        .on('meta[property="og:description"]', { element(el) { el.setAttribute("content", shopDesc); } })
+        .on('meta[property="og:image"]', { element(el) { el.setAttribute("content", shopImage); } })
+        .on('meta[property="og:image:alt"]', { element(el) { el.setAttribute("content", `${settings.storeName} Banner`); } })
+        .on('meta[property="og:url"]', { element(el) { el.setAttribute("content", shopUrl); } })
+        .on('meta[name="twitter:title"]', { element(el) { el.setAttribute("content", shopTitle); } })
+        .on('meta[name="twitter:description"]', { element(el) { el.setAttribute("content", shopDesc); } })
+        .on('meta[name="twitter:image"]', { element(el) { el.setAttribute("content", shopImage); } })
+        .transform(assetRes);
+
+      return new Response(rewritten.body, { status: assetRes.status, headers });
     }
 
     if (url.pathname === "/" || url.pathname === "") {
