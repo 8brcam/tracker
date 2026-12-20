@@ -2759,10 +2759,18 @@
             const savedMeta = JSON.parse(localStorage.getItem('promo_meta_' + STORE_SLUG) || 'null');
             const isValidSaved = savedMeta && appliedPromoCode && savedMeta.token === appliedPromoCode && Date.now() < savedMeta.expiresAt;
             const isDigitalGift = isValidSaved && savedMeta.rewardType === 'digital_product';
-            const pctMatch = (isValidSaved && !isDigitalGift) ? String(savedMeta.discountText || '').match(/(\d+(?:\.\d+)?)/) : null;
-            const pct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
+                        const pctMatch = (isValidSaved && !isDigitalGift) ? String(savedMeta.discountText || '').match(/(\d+(?:\.\d+)?)/) : null;
+            const gamePct = pctMatch ? Math.min(90, Math.max(1, Number(pctMatch[1]))) : 0;
 
-            if (isDigitalGift && basket.some(b => b.isFreeGift)) {
+            const activeVipTierObj = (liveActiveMember && liveMembershipConfig?.enabled)
+                ? (liveMembershipConfig.tiers || []).find(t => Number(t.level) === Number(liveActiveMember.tier))
+                : null;
+            const vipPct = activeVipTierObj ? Math.min(90, Math.max(0, Number(activeVipTierObj.discountPct || 0))) : 0;
+            const vipFreeShip = Boolean(activeVipTierObj?.freeShipping);
+            const bestPct = Math.max(gamePct, vipPct);
+            const isVipBest = vipPct > 0 && vipPct >= gamePct;
+
+            if (isDigitalGift && basket.some(b => b.isFreeGift) && bestPct <= 0) {
                 if (discRow) discRow.style.display = 'none';
                 if (statusEl) {
                     statusEl.style.display = 'block';
@@ -2771,18 +2779,22 @@
                         ? 'Add any paid item to your basket to check out with your free digital prize!'
                         : `Free digital prize "${savedMeta.freeProductName || 'Gift'}" included!`;
                 }
-            } else if (isValidSaved && pct > 0) {
-                const savings = total * (pct / 100);
+            } else if (bestPct > 0) {
+                const savings = total * (bestPct / 100);
                 finalTotal = Math.max(0, total - savings);
                 if (discRow) {
                     discRow.style.display = 'flex';
-                    document.getElementById('basketDiscountLabel').innerText = `Game Reward (${pct}% Off):`;
+                    document.getElementById('basketDiscountLabel').innerText = isVipBest
+                        ? `${liveActiveMember.tierName || 'VIP'} (${bestPct}% Off):`
+                        : `Game Reward (${bestPct}% Off):`;
                     document.getElementById('basketDiscountAmount').innerText = `-${sym}${savings.toFixed(2)}`;
                 }
                 if (statusEl) {
                     statusEl.style.display = 'block';
                     statusEl.style.color = '#16a34a';
-                    statusEl.innerText = ` Game reward ${appliedPromoCode} (${pct}% off) active!`;
+                    statusEl.innerText = isVipBest
+                        ? `${liveActiveMember.tierName || 'VIP'} (${bestPct}% off${vipFreeShip ? ' + Free Shipping' : ''}) active!`
+                        : `Game reward ${appliedPromoCode} (${bestPct}% off) active!`;
                 }
             } else {
                 if (appliedPromoCode) {
@@ -2790,12 +2802,18 @@
                     localStorage.removeItem('promo_' + STORE_SLUG);
                     localStorage.removeItem('promo_meta_' + STORE_SLUG);
                 }
-                 if (basket.some(b => b.isFreeGift)) {
+                if (basket.some(b => b.isFreeGift)) {
                     basket = basket.filter(b => !b.isFreeGift);
                     localStorage.setItem('basket_' + STORE_SLUG, JSON.stringify(basket));
                 }
                 if (discRow) discRow.style.display = 'none';
-                if (statusEl) statusEl.style.display = 'none';
+                if (vipFreeShip && statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.style.color = '#16a34a';
+                    statusEl.innerText = `${liveActiveMember.tierName || 'VIP'} Free Shipping unlocked!`;
+                } else if (statusEl) {
+                    statusEl.style.display = 'none';
+                }
             }
 
             const noteInput = document.getElementById('basketOrderNoteInput');
@@ -2805,6 +2823,12 @@
 
             document.getElementById('basketTotal').innerText = sym + finalTotal.toFixed(2);
             updateShippingBanner(finalTotal);
+            if (vipFreeShip) {
+                const shipText = document.getElementById('shipping-text');
+                const shipBar = document.getElementById('shipping-progress-bar');
+                if (shipText) shipText.innerHTML = `You've unlocked <strong>Free VIP Shipping!</strong>`;
+                if (shipBar) shipBar.style.width = '100%';
+            }
         }
 
                 let liveCustomGameReward = null;
