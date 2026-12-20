@@ -2848,7 +2848,18 @@
                     body: JSON.stringify({ productId })
                 });
                 const data = await res.json();
-                if (res.ok && data.url) {
+                    if (res.ok && data.url) {
+                    const ownedMap = getPurchasedDigitalMap();
+                    const prodObj = productDetails[String(productId)];
+                    ownedMap[String(productId)] = {
+                        url: data.url,
+                        name: data.name || prodObj?.name || "VIP Digital File",
+                        fileId: prodObj?.digitalFileId || "",
+                        expiresAt: Date.now() + 24 * 60 * 60 * 1000
+                    };
+                    localStorage.setItem("owned_digital_" + STORE_SLUG, JSON.stringify(ownedMap));
+                    renderStore();
+
                     const a = document.createElement("a");
                     a.href = data.url;
                     a.download = data.name || "";
