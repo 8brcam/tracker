@@ -2473,13 +2473,17 @@
                 const ownedFile = isDigital ? ownedDigital[String(item.id)] : null;
                 const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
                 const isOut = !isDigital && stock <= 0;
+                const reqTier = isDigital ? Number(item.memberTier || 0) : 0;
+                const unlockedByVip = reqTier > 0 && liveActiveMember && liveActiveMember.tier >= reqTier;
                 const stockLabel = isDigital
-                    ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">${ownedFile ? formatDaysLeft(ownedFile.expiresAt) : 'Digital Download'}</span>`
+                    ? unlockedByVip
+                        ? `<span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Free with VIP</span>`
+                        : reqTier > 0
+                            ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Free for Tier ${reqTier}+ VIP</span>`
+                            : `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">${ownedFile ? formatDaysLeft(ownedFile.expiresAt) : 'Digital Download'}</span>`
                     : (isOut 
                         ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
                         : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`);
-                                const reqTier = isDigital ? Number(item.memberTier || 0) : 0;
-                const unlockedByVip = reqTier > 0 && liveActiveMember && liveActiveMember.tier >= reqTier;
                 const actionBtnHtml = ownedFile
                     ? `<a href="${escapeHtml(ownedFile.url)}" download class="btn-pink" style="text-decoration:none; display:inline-block;">Download</a>`
                     : unlockedByVip
