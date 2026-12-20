@@ -1243,7 +1243,9 @@
                 <a href="#shop" class="nav-link">Shop</a>
                 <a href="#reviews" class="nav-link">Reviews</a>
                 <a href="#contact" class="nav-link">Contact</a>
+                <button type="button" id="navVipBtn" onclick="openVipClubModal()" style="display:none; background:linear-gradient(135deg, var(--primary-pink), var(--rose-gold)); color:#fff; border:none; padding:6px 13px; border-radius:99px; font-size:0.82rem; font-weight:600; cursor:pointer;">VIP Club</button>
                 <button class="basket-btn" onclick="toggleBasket()">
+
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M5 10l3.5-6"></path>
                         <path d="M19 10l-3.5-6"></path>
@@ -2145,6 +2147,15 @@
                 </div>
             </details>
 
+                        <!-- 2B. VIP CLUB & MEMBERSHIPS DRAWER (PRO ONLY) -->
+            <details class="ed-drawer" id="membershipDrawer">
+                <summary class="ed-drawer-summary">
+                    <span> VIP Club &amp; Memberships (0% Fee)</span>
+                    <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to expand </span>
+                </summary>
+                <div class="ed-drawer-body" id="editorMembershipBody"></div>
+            </details>
+
             <!-- 3. MINI-GAMES ARCADE DRAWER -->
             <details class="ed-drawer" id="miniGamesDrawer">
                 <summary class="ed-drawer-summary">
@@ -2444,9 +2455,12 @@
 
             renderCategoryBar();
 
-            const publicProducts = storeProducts.filter(
-                p => (p.category || '').trim().toUpperCase() !== 'HIDE'
-            );
+            const publicProducts = storeProducts.filter(p => {
+                const isHidden = (p.category || '').trim().toUpperCase() === 'HIDE';
+                const reqTier = Number(p.memberTier || 0);
+                if (isHidden && !(liveActiveMember && reqTier > 0 && liveActiveMember.tier >= reqTier)) return false;
+                return true;
+            });
 
            const visibleProducts = activeCategory === 'All'
                 ? publicProducts
@@ -2464,13 +2478,19 @@
                     : (isOut 
                         ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
                         : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`);
+                                const reqTier = isDigital ? Number(item.memberTier || 0) : 0;
+                const unlockedByVip = reqTier > 0 && liveActiveMember && liveActiveMember.tier >= reqTier;
                 const actionBtnHtml = ownedFile
                     ? `<a href="${escapeHtml(ownedFile.url)}" download class="btn-pink" style="text-decoration:none; display:inline-block;">Download</a>`
-                    : `<button class="btn-pink" 
-                        ${isOut ? 'disabled style="background:#ccc; cursor:not-allowed;"' : ''} 
-                        onclick="addToBasket('${item.id}')">
-                        ${isOut ? 'Sold Out' : 'Add to Basket'}
-                    </button>`;
+                    : unlockedByVip
+                        ? `<button type="button" class="btn-pink" onclick="downloadVipProduct('${item.id}', this)">VIP Download</button>`
+                        : reqTier > 0 && Number(item.price) <= 0
+                            ? `<button type="button" class="btn-pink" onclick="openVipClubModal()">Tier ${reqTier}+ Only</button>`
+                            : `<button class="btn-pink" 
+                                ${isOut ? 'disabled style="background:#ccc; cursor:not-allowed;"' : ''} 
+                                onclick="addToBasket('${item.id}')">
+                                ${isOut ? 'Sold Out' : 'Add to Basket'}
+                            </button>`;
                 return `
                 <div class="product-card" id="${item.id}" style="${isOut ? 'opacity:0.75;' : ''}">
                     <div class="clickable-area" onclick="openModal('${item.id}')">
@@ -2783,9 +2803,131 @@
             updateShippingBanner(finalTotal);
         }
 
-        let liveCustomGameReward = null;
+                let liveCustomGameReward = null;
         let liveCustomGameRewards = {};
+        let liveMembershipConfig = { enabled: false, tiers: [] };
+        let liveActiveMember = null;
         let appliedPromoCode = localStorage.getItem('promo_' + STORE_SLUG) || '';
+
+        async function downloadVipProduct(productId, btn) {
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Unlocking...";
+            try {
+                const res = await fetch(apiUrl("/api/membership/download"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ productId })
+                });
+                const data = await res.json();
+                if (res.ok && data.url) {
+                    const a = document.createElement("a");
+                    a.href = data.url;
+                    a.download = data.name || "";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                } else {
+                    showBoutiqueNotice("VIP Download", data.error || "Could not unlock file.");
+                }
+            } catch (e) {
+                showBoutiqueNotice("Error", "Connection error.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
+        }
+
+        async function openVipPortal(btn) {
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Opening Stripe...";
+            try {
+                const res = await fetch(apiUrl("/api/membership/portal"), { method: "POST" });
+                const data = await res.json();
+                if (data.url) window.location.href = data.url;
+                else showBoutiqueNotice("Subscription Portal", data.error || "Check your Stripe receipt email to manage your subscription.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
+        }
+
+        function openVipClubModal() {
+            const m = document.getElementById("vipClubModal");
+            if (!m) return;
+            const sym = getCurrencySymbol();
+            document.getElementById("vipModalTitle").textContent = liveMembershipConfig.title || "VIP Club";
+            document.getElementById("vipModalSub").textContent = liveMembershipConfig.subtitle || "Join for exclusive digital drops & VIP perks!";
+
+            const statusBox = document.getElementById("vipMemberStatusBox");
+            if (liveActiveMember) {
+                statusBox.innerHTML = `<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:10px;border-radius:12px;font-size:0.84rem;margin-bottom:12px;">
+                    Unlocked as <strong>${escapeHtml(liveActiveMember.email)}</strong> (<strong>${escapeHtml(liveActiveMember.tierName || 'Tier ' + liveActiveMember.tier)}</strong>) — your VIP downloads &amp; perks are active!
+                    <div style="margin-top:6px;"><button type="button" onclick="openVipPortal(this)" style="background:#fff;border:1px solid #166534;color:#166534;padding:3px 10px;border-radius:99px;font-size:0.74rem;font-weight:600;cursor:pointer;">Manage / Cancel Subscription</button></div>
+                </div>`;
+            } else {
+                statusBox.innerHTML = "";
+            }
+
+            const tiersWrap = document.getElementById("vipTiersList");
+            tiersWrap.innerHTML = (liveMembershipConfig.tiers || []).map(t => {
+                const isCurrent = liveActiveMember && Number(liveActiveMember.tier) === Number(t.level);
+                const perks = String(t.perks || "").split("\n").map(s => s.trim()).filter(Boolean);
+                if (Number(t.discountPct) > 0) perks.unshift(`${t.discountPct}% off all shop orders`);
+                if (t.freeShipping) perks.unshift(`Free shipping on all orders`);
+                return `<div style="background:var(--bg-color);border:1.5px solid ${isCurrent ? '#16a34a' : 'var(--soft-pink)'};border-radius:14px;padding:14px;margin-bottom:10px;text-align:left;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong style="font-size:1.05rem;color:var(--text-dark);">${escapeHtml(t.name || 'Tier ' + t.level)}</strong>
+                        <span style="font-weight:700;color:var(--primary-pink);font-size:1.05rem;">${sym}${Number(t.price || 5).toFixed(2)}/mo</span>
+                    </div>
+                    ${perks.length ? `<ul style="margin:0 0 10px 18px;font-size:0.84rem;color:var(--text-muted);">${perks.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
+                    <button type="button" class="btn-pink" style="width:100%;padding:9px;" ${isCurrent ? 'disabled' : ''} onclick="subscribeVipTier(${t.level}, this)">
+                        ${isCurrent ? 'Current Active Tier' : 'Join ' + escapeHtml(t.name || 'Tier ' + t.level)}
+                    </button>
+                </div>`;
+            }).join("");
+
+            m.style.display = "flex";
+        }
+
+        async function subscribeVipTier(tierLevel, btn) {
+            btn.disabled = true;
+            btn.innerText = "Connecting to Stripe...";
+            try {
+                const res = await fetch(apiUrl("/api/membership/subscribe"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ tierLevel })
+                });
+                const data = await res.json();
+                if (data.url) window.location.href = data.url;
+                else { showBoutiqueNotice("Membership", data.error || "Unable to start checkout."); btn.disabled = false; }
+            } catch (e) {
+                btn.disabled = false;
+            }
+        }
+
+        async function sendVipMagicLink(e) {
+            e.preventDefault();
+            const email = document.getElementById("vipMagicEmailInput").value.trim();
+            const msg = document.getElementById("vipMagicMsg");
+            const btn = document.getElementById("vipMagicBtn");
+            btn.disabled = true;
+            btn.innerText = "Sending...";
+            try {
+                await fetch(apiUrl("/api/membership/magic-link"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email })
+                });
+                msg.style.display = "block";
+                msg.innerText = "If an active membership matches that email, a 1-tap unlock link is on its way to your inbox!";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Email Me Access Link";
+            }
+        }
 
         function updateShippingBanner(cartSubtotal) {
             const FREE_SHIPPING_THRESHOLD = 50.00;
@@ -2962,7 +3104,13 @@
                     if (Array.isArray(data.deliveredCustoms)) liveDeliveredCustoms = data.deliveredCustoms;
                     liveCustomGameReward = data.customGameReward || null;
                     liveCustomGameRewards = data.customGameRewards || {};
-
+                    liveMembershipConfig = data.membershipConfig || { enabled: false, tiers: [] };
+                    liveActiveMember = data.activeMember || null;
+                    const navVipBtn = document.getElementById("navVipBtn");
+                    if (navVipBtn) {
+                        navVipBtn.style.display = liveMembershipConfig.enabled ? "inline-block" : "none";
+                        navVipBtn.innerText = liveActiveMember ? `VIP Tier ${liveActiveMember.tier}` : (liveMembershipConfig.title || "VIP Club");
+                    }
                                         if (data.shopSettings) {
                         shopSettings = { ...shopSettings, ...data.shopSettings };
                     }
@@ -3612,14 +3760,24 @@
                                             ${item.digitalFileName ? `Attached: <strong style="color:#16a34a;">${escapeHtml(item.digitalFileName)}</strong>` : 'Upload the PDF, image, or ZIP file buyers get after checkout (max 20MB).'}
                                         </div>
                                     </div>
-                                    <label class="btn-pink" style="padding:7px 15px; font-size:0.8rem; cursor:pointer; flex-shrink:0;">
+                                     <label class="btn-pink" style="padding:7px 15px; font-size:0.8rem; cursor:pointer; flex-shrink:0;">
                                         ${item.digitalFileId ? 'Replace File' : 'Attach File'}
                                         <input type="file" accept=".pdf,.zip,.png,.jpg,.jpeg" style="display:none;" onchange="handleDigitalProductUpload(event, ${idx})">
                                     </label>
                                 </div>
                                 <div id="digUploadStatus-${idx}" style="font-size:0.72rem; color:#16a34a; font-weight:600; margin-top:4px;"></div>
+                                <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #e5c5ce;">
+                                    <label class="ed-label" style="margin-top:0;">VIP Membership Access (Optional)</label>
+                                    <select class="ed-input" onchange="editorItems[${idx}].memberTier = Number(this.value) || 0; markEditorDirty();">
+                                        <option value="0" ${!item.memberTier ? 'selected' : ''}>Public (Paid by Everyone)</option>
+                                        <option value="1" ${Number(item.memberTier) === 1 ? 'selected' : ''}>Free for Tier 1+ Members</option>
+                                        <option value="2" ${Number(item.memberTier) === 2 ? 'selected' : ''}>Free for Tier 2+ Members</option>
+                                        <option value="3" ${Number(item.memberTier) === 3 ? 'selected' : ''}>Free for Tier 3+ Members</option>
+                                        <option value="4" ${Number(item.memberTier) === 4 ? 'selected' : ''}>Free for Tier 4+ Members</option>
+                                        <option value="5" ${Number(item.memberTier) === 5 ? 'selected' : ''}>Free for Tier 5 Only</option>
+                                    </select>
+                                </div>
                             </div>
-
                             <!-- STEP 2: CANVA LISTING PHOTOS (UP TO 3) + OPTIONAL WATERMARK -->
                             <div style="background:#fdf6f8; border:1.5px solid #e5c5ce; border-radius:12px; padding:12px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
@@ -4369,6 +4527,7 @@
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
             editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
             editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
+            editorMembersList = JSON.parse(JSON.stringify(data.membersList || []));
                         if (data.platformThemes && typeof data.platformThemes === 'object') {
                 livePlatformThemes = data.platformThemes;
                 Object.assign(SITE_THEMES, data.platformThemes);
@@ -5335,8 +5494,108 @@
         if (gamesTog) gamesTog.checked = editorSettings.gamesSectionEnabled !== false;
         renderThemeEditorControls();
         renderAnnouncementsEditor();
-        renderMiniGamesEditor();
+                renderMiniGamesEditor();
         renderSocialLinksEditor();
+        renderMembershipEditor();
+    }
+
+    let editorMembersList = [];
+
+    function addMembershipTier() {
+        const tiers = editorSettings.membership.tiers;
+        if (tiers.length >= 5) return;
+        const nextLevel = tiers.length + 1;
+        tiers.push({
+            level: nextLevel,
+            enabled: true,
+            name: `Tier ${nextLevel} VIP`,
+            price: nextLevel * 5,
+            discountPct: 10,
+            freeShipping: true,
+            perks: `Everything in Tier ${nextLevel - 1}\nExclusive monthly perk`
+        });
+        markEditorDirty();
+        renderMembershipEditor();
+    }
+
+    function removeMembershipTier(idx) {
+        const tiers = editorSettings.membership.tiers;
+        if (tiers.length <= 1) return;
+        tiers.splice(idx, 1);
+        tiers.forEach((t, i) => { t.level = i + 1; });
+        markEditorDirty();
+        renderMembershipEditor();
+    }
+
+    function renderMembershipEditor() {
+        const wrap = document.getElementById("editorMembershipBody");
+        if (!wrap) return;
+        const isPro = Boolean(window._lastLoadedBilling?.isPro);
+        if (!isPro) {
+            wrap.innerHTML = `<div style="text-align:center;padding:12px;">
+                <p style="font-size:0.85rem;color:#3a2e32;margin-bottom:10px;">Launch your own <strong>VIP Club</strong> (up to 5 tiers) with <strong>0% platform commission</strong> on Pro ($20/mo)!</p>
+                <button type="button" class="btn-pink" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button>
+            </div>`;
+            return;
+        }
+        if (!editorSettings.membership) {
+            editorSettings.membership = {
+                enabled: false,
+                title: "VIP Club",
+                subtitle: "Join for monthly digital drops & VIP perks!",
+                tiers: [
+                    { level: 1, enabled: true, name: "VIP Member", price: 5, discountPct: 10, freeShipping: false, perks: "10% off all shop orders\nMonthly digital freebie" }
+                ]
+            };
+        }
+        const m = editorSettings.membership;
+        const activeMembers = (editorMembersList || []).filter(x => x.status === "active");
+        const emailsCsv = activeMembers.map(x => x.email).join(", ");
+
+        wrap.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div>
+                    <strong style="font-size:0.9rem;color:#3a2e32;">Enable VIP Club on Storefront</strong>
+                    <div style="font-size:0.74rem;color:#7a666d;">Off by default — turn on to show VIP Club in your top menu.</div>
+                </div>
+                <label class="ed-toggle-switch"><input type="checkbox" ${m.enabled ? "checked" : ""} onchange="editorSettings.membership.enabled = this.checked; markEditorDirty();"><span class="ed-toggle-slider"></span></label>
+            </div>
+            <div class="ed-row-2" style="margin-bottom:10px;">
+                <div><label class="ed-label" style="margin-top:0;">Club Name</label><input class="ed-input" value="${escapeHtml(m.title)}" oninput="editorSettings.membership.title = this.value; markEditorDirty();"></div>
+                <div><label class="ed-label" style="margin-top:0;">Tagline</label><input class="ed-input" value="${escapeHtml(m.subtitle)}" oninput="editorSettings.membership.subtitle = this.value; markEditorDirty();"></div>
+            </div>
+            ${m.tiers.map((t, i) => `
+                <div style="background:#fdf6f8;border:1px solid #e5c5ce;border-radius:12px;padding:10px;margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong style="color:#d85a82;font-size:0.86rem;">Tier ${t.level}</strong>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <label class="ed-toggle-switch" style="width:40px;height:22px;"><input type="checkbox" ${t.enabled !== false ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].enabled = this.checked; markEditorDirty();"><span class="ed-toggle-slider"></span></label>
+                            ${m.tiers.length > 1 ? `<button type="button" onclick="removeMembershipTier(${i})" style="background:none;border:none;color:#c04055;font-size:0.76rem;text-decoration:underline;cursor:pointer;">Remove</button>` : ""}
+                        </div>
+                    </div>
+                    <div class="ed-row-3" style="margin-bottom:6px;">
+                        <div><label class="ed-label" style="margin-top:0;">Tier Name</label><input class="ed-input" value="${escapeHtml(t.name)}" oninput="editorSettings.membership.tiers[${i}].name = this.value; markEditorDirty();"></div>
+                        <div><label class="ed-label" style="margin-top:0;">Price/mo</label><input class="ed-input" type="number" step="0.01" min="1" value="${t.price}" oninput="editorSettings.membership.tiers[${i}].price = parseFloat(this.value)||5; markEditorDirty();"></div>
+                        <div><label class="ed-label" style="margin-top:0;">Shop % Off</label><select class="ed-input" onchange="editorSettings.membership.tiers[${i}].discountPct = Number(this.value)||0; markEditorDirty();">
+                            ${[0, 5, 10, 15, 20, 25, 30].map(p => `<option value="${p}" ${Number(t.discountPct) === p ? 'selected' : ''}>${p === 0 ? 'None' : p + '% Off'}</option>`).join("")}
+                        </select></div>
+                    </div>
+                    <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;margin-bottom:6px;cursor:pointer;">
+                        <input type="checkbox" ${t.freeShipping ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].freeShipping = this.checked; markEditorDirty();"> Free Shipping on All Orders
+                    </label>
+                    <label class="ed-label" style="margin-top:0;">Perks List (1 per line — write anything you want to offer!)</label>
+                    <textarea class="ed-textarea" style="height:54px;" oninput="editorSettings.membership.tiers[${i}].perks = this.value; markEditorDirty();">${escapeHtml(t.perks || "")}</textarea>
+                </div>
+            `).join("")}
+            ${m.tiers.length < 5 ? `<div style="text-align:center;margin-bottom:10px;"><button type="button" onclick="addMembershipTier()" style="background:#fff;border:1.5px solid #d85a82;color:#d85a82;padding:6px 16px;border-radius:99px;font-size:0.8rem;font-weight:600;cursor:pointer;">+ Add Another Tier (${m.tiers.length}/5)</button></div>` : ""}
+            <div style="background:#fff;border:1px solid #e5c5ce;border-radius:10px;padding:10px;margin-top:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <strong style="font-size:0.84rem;">Active Members (${activeMembers.length})</strong>
+                    ${activeMembers.length ? `<button type="button" onclick="navigator.clipboard.writeText('${escapeHtml(emailsCsv)}');this.innerText='Copied!'" style="background:#fff0f5;border:1px solid #d85a82;color:#d85a82;padding:3px 10px;border-radius:12px;font-size:0.74rem;font-weight:600;cursor:pointer;">Copy All Emails</button>` : ""}
+                </div>
+                ${activeMembers.length ? activeMembers.map(x => `<div style="font-size:0.78rem;padding:4px 0;border-bottom:1px dashed #f8dce4;"><strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.email)}) &bull; ${escapeHtml(x.tierName || 'Tier ' + x.tier)}</div>`).join("") : `<div style="font-size:0.78rem;color:#7a666d;">No active members yet.</div>`}
+            </div>
+        `;
     }
 
         function renderSocialLinksEditor() {
@@ -6254,7 +6513,26 @@
                         loadLiveStore();
 </script> 
 
+<div class="modal-overlay" id="vipClubModal" style="z-index: 2650;" onclick="if(event.target.id==='vipClubModal') this.style.display='none'">
+    <div class="modal-box" style="max-width: 460px; grid-template-columns: 1fr; padding: 26px 22px; text-align: center;">
+        <button type="button" class="modal-close" onclick="document.getElementById('vipClubModal').style.display='none'">&times;</button>
+        <h3 id="vipModalTitle" style="font-family:'Playfair Display',serif;color:var(--primary-pink);font-size:1.6rem;margin-bottom:4px;">VIP Club</h3>
+        <p id="vipModalSub" style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;"></p>
+        <div id="vipMemberStatusBox"></div>
+        <div id="vipTiersList"></div>
+        <div style="border-top:1.5px dashed var(--soft-pink);padding-top:14px;margin-top:12px;">
+            <strong style="font-size:0.86rem;color:var(--text-dark);display:block;margin-bottom:4px;">Already a Member?</strong>
+            <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:8px;">Enter your email for a 1-tap unlock link (no password needed!).</p>
+            <form onsubmit="sendVipMagicLink(event)" style="display:flex;gap:6px;">
+                <input type="email" id="vipMagicEmailInput" class="ed-input" required placeholder="you@example.com" style="margin:0;">
+                <button type="submit" id="vipMagicBtn" class="btn-pink" style="white-space:nowrap;padding:8px 14px;font-size:0.8rem;">Email Me Access Link</button>
+            </form>
+            <div id="vipMagicMsg" style="display:none;font-size:0.78rem;color:#16a34a;font-weight:600;margin-top:8px;"></div>
+        </div>
+    </div>
+</div>
 <div id="boutiquePrintArea"></div>
+
 <style id="dynamicPagePrintStyle"></style>
 
 <div class="modal-overlay" id="printCustomizeModal" style="z-index: 2690;" onclick="if(event.target.id==='printCustomizeModal') closePrintCustomizeModal()">
