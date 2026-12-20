@@ -2313,7 +2313,34 @@ export default {
           shopSettings: normalizedSettings,
         };
 
-                const cleanData = await extractImagesToKV(env, slug, newData);
+        const cleanData = await extractImagesToKV(env, slug, newData);
+
+        // Auto-delete any old R2 images or digital files no longer used by this shop
+        const collectUsedKeys = (obj, set = new Set()) => {
+          if (!obj || typeof obj !== "object") return set;
+          if (Array.isArray(obj)) {
+            obj.forEach((v) => collectUsedKeys(v, set));
+            return set;
+          }
+          for (const [k, v] of Object.entries(obj)) {
+            if (k === "digitalFileId" && typeof v === "string" && v) {
+              set.add(`digital/${slug}/${v}`);
+            } else if (typeof v === "string" && v.startsWith(`/${slug}/img/`)) {
+              set.add(`img/${slug}/${v.slice(`/${slug}/img/`.length)}`);
+            } else {
+              collectUsedKeys(v, set);
+            }
+          }
+          return set;
+        };
+
+        const oldUsed = collectUsedKeys(existingData);
+        const newUsed = collectUsedKeys(cleanData);
+        const orphanedKeys = [...oldUsed].filter((key) => !newUsed.has(key));
+        if (orphanedKeys.length > 0) {
+          await env.MEDIA_BUCKET.delete(orphanedKeys);
+        }
+
         await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       }
@@ -3543,28 +3570,27 @@ export default {
         }
       }
 
-      // 9B. UPLOAD PRIVATE DIGITAL FILE TO R2 (POST /s/<slug>/api/admin/upload-digital)
+        // 9B. UPLOAD PRIVATE DIGITAL FILE TO R2 (POST /s/<slug>/api/admin/upload-digital)
       if (subPath === "/api/admin/upload-digital" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
           if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-          const body = await request.json();
-          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, "");
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
-          const { fileName, mime, dataUrl } = body;
-          if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
-            return new Response(JSON.stringify({ error: "Invalid file data." }), { status: 400, headers: jsonHeaders });
+          const formData = await request.formData();
+          const file = formData.get("file");
+          if (!file || typeof file === "string") {
+            return new Response(JSON.stringify({ error: "No file uploaded." }), { status: 400, headers: jsonHeaders });
           }
           const fileId = `dig_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-          const cleanName = String(fileName || "digital-product").slice(0, 120);
-          const cleanMime = String(mime || "application/octet-stream").slice(0, 80);
-          const { bytes } = dataUrlToBinary(dataUrl);
-          await env.MEDIA_BUCKET.put(`digital/${slug}/${fileId}`, bytes, {
+          const cleanName = String(file.name || "digital-product").slice(0, 120);
+          const cleanMime = String(file.type || "application/octet-stream").slice(0, 80);
+          await env.MEDIA_BUCKET.put(`digital/${slug}/${fileId}`, file.stream(), {
             httpMetadata: { contentType: cleanMime },
             customMetadata: { fileName: cleanName }
           });
-          return new Response(JSON.stringify({ success: true, fileId, fileName }), { headers: jsonHeaders });
+          return new Response(JSON.stringify({ success: true, fileId, fileName: cleanName }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
