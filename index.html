@@ -3203,8 +3203,8 @@
                 renderEditor();
             });
         }
-            function copyProductLink(id, btn) {
-            const fullUrl = window.location.origin + "/" + STORE_SLUG + "#" + id;
+         function copyProductLink(id, btn) {
+            const fullUrl = window.location.origin + "/" + STORE_SLUG + "?product=" + encodeURIComponent(id);
             navigator.clipboard.writeText(fullUrl).then(() => {
                 const origText = btn.innerText;
                 btn.innerText = "✓ Copied Link!";
@@ -3957,11 +3957,14 @@
             }
         }
 
-            function checkUrlHash() {
+          function checkUrlHash() {
             const hashId = window.location.hash.replace('#', '');
+            const queryProdId = new URLSearchParams(window.location.search).get('product');
             if (hashId === 'admin' || hashId === 'cashqueen') {
                 clearCashqueenHash();
                 openSecretEditor();
+            } else if (queryProdId && productDetails[queryProdId]) {
+                openModal(queryProdId);
             } else if (hashId && productDetails[hashId]) {
                 openModal(hashId);
             }
