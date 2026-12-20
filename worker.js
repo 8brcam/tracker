@@ -3310,27 +3310,45 @@ export default {
       const chosenImg = prodImg || rawBanner || firstProdImg || `${url.origin}/favicon.png.png`;
       const shopImage = chosenImg.startsWith("http") ? chosenImg : `${url.origin}${chosenImg.startsWith("/") ? "" : "/"}${chosenImg}`;
 
+            const escAttr = (s) => String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
       const assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`));
-      const headers = new Headers(assetRes.headers);
-      headers.set("Cache-Control", "no-store, must-revalidate");
+      let html = await assetRes.text();
 
-      const rewritten = new HTMLRewriter()
-        .on("title", { element(el) { el.setInnerContent(shopTitle); } })
-        .on('link[rel="canonical"]', { element(el) { el.setAttribute("href", shopUrl); } })
-        .on('meta[name="description"]', { element(el) { el.setAttribute("content", shopDesc); } })
-        .on('meta[name="theme-color"]', { element(el) { el.setAttribute("content", themeHex); } })
-        .on('meta[property="og:site_name"]', { element(el) { el.setAttribute("content", settings.storeName); } })
-        .on('meta[property="og:title"]', { element(el) { el.setAttribute("content", shopTitle); } })
-        .on('meta[property="og:description"]', { element(el) { el.setAttribute("content", shopDesc); } })
-        .on('meta[property="og:image"]', { element(el) { el.setAttribute("content", shopImage); } })
-        .on('meta[property="og:image:alt"]', { element(el) { el.setAttribute("content", `${settings.storeName} Banner`); } })
-        .on('meta[property="og:url"]', { element(el) { el.setAttribute("content", shopUrl); } })
-        .on('meta[name="twitter:title"]', { element(el) { el.setAttribute("content", shopTitle); } })
-        .on('meta[name="twitter:description"]', { element(el) { el.setAttribute("content", shopDesc); } })
-        .on('meta[name="twitter:image"]', { element(el) { el.setAttribute("content", shopImage); } })
-        .transform(assetRes);
+      const dynamicHeadTags = `
+    <title>${escAttr(shopTitle)}</title>
+    <meta name="description" content="${escAttr(shopDesc)}">
+    <meta name="theme-color" content="${escAttr(themeHex)}">
+    <link rel="canonical" href="${escAttr(shopUrl)}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="${escAttr(settings.storeName)}">
+    <meta property="og:title" content="${escAttr(shopTitle)}">
+    <meta property="og:description" content="${escAttr(shopDesc)}">
+    <meta property="og:image" content="${escAttr(shopImage)}">
+    <meta property="og:image:alt" content="${escAttr(settings.storeName)} Banner">
+    <meta property="og:url" content="${escAttr(shopUrl)}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${escAttr(shopTitle)}">
+    <meta name="twitter:description" content="${escAttr(shopDesc)}">
+    <meta name="twitter:image" content="${escAttr(shopImage)}">`;
 
-      return new Response(rewritten.body, { status: assetRes.status, headers });
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/i, "")
+        .replace(/<link[^>]+rel=["']canonical["'][^>]*>/gi, "")
+        .replace(/<meta[^>]+(?:name|property)=["'](?:description|theme-color|og:[^"']+|twitter:[^"']+)["'][^>]*>/gi, "")
+        .replace(/<head>/i, `<head>\n${dynamicHeadTags}`);
+
+      return new Response(html, {
+        status: assetRes.status,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store, must-revalidate"
+        }
+      });
     }
 
     if (url.pathname === "/" || url.pathname === "") {
