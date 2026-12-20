@@ -3196,7 +3196,26 @@ export default {
 
           const dlToken = `vip_${Date.now()}_${crypto.randomUUID().slice(0, 12)}`;
           await env.SHOP_DATA.put(`dl_token:${slug}:${dlToken}`, JSON.stringify({ fileId: prod.digitalFileId, memberEmail: mRec.email }), { expirationTtl: 86400 });
-          return new Response(JSON.stringify({ url: `/${slug}/download/${dlToken}`, name: prod.name }), { headers: jsonHeaders });
+          const dlUrl = `/${slug}/download/${dlToken}`;
+
+          const mailThrottleKey = `vip_dl_mail:${slug}:${mRec.email}:${prod.id}`;
+          if (!(await env.SHOP_DATA.get(mailThrottleKey))) {
+            await env.SHOP_DATA.put(mailThrottleKey, "1", { expirationTtl: 3600 });
+            const storeName = storeData.shopSettings?.storeName || meta.storeName || slug;
+            const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            await sendEmail(env, {
+              to: mRec.email,
+              subject: `Your VIP Download: ${prod.name} (${storeName})`,
+              html: `<div style="font-family:sans-serif;max-width:460px;margin:auto;padding:24px;border:1px solid #f8dce4;border-radius:16px;text-align:center;">
+                <h2 style="color:#d85a82;margin-top:0;">Your VIP Download Is Ready!</h2>
+                <p>Here is a backup link to download <strong>${esc(prod.name)}</strong> from <strong>${esc(storeName)}</strong>:</p>
+                <p style="margin:22px 0;"><a href="${url.origin}${dlUrl}" style="background:#d85a82;color:#fff;padding:12px 24px;border-radius:99px;text-decoration:none;font-weight:bold;">Download ${esc(prod.name)}</a></p>
+                <p style="font-size:12px;color:#7a666d;">This backup link stays active for 24 hours, and you can also re-download anytime directly on the shop page.</p>
+              </div>`
+            });
+          }
+
+          return new Response(JSON.stringify({ url: dlUrl, name: prod.name }), { headers: jsonHeaders });
         } catch (err) {
           return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
         }
