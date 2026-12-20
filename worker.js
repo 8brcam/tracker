@@ -753,13 +753,24 @@ export default {
           const tier = Number(obj.metadata.member_tier) || 1;
           const tierName = String(obj.metadata.member_tier_name || `Tier ${tier}`);
           const email = String(obj.customer_details?.email || obj.customer_email || "").trim().toLowerCase();
-          const name = String(obj.customer_details?.name || "VIP Member").trim();
+          const ship = obj.collected_information?.shipping_details || obj.shipping_details || {};
+          const name = String(ship.name || obj.customer_details?.name || "VIP Member").trim();
+          const addr = ship.address || obj.customer_details?.address || {};
+          const shippingAddress = addr.line1
+            ? [
+                addr.line1,
+                addr.line2,
+                [addr.city, addr.state, addr.postal_code].filter(Boolean).join(", "),
+                addr.country
+              ].filter(Boolean).join("\n")
+            : "";
           if (slug && email) {
             const memberRec = {
               email,
               name,
               tier,
               tierName,
+              shippingAddress,
               status: "active",
               customerId: obj.customer || "",
               subscriptionId: obj.subscription || "",
@@ -3077,6 +3088,24 @@ export default {
           params.append("metadata[store_slug]", slug);
           params.append("metadata[member_tier]", String(tier.level));
           params.append("metadata[member_tier_name]", String(tier.name || `Tier ${tier.level}`).slice(0, 60));
+                    if (tier.collectAddress) {
+            const homeCountry = (settings.shippingCountry || "US").toUpperCase();
+            if (settings.internationalShipping) {
+              const WORLD_COUNTRIES = [
+                "US", "GB", "CA", "AU", "NZ", "IE", "FR", "DE", "ES", "IT",
+                "NL", "BE", "AT", "PT", "SE", "NO", "DK", "FI", "CH", "PL",
+                "CZ", "GR", "HU", "RO", "BG", "HR", "SK", "SI", "EE", "LV",
+                "LT", "LU", "MT", "CY", "GI", "JP", "SG", "HK", "MY", "TH",
+                "AE", "MX"
+              ];
+              const ordered = [homeCountry, ...WORLD_COUNTRIES.filter(c => c !== homeCountry)];
+              ordered.forEach((code, idx) => {
+                params.append(`shipping_address_collection[allowed_countries][${idx}]`, code);
+              });
+            } else {
+              params.append("shipping_address_collection[allowed_countries][0]", homeCountry);
+            }
+          }
           params.append("subscription_data[metadata][store_slug]", slug);
           params.append("subscription_data[metadata][member_tier]", String(tier.level));
           params.append("success_url", `${url.origin}/${slug}?vip_joined=1`);
