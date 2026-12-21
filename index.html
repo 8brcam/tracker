@@ -1204,9 +1204,18 @@
         /* --- Clean Boutique Print Styles --- */
         #boutiquePrintArea { display: none; }
 
-        @media print {
+                @media print {
+            html, body {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
             body > *:not(#boutiquePrintArea) { display: none !important; }
             #boutiquePrintArea {
+
                 display: block !important;
                 position: static !important;
                 width: 100% !important;
