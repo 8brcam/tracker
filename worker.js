@@ -3663,12 +3663,41 @@ export default {
       const customThemes = themesRaw ? JSON.parse(themesRaw) : {};
       const settings = normalizeShopSettings(parsedData.shopSettings, meta.storeName);
 
-      const CORE_THEME_COLORS = {
-        pink: "#d85a82", minimal: "#1e293b", slate: "#1d4ed8", forest: "#1b4332",
-        obsidian: "#eab308", valentine: "#e11d48", halloween: "#f97316", christmas: "#b91c1c"
+            const CORE_THEMES = {
+        pink:      { bg: "#fdf6f8", card: "#ffffff", primary: "#d85a82", soft: "#f8dce4", accent: "#b76e79", text: "#3a2e32", muted: "#7a666d" },
+        minimal:   { bg: "#f8fafc", card: "#ffffff", primary: "#1e293b", soft: "#e2e8f0", accent: "#475569", text: "#0f172a", muted: "#64748b" },
+        slate:     { bg: "#f1f5f9", card: "#ffffff", primary: "#1d4ed8", soft: "#dbeafe", accent: "#0f172a", text: "#0f172a", muted: "#475569" },
+        forest:    { bg: "#f4f7f4", card: "#ffffff", primary: "#1b4332", soft: "#d8e6df", accent: "#b08938", text: "#14261c", muted: "#4a6356" },
+        obsidian:  { bg: "#111317", card: "#1c1f26", primary: "#eab308", soft: "#2e333d", accent: "#ca8a04", text: "#f8fafc", muted: "#9ca3af" },
+        valentine: { bg: "#fff0f4", card: "#ffffff", primary: "#e11d48", soft: "#fecdd3", accent: "#db2777", text: "#4c0519", muted: "#881337" },
+        halloween: { bg: "#1c1624", card: "#271f33", primary: "#f97316", soft: "#4c1d95", accent: "#a855f7", text: "#f8fafc", muted: "#cbd5e1" },
+        christmas: { bg: "#f4fbf7", card: "#ffffff", primary: "#b91c1c", soft: "#fde2e2", accent: "#15803d", text: "#1e293b", muted: "#475569" }
       };
-      const themeKey = settings.siteTheme || "pink";
-      const themeHex = CORE_THEME_COLORS[themeKey] || customThemes[themeKey]?.primary || "#d85a82";
+
+      const isPro = isStorePro(meta);
+      const unlockedThemes = isPro
+        ? [...new Set([...ALL_CORE_THEME_IDS, ...(meta.unlockedThemes || []), ...Object.keys(customThemes)])]
+        : [...new Set([...FREE_THEME_IDS, ...(meta.unlockedThemes || [])])];
+
+      let themeKey = settings.siteTheme || "pink";
+      if (!isPro && !unlockedThemes.includes(themeKey)) {
+        themeKey = "pink";
+      }
+
+      const activePalette = CORE_THEMES[themeKey] || customThemes[themeKey] || CORE_THEMES.pink;
+      const themeHex = activePalette.primary || "#d85a82";
+
+      const FREE_BORDERS = new Set(["none", "classic", "shimmer"]);
+      const VALID_BORDERS = new Set(["none", "classic", "shimmer", "dual", "prism", "sparkle"]);
+      let borderStyle = VALID_BORDERS.has(settings.bannerBorderStyle) ? settings.bannerBorderStyle : "classic";
+      if (!isPro && !FREE_BORDERS.has(borderStyle)) borderStyle = "classic";
+
+      const borderVars = [
+        isPro && settings.bannerBorderColor ? `--banner-anim-color: ${settings.bannerBorderColor};` : "",
+        isPro && Number(settings.bannerBorderSpeed) >= 1 && Number(settings.bannerBorderSpeed) <= 30
+          ? `--banner-anim-speed: ${Number(settings.bannerBorderSpeed)}s;`
+          : ""
+      ].filter(Boolean).join(" ");
 
             const prodParam = url.searchParams.get("product");
       const sharedProd = prodParam
@@ -3721,11 +3750,169 @@ export default {
     <meta name="twitter:image" content="${escAttr(shopImage)}">`;
 
       html = html
+              const ssrThemeStyle = `
+    <style id="ssr-theme-vars">
+      :root {
+        --bg-color: ${escAttr(activePalette.bg)};
+        --card-bg: ${escAttr(activePalette.card)};
+        --primary-pink: ${escAttr(activePalette.primary)};
+        --soft-pink: ${escAttr(activePalette.soft)};
+        --rose-gold: ${escAttr(activePalette.accent)};
+        --text-dark: ${escAttr(activePalette.text)};
+        --text-muted: ${escAttr(activePalette.muted || activePalette.text)};
+      }
+    </style>`;
+
+      const freeThresh = Number(settings.freeShippingThreshold ?? 50);
+      const flatRate = Number(settings.flatShippingRate ?? 6);
+      const shipCountry = (settings.shippingCountry || "US").toUpperCase();
+      const countryLabels = {
+        US: "USA", GB: "UK", CA: "Canada", AU: "Australia", NZ: "New Zealand",
+        IE: "Ireland", AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia",
+        CY: "Cyprus", CZ: "Czech Republic", DK: "Denmark", EE: "Estonia", FI: "Finland",
+        FR: "France", DE: "Germany", GI: "Gibraltar", GR: "Greece", HK: "Hong Kong",
+        HU: "Hungary", IT: "Italy", JP: "Japan", LV: "Latvia", LI: "Liechtenstein",
+        LT: "Lithuania", LU: "Luxembourg", MY: "Malaysia", MT: "Malta", MX: "Mexico",
+        NL: "Netherlands", NO: "Norway", PL: "Poland", PT: "Portugal", RO: "Romania",
+        SG: "Singapore", SK: "Slovakia", SI: "Slovenia", ES: "Spain", SE: "Sweden",
+        CH: "Switzerland", TH: "Thailand", AE: "UAE"
+      };
+      const shipLabel = countryLabels[shipCountry] || shipCountry;
+      const regionPrefix = settings.internationalShipping ? "Worldwide shipping" : `${shipLabel} shipping only`;
+      const shippingHtml = freeThresh === 0
+        ? `${escAttr(regionPrefix)} • <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">FREE shipping</strong> on all orders!`
+        : `${escAttr(regionPrefix)} • Free shipping on orders over <strong style="font-weight:700; text-decoration:underline; text-underline-offset:3px;">${sym}${freeThresh.toFixed(2)}</strong> (${sym}${flatRate.toFixed(2)} flat rate under ${sym}${freeThresh.toFixed(2)})`;
+
+      const activeAnns = (settings.announcements || []).filter(a => a && a.active !== false && a.text && a.text.trim());
+      const tickerItems = [
+        `<span>${shippingHtml}</span>`,
+        ...activeAnns.map(a => `<span>${escAttr(a.text.trim())}</span>`)
+      ];
+      if (tickerItems.length === 1) tickerItems.push(`<span>${shippingHtml}</span>`);
+      const itemsHtml = tickerItems.join('<span class="announcement-sep">•</span>');
+      const ssrAnnouncementHtml = `<div class="announcement-ticker-wrap"><div class="announcement-ticker-track"><div class="announcement-ticker-group">${itemsHtml}</div><div class="announcement-ticker-group" aria-hidden="true">${itemsHtml}</div></div></div>`;
+
+      const defaultSocials = [
+        { label: "YouTube", url: "https://youtube.com", enabled: true, style: "yt" },
+        { label: "Instagram", url: "https://instagram.com", enabled: true, style: "pill" },
+        { label: "Ko-fi", url: "https://ko-fi.com", enabled: true, style: "pill" }
+      ];
+      const socialList = Array.isArray(settings.socialLinks) && settings.socialLinks.length > 0
+        ? settings.socialLinks
+        : defaultSocials;
+      const ssrSocialsHtml = socialList
+        .filter(l => l && l.enabled !== false && l.url && l.url.trim())
+        .map(l => `<a href="${escAttr(l.url.trim())}" target="_blank" rel="noopener" class="${l.style === "yt" ? "yt-btn" : "social-pill-btn"}">${escAttr(l.label)}</a>`)
+        .join("");
+
+      const rawProds = Array.isArray(parsedData.products) ? parsedData.products : [];
+      let ssrVisibleProds = rawProds.filter(p => (p.category || "").trim().toUpperCase() !== "HIDE");
+      if (!isPro) {
+        let digCount = 0;
+        ssrVisibleProds = ssrVisibleProds.filter(p => {
+          if (p.productType !== "digital") return true;
+          if (digCount < 1) { digCount++; return true; }
+          return false;
+        }).slice(0, 5);
+      }
+
+      const ssrCategories = (Array.isArray(parsedData.categories) ? parsedData.categories : [])
+        .filter(cat => cat.trim().toUpperCase() !== "HIDE" && ssrVisibleProds.some(p => (p.category || "").trim() === cat));
+      const ssrCategoryHtml = ssrCategories.length > 0
+        ? ["All", ...ssrCategories].map((cat, idx) =>
+            `<button type="button" class="category-pill ${idx === 0 ? "active" : ""}" onclick="selectCategory('${escAttr(cat).replace(/'/g, "\\'")}')">${escAttr(cat)}</button>`
+          ).join("")
+        : "";
+
+      const isVac = Boolean(settings.vacationMode);
+      const ssrProductsHtml = ssrVisibleProds.map(item => {
+        const isDigital = item.productType === "digital";
+        const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
+        const isOut = !isDigital && stock <= 0;
+        const reqTier = isDigital ? Number(item.memberTier || 0) : 0;
+        const stockLabel = isDigital
+          ? reqTier > 0
+            ? `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Free for Tier ${reqTier}+ VIP</span>`
+            : `<span style="background:var(--soft-pink); color:var(--primary-pink); padding:2px 8px; border-radius:99px; font-weight:600; font-size:0.72rem;">Digital Download</span>`
+          : isOut
+            ? `<span style="color:#c04055; font-weight:600; font-size:0.78rem;">Sold Out</span>`
+            : `<span style="color:var(--rose-gold); font-weight:500; font-size:0.78rem;">Only ${stock} left in stock!</span>`;
+
+        const btnDisabled = isOut || isVac;
+        const btnText = isOut ? "Sold Out" : (isVac ? "Shop on Break" : (reqTier > 0 && Number(item.price) <= 0 ? `Tier ${reqTier}+ Only` : "Add to Basket"));
+        const btnAction = reqTier > 0 && Number(item.price) <= 0 ? `openVipClubModal()` : `addToBasket('${escAttr(item.id)}')`;
+
+        return `
+        <div class="product-card" id="${escAttr(item.id)}" style="${isOut ? "opacity:0.75;" : ""}">
+          <div class="clickable-area" onclick="openModal('${escAttr(item.id)}')">
+            <img src="${escAttr(item.image)}" alt="${escAttr(item.name)}" class="product-img" loading="lazy">
+            <div class="product-info">
+              <h3 class="product-title">${escAttr(item.name)}</h3>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span class="view-details-hint" style="margin:0;">Click for details</span>
+                ${stockLabel}
+              </div>
+              <p class="product-desc">${escAttr(item.shortDesc)}</p>
+            </div>
+          </div>
+          <div class="product-footer">
+            <span class="price">${sym}${Number(item.price || 0).toFixed(2)}</span>
+            <button class="btn-pink" ${btnDisabled ? 'disabled style="background:#ccc; cursor:not-allowed;"' : ""} onclick="${btnAction}">${btnText}</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      html = html
         .replace(/<title>[\s\S]*?<\/title>/i, "")
         .replace(/<link[^>]+rel=["']canonical["'][^>]*>/gi, "")
         .replace(/<meta[^>]+(?:name|property)=["'](?:description|theme-color|og:[^"']+|twitter:[^"']+)["'][^>]*>/gi, "")
-        .replace(/<head>/i, `<head>\n${dynamicHeadTags}`);
+        .replace(/<head>/i, `<head>\n${dynamicHeadTags}${ssrThemeStyle}`)
+        .replace(
+          /(<div id="topAnnouncementBar" class="top-announcement-bar">)[\s\S]*?(<\/div>)/i,
+          `$1${ssrAnnouncementHtml}$2`
+        )
+        .replace(
+          /class="banner-frame border-classic" id="mainBannerFrame"/i,
+          `class="banner-frame border-${escAttr(borderStyle)}" id="mainBannerFrame"${borderVars ? ` style="${escAttr(borderVars)}"` : ""}`
+        )
+        .replace(
+          /(<p id="channelWelcomeText">)[\s\S]*?(<\/p>)/i,
+          `$1${escAttr(settings.welcomeText)}$2`
+        )
+        .replace(
+          /(<span id="dynamicSocialLinks"[^>]*>)[\s\S]*?(<\/span>)/i,
+          `$1${ssrSocialsHtml}$2`
+        )
+        .replace(
+          /(<h2 class="section-title" id="shopSectionTitle">)[\s\S]*?(<\/h2>)/i,
+          `$1${escAttr(settings.shopSectionTitle)}$2`
+        )
+        .replace(
+          /<div class="category-filter-bar" id="categoryFilterBar"><\/div>/i,
+          `<div class="category-filter-bar" id="categoryFilterBar">${ssrCategoryHtml}</div>`
+        )
+        .replace(
+          /<div class="product-grid" id="productGrid"><\/div>/i,
+          `<div class="product-grid" id="productGrid">${ssrProductsHtml}</div>`
+        )
+        .replace(
+          /(<h2 class="section-title" id="reviewsSectionTitle">)[\s\S]*?(<\/h2>)/i,
+          `$1${escAttr(settings.reviewsSectionTitle)}$2`
+        );
 
+      if (settings.bannerUrl) {
+        html = html.replace(
+          /(id="mainHeaderBannerImg"[^>]*?)src="[^"]*"/i,
+          `$1src="${escAttr(settings.bannerUrl)}"`
+        );
+      }
+
+      if (!settings.youtubeChannelId) {
+        html = html.replace(
+          /id="open-comments-btn" style="/i,
+          `id="open-comments-btn" style="display:none; `
+        );
+      }
       return new Response(html, {
         status: assetRes.status,
         headers: {
