@@ -1907,12 +1907,10 @@
                     <span style="font-family:'Poppins',sans-serif; font-size:0.78rem; font-weight:500; color:#7a666d;">Tap to toggle </span>
                 </summary>
                 <div class="ed-drawer-body">
-                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; background:#fff0f5; border:1px solid #f8dce4; border-radius:12px; padding:7px 10px; margin-bottom:10px;">
-                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                            <button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.78rem;" onclick="printAllUnpacked()">🖨️ Print All Unpacked</button>
-                            <button type="button" onclick="printPickList()" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">📋 Pick List</button>
-                        </div>
-                        <button type="button" onclick="openPrintCustomizeModal()" style="background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:4px 11px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer;">⚙️ Customize Slip</button>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:#fff0f5; border:1px solid #f8dce4; border-radius:12px; padding:8px 10px; margin-bottom:10px;">
+                        <button type="button" class="btn-pink" style="flex:1; min-width:115px; padding:6px 10px; font-size:0.75rem; text-align:center;" onclick="printAllUnpacked()">Print All Unpacked</button>
+                        <button type="button" onclick="printPickList()" style="flex:1; min-width:85px; background:#fff; border:1px solid #d85a82; color:#d85a82; padding:5px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer; text-align:center;">Pick List</button>
+                        <button type="button" onclick="openPrintCustomizeModal()" style="flex:1; min-width:105px; background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:5px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; cursor:pointer; text-align:center;">Customize Slip</button>
                     </div>
 
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -5449,13 +5447,13 @@
                         ` : ''}
                      ${order.shippingAddress ? `<div style="font-size:0.78rem; color:#5a4a4f; background:#fff; border:1px solid #f3dce3; border-radius:8px; padding:6px 8px; margin-top:6px; white-space:pre-line; line-height:1.4;">${hideOrderAddresses ? '&#128274; Shipping address hidden (Filming Mode)' : escapeHtml(order.shippingAddress)}</div>` : ''}
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
-                        <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : '#fff0f5'}; border:1px solid ${order.packed ? '#d1d5db' : '#e5c5ce'}; color:${order.packed ? '#4b5563' : '#d85a82'}; padding:5px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">
-                            ${order.packed ? (isDigitalOnly ? ' Restore' : ' Undo Packed') : (isDigitalOnly ? ' Archive' : ' Packed')}
+                                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; width:100%; border-top:1px dashed #f3dce3; padding-top:8px; margin-top:4px;">
+                        <button type="button" onclick="toggleOrderPacked(${idx})" style="background:${order.packed ? '#e5e7eb' : 'linear-gradient(135deg, var(--primary-pink), var(--rose-gold))'}; border:1px solid ${order.packed ? '#d1d5db' : 'transparent'}; color:${order.packed ? '#4b5563' : '#ffffff'}; padding:5px 13px; border-radius:20px; font-size:0.76rem; font-weight:600; cursor:pointer; white-space:nowrap;">
+                            ${order.packed ? (isDigitalOnly ? 'Restore' : 'Undo Packed') : (isDigitalOnly ? 'Archive' : 'Mark Packed')}
                         </button>
-                        ${!isDigitalOnly ? `<button type="button" onclick="printSingleOrder(${idx})" style="background:#fff0f5; border:1px solid #d85a82; color:#d85a82; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;"> Print Slip</button>` : ''}
-                        ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#7a666d; padding:4px 10px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
-                        <button type="button" onclick="deleteOrder(${idx})" style="background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
+                        ${!isDigitalOnly ? `<button type="button" onclick="printSingleOrder(${idx})" style="background:#fff; border:1px solid #d85a82; color:#d85a82; padding:4px 11px; border-radius:20px; font-size:0.74rem; font-weight:600; cursor:pointer; white-space:nowrap;">Print Slip</button>` : ''}
+                        ${order.shippingAddress ? `<button type="button" onclick="copyOrderAddress(${idx}, this)" style="background:#fff; border:1px solid #e5c5ce; color:#3a2e32; padding:4px 11px; border-radius:20px; font-size:0.74rem; font-weight:500; cursor:pointer; white-space:nowrap;">Copy Address</button>` : ''}
+                        <button type="button" onclick="deleteOrder(${idx})" style="margin-left:auto; background:none; border:none; color:#c04055; font-size:0.74rem; text-decoration:underline; cursor:pointer; padding:2px 4px;">Delete</button>
                     </div>
                 </div>
             `;
