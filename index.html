@@ -2673,7 +2673,9 @@
             document.getElementById('productModal').style.display = 'none';
         }
 
+         
          function addToBasket(id) {
+            if (!Object.keys(productDetails).length) return;
             const item = productDetails[id];
             if (!item || (item.category || '').trim().toUpperCase() === 'HIDE') return;
 
@@ -3184,7 +3186,7 @@
 
                     renderTopBannerAndVacation();
                     updateBasketUI();
-                    renderStore();
+                    if (!document.getElementById('productGrid')?.children.length) renderStore();
                     renderReviews();
                 }
             } catch (e) {
