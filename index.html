@@ -1285,7 +1285,7 @@
                     <a href="https://instagram.com" target="_blank" rel="noopener" class="social-pill-btn">Instagram</a>
                     <a href="https://ko-fi.com" target="_blank" rel="noopener" class="social-pill-btn">Ko-fi</a>
                 </span>
-                <button id="open-comments-btn" style="padding: 10px 20px; font-size: 15px; font-weight: 600; background: #d63384; color: #fff; border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(214, 51, 132, 0.25); transition: transform 0.15s ease;">
+                 <button id="open-comments-btn" style="padding: 10px 20px; font-size: 15px; font-weight: 600; background: var(--primary-pink); color: #fff; border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); transition: transform 0.15s ease;">
                     YouTube Newest Video Comments
                 </button>
             </div>
@@ -1295,8 +1295,8 @@
             <section id="fun" class="fun-strip" style="text-align: center;">
             <h2 id="funSectionTitle">A Little Extra Fun</h2>
             <p id="funSectionSubtitle">Want a quick break while you browse? Play a mini-game!</p>
-            <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: #f8a5c2; color: #fff; cursor: pointer; box-shadow: 0 4px 10px rgba(248, 165, 194, 0.35);">
-                🎮 Play Mini-Games
+            <button type="button" onclick="openGamesModal()" style="padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 999px; border: none; background: var(--primary-pink); color: #fff; cursor: pointer; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);">
+                 Play Mini-Games
             </button>
         </section>
 
@@ -2980,38 +2980,34 @@
             }
         }
 
-        function updateShippingBanner(cartSubtotal) {
-            const FREE_SHIPPING_THRESHOLD = 50.00;
-            const STANDARD_SHIPPING_COST = 6.00;
-
+          function updateShippingBanner(cartSubtotal) {
+            const sym = getCurrencySymbol();
+            const FREE_SHIPPING_THRESHOLD = Number(shopSettings.freeShippingThreshold ?? 50);
+            const STANDARD_SHIPPING_COST = Number(shopSettings.flatShippingRate ?? 6);
             const card = document.getElementById("shipping-card");
             const text = document.getElementById("shipping-text");
             const bar = document.getElementById("shipping-progress-bar");
             if (!card || !text || !bar) return;
 
-            const percent = Math.min(100, (cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100);
-            bar.style.width = `${percent}%`;
-
-            if (cartSubtotal <= 0) {
-                card.style.background = "#fff5f7";
-                card.style.borderColor = "#fbcfe8";
-                text.style.color = "#831843";
-                bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
-                text.innerHTML = `Free shipping on orders <strong>$${FREE_SHIPPING_THRESHOLD.toFixed(2)}+</strong> (otherwise $${STANDARD_SHIPPING_COST.toFixed(2)})`;
-            } else if (cartSubtotal < FREE_SHIPPING_THRESHOLD) {
-                const amountLeft = (FREE_SHIPPING_THRESHOLD - cartSubtotal).toFixed(2);
-                card.style.background = "#fff5f7";
-                card.style.borderColor = "#f9a8d4";
-                text.style.color = "#831843";
-                bar.style.background = "linear-gradient(90deg, #f472b6, #db2777)";
-                text.innerHTML = `You're only <strong>$${amountLeft}</strong> away from <strong>free shipping</strong> ✨`;
-            } else {
-                card.style.background = "#fdf2f8";
-                card.style.borderColor = "#db2777";
-                text.style.color = "#9d174d";
-                bar.style.background = "#db2777";
-                text.innerHTML = `✨ You’ve unlocked <strong>free shipping!</strong>`;
+            card.style.background = "var(--bg-color)";
+            if (FREE_SHIPPING_THRESHOLD <= 0) {
+                bar.style.width = "100%";
+                card.style.borderColor = "var(--primary-pink)";
+                text.style.color = "var(--primary-pink)";
+                bar.style.background = "var(--primary-pink)";
+                text.innerHTML = ' <strong>Free shipping</strong> on all orders!';
+                return;
             }
+            const percent = Math.min(100, (cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100);
+            bar.style.width = percent + '%';
+            card.style.borderColor = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? "var(--primary-pink)" : "var(--soft-pink)";
+            text.style.color = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? "var(--primary-pink)" : "var(--text-dark)";
+            bar.style.background = "linear-gradient(90deg, var(--rose-gold), var(--primary-pink))";
+            text.innerHTML = cartSubtotal <= 0
+                ? 'Free shipping on orders <strong>' + sym + FREE_SHIPPING_THRESHOLD.toFixed(2) + '+</strong> (otherwise ' + sym + STANDARD_SHIPPING_COST.toFixed(2) + ')'
+                : cartSubtotal < FREE_SHIPPING_THRESHOLD
+                    ? 'You are only <strong>' + sym + (FREE_SHIPPING_THRESHOLD - cartSubtotal).toFixed(2) + '</strong> away from <strong>free shipping</strong> '
+                    : ' You have unlocked <strong>free shipping!</strong>';
         }
         function toggleBasket() {
             document.getElementById('basketDrawer').classList.toggle('open');
