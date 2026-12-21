@@ -4531,10 +4531,13 @@
         }
     };
 
-    window.submitAdminLogin = async function(e) {
+        window.submitAdminLogin = async function(e) {
         e.preventDefault();
         const pwd = document.getElementById('adminPwdInput').value;
-        if (pwd) await fetchAndOpenEditor(pwd, true);
+        if (pwd) {
+            sessionStorage.setItem("mlsp_pwd_" + STORE_SLUG, pwd);
+            await fetchAndOpenEditor(pwd, true);
+        }
     };
 
     window.fetchAndOpenEditor = async function(pwd, isFreshLogin) {
@@ -4975,10 +4978,11 @@
 
         async function buyThemeItem(purchaseType, targetId = "") {
         try {
+            const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
             const res = await fetch(apiUrl("/api/themes/buy"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ purchaseType, targetId })
+                body: JSON.stringify({ purchaseType, targetId, password: savedPwd })
             });
             const data = await res.json();
             if (data.url) window.location.href = data.url;
@@ -5703,12 +5707,13 @@
     let adminUnlockedGames = [];
     let adminCustomOrders = [];
 
-    async function buyGameItem(purchaseType, targetId = "", extra = {}) {
+        async function buyGameItem(purchaseType, targetId = "", extra = {}) {
         try {
+            const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
             const res = await fetch(apiUrl("/api/games/buy"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ purchaseType, targetId, ...extra })
+                body: JSON.stringify({ purchaseType, targetId, password: savedPwd, ...extra })
             });
             const data = await res.json();
             if (data.url) window.location.href = data.url;
@@ -6265,12 +6270,17 @@
     });
 
        const _baseFetchAndOpenEditor = window.fetchAndOpenEditor;
-        async function startStripeConnect() {
+                async function startStripeConnect() {
         const btn = document.getElementById("connectStripeBtn");
         btn.disabled = true;
         btn.innerText = "Connecting...";
-                try {
-        const res = await fetch(apiUrl("/api/stripe/connect"), { method: "POST" });
+        try {
+            const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
+            const res = await fetch(apiUrl("/api/stripe/connect"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: savedPwd })
+            });
             const data = await res.json();
             if (data.url) {
                 window.location.href = data.url;
@@ -6289,7 +6299,12 @@
         btn.disabled = true;
         btn.innerText = "Opening Checkout...";
         try {
-            const res = await fetch(apiUrl("/api/subscribe"), { method: "POST" });
+            const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
+            const res = await fetch(apiUrl("/api/subscribe"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: savedPwd })
+            });
             const data = await res.json();
             if (data.url) window.location.href = data.url;
             else alert(data.error || "Could not start subscription.");
