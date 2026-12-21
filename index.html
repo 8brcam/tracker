@@ -4573,7 +4573,7 @@
             pendingReviews = JSON.parse(JSON.stringify(data.pendingReviews || []));
             editorCategories = JSON.parse(JSON.stringify(data.categories || []));
             editorSettings = JSON.parse(JSON.stringify(data.shopSettings || editorSettings));
-            editorRecentOrders = (data.recentOrders && data.recentOrders.length) ? JSON.parse(JSON.stringify(data.recentOrders)) : [{id:"ORD-101",customerName:"Sarah Jenkins",customerEmail:"sarah@example.com",total:24.50,date:new Date().toISOString(),packed:false,items:["1x A6 Rose Gold Cash Binder","2x Frosted Envelopes"],orderNote:"Gift wrap please!",shippingAddress:"14 Rose Lane\nLondon, SW1A 1AA"},{id:"ORD-102",customerName:"Chloe Taylor",customerEmail:"chloe@example.com",total:16.00,date:new Date().toISOString(),packed:false,items:["1x 100 Envelope Savings Challenge"],orderNote:"",shippingAddress:"82 Maple Street\nManchester, M1 1AE"}];
+            editorRecentOrders = JSON.parse(JSON.stringify(data.recentOrders || []));
             editorMembersList = JSON.parse(JSON.stringify(data.membersList || []));
                         if (data.platformThemes && typeof data.platformThemes === 'object') {
                 livePlatformThemes = data.platformThemes;
