@@ -2262,10 +2262,16 @@ export default {
         const existingData = existingRaw ? JSON.parse(existingRaw) : {};
 
         const incomingProducts = Array.isArray(body.products) ? body.products : (existingData.products || []);
+        if (isPro && incomingProducts.length > 60) {
+          return new Response(
+            JSON.stringify({ error: "Pro shops can list up to 60 products to keep your storefront fast." }),
+            { status: 400, headers: jsonHeaders }
+          );
+        }
         if (!isPro) {
           if (incomingProducts.length > 5) {
             return new Response(
-              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for unlimited products!" }),
+              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for up to 60 products!" }),
               { status: 402, headers: jsonHeaders }
             );
           }
