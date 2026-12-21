@@ -3449,7 +3449,17 @@
             renderEditor();
         }
 
-         function duplicateProduct(idx) {
+        function duplicateProduct(idx) {
+            const maxAllowed = window._lastLoadedBilling?.isPro ? 60 : 5;
+            if (editorItems.length >= maxAllowed) {
+                showBoutiqueNotice(
+                    `${maxAllowed}-Product Limit Reached`,
+                    window._lastLoadedBilling?.isPro
+                        ? "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item first!"
+                        : "Free shops can list up to 5 items. Upgrade to Pro ($20/mo) for up to 60 products!"
+                );
+                return;
+            }
             const orig = editorItems[idx];
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
             const copy = JSON.parse(JSON.stringify(orig));
@@ -3984,8 +3994,12 @@
         }
 
             function addNewProduct() {
+            if (window._lastLoadedBilling?.isPro && editorItems.length >= 60) {
+                showBoutiqueNotice("60-Product Limit Reached", "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item before adding a new one!");
+                return;
+            }
             if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (including 1 digital download). Upgrade to Pro ($20/mo) in the bar above for unlimited products!");
+                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (including 1 digital download). Upgrade to Pro ($20/mo) in the bar above for up to 60 products!");
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -7064,16 +7078,37 @@ function showImportPreview() {
     </label>`).join("") + `</div><button type="button" class="btn-pink" style="width:100%;" onclick="finishImport()">Import Selected</button>`;
 }
 function finishImport() {
-  const chosen = impCandidates.filter(c => c.selected);
+  const maxAllowed = window._lastLoadedBilling?.isPro ? 60 : 5;
+  const remainingSlots = Math.max(0, maxAllowed - editorItems.length);
+  const allSelected = impCandidates.filter(c => c.selected);
+  if (remainingSlots === 0) {
+    document.getElementById("importProductsModal").style.display = "none";
+    showBoutiqueNotice(
+      `${maxAllowed}-Product Limit Reached`,
+      window._lastLoadedBilling?.isPro
+        ? "Your shop already has 60 items (the Pro limit). Remove an item before importing more!"
+        : "Free shops can list up to 5 items. Upgrade to Pro ($20/mo) for up to 60 products!"
+    );
+    return;
+  }
+  const chosen = allSelected.slice(0, remainingSlots);
   chosen.forEach(it => editorItems.unshift({
+
     id: "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
     name: it.name, price: it.price, stock: it.stock || 10, category: "",
     image: it.images[0], images: it.images, shortDesc: it.shortDesc, fullDesc: it.fullDesc, youtube: ""
   }));
-  markEditorDirty(); renderEditor();
+    markEditorDirty(); renderEditor();
   document.getElementById("importProductsModal").style.display = "none";
-  showBoutiqueNotice("Imported!", `Added ${chosen.length} item(s) to your editor!`);
+  const skipped = allSelected.length - chosen.length;
+  showBoutiqueNotice(
+    "Imported!",
+    skipped > 0
+      ? `Added ${chosen.length} item(s) (${skipped} skipped due to your ${maxAllowed}-item limit).`
+      : `Added ${chosen.length} item(s) to your editor!`
+  );
 }
+
 </script>
 </body>
 </html>
