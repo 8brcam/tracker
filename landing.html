@@ -1362,6 +1362,7 @@
         });
         const data = await res.json();
         if (res.ok && data.redirectUrl) {
+          sessionStorage.setItem("mlsp_pwd_" + (data.slug || cleanSlug), pwInput.value);
           window.location.href = data.redirectUrl;
         } else {
           errBox.textContent = data.error || "Could not create store. Please try again.";
