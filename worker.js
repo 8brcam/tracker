@@ -3749,8 +3749,7 @@ export default {
     <meta name="twitter:description" content="${escAttr(shopDesc)}">
     <meta name="twitter:image" content="${escAttr(shopImage)}">`;
 
-      html = html
-              const ssrThemeStyle = `
+      const ssrThemeStyle = `
     <style id="ssr-theme-vars">
       :root {
         --bg-color: ${escAttr(activePalette.bg)};
