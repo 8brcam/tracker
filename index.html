@@ -4787,8 +4787,9 @@
         return (liveUnlockedThemes || []).includes(key);
     }
 
-    function applySiteTheme(settingsObj) {
+        function applySiteTheme(settingsObj) {
         const s = settingsObj || shopSettings || {};
+        if (!s.siteTheme && document.getElementById("ssr-theme-vars")) return;
         const key = s.siteTheme || "pink";
         const palette = SITE_THEMES[key] || SITE_THEMES.pink;
         const root = document.documentElement.style;
