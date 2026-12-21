@@ -3749,7 +3749,7 @@ export default {
     <meta name="twitter:description" content="${escAttr(shopDesc)}">
     <meta name="twitter:image" content="${escAttr(shopImage)}">`;
 
-      const ssrThemeStyle = `
+    const ssrThemeStyle = `
     <style id="ssr-theme-vars">
       :root {
         --bg-color: ${escAttr(activePalette.bg)};
@@ -3861,11 +3861,12 @@ export default {
         </div>`;
       }).join("");
 
-      html = html
+        html = html
         .replace(/<title>[\s\S]*?<\/title>/i, "")
         .replace(/<link[^>]+rel=["']canonical["'][^>]*>/gi, "")
         .replace(/<meta[^>]+(?:name|property)=["'](?:description|theme-color|og:[^"']+|twitter:[^"']+)["'][^>]*>/gi, "")
-        .replace(/<head>/i, `<head>\n${dynamicHeadTags}${ssrThemeStyle}`)
+        .replace(/<head>/i, `<head>\n${dynamicHeadTags}`)
+        .replace(/<\/head>/i, `${ssrThemeStyle}\n</head>`)
         .replace(
           /(<div id="topAnnouncementBar" class="top-announcement-bar">)[\s\S]*?(<\/div>)/i,
           `$1${ssrAnnouncementHtml}$2`
