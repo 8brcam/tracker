@@ -3673,11 +3673,10 @@ export default {
         try {
           const meta = await loadStoreMeta(slug);
           if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, "");
-          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
-
           const formData = await request.formData();
-          const file = formData.get("file");
+          const pwd = String(formData.get("password") || "");
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, pwd);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
           if (!file || typeof file === "string") {
             return new Response(JSON.stringify({ error: "No file uploaded." }), { status: 400, headers: jsonHeaders });
           }
