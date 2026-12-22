@@ -3215,7 +3215,7 @@
                     const ctx = canvas.getContext("2d");
                     ctx.drawImage(img, 0, 0, width, height);
                     URL.revokeObjectURL(tempUrl);
-                    resolve(canvas.toDataURL("image/jpeg", 0.78));
+                    resolve(canvas.toDataURL("image/webp", 0.85));
                 };
                 img.onerror = function() {
                     URL.revokeObjectURL(tempUrl);
@@ -3494,10 +3494,10 @@
                                 w *= maxDim / h;
                                 h = maxDim;
                             }
-                            canvas.width = w;
+                           canvas.width = w;
                             canvas.height = h;
                             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL("image/jpeg", 0.85));
+                            resolve(canvas.toDataURL("image/webp", 0.88));
                         };
                         img.onerror = reject;
                         img.src = reader.result;
@@ -3607,7 +3607,7 @@
                             else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
                             canvas.width = w; canvas.height = h;
                             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL("image/jpeg", 0.88));
+                            resolve(canvas.toDataURL("image/webp", 0.90));
                         };
                         img.onerror = reject;
                         img.src = reader.result;
@@ -4973,12 +4973,12 @@
             const img = new Image();
             img.onload = () => {
                 const canvas = document.createElement("canvas");
-                const maxW = 1400;
+                const maxW = 1800;
                 let w = img.width, h = img.height;
                 if (w > maxW) { h *= maxW / w; w = maxW; }
                 canvas.width = w; canvas.height = h;
                 canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+                const dataUrl = canvas.toDataURL("image/webp", 0.92);
                 editorSettings.bannerUrl = dataUrl;
                 const prev = document.getElementById("edBannerPreview");
                 if (prev) prev.src = dataUrl;
