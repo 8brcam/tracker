@@ -999,7 +999,8 @@
             animation: vipPinkPulse 2.4s ease-in-out infinite;
         }
 
-        .vip-pink-glow::after {
+                .vip-pink-glow::after,
+        .trial-gold-glow::after {
             content: "";
             position: absolute;
             top: 0;
@@ -1009,6 +1010,34 @@
             background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
             transform: skewX(-25deg);
             animation: devShimmerSweep 2.8s ease-in-out infinite;
+        }
+
+        @keyframes trialGoldPulse {
+            0%, 100% {
+                box-shadow: 0 0 8px rgba(245, 158, 11, 0.55), 0 0 18px rgba(217, 119, 6, 0.35), inset 0 0 6px rgba(255, 255, 255, 0.3);
+                border-color: #fbbf24;
+            }
+            50% {
+                box-shadow: 0 0 14px rgba(245, 158, 11, 0.95), 0 0 26px rgba(251, 191, 36, 0.75), inset 0 0 10px rgba(255, 255, 255, 0.55);
+                border-color: #fef08a;
+            }
+        }
+
+        .trial-gold-glow {
+            position: relative;
+            display: inline-block;
+            overflow: hidden;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #f59e0b, #d97706, #b45309);
+            border: 1.5px solid #fbbf24;
+            padding: 3px 13px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            vertical-align: middle;
+            text-shadow: 0 1px 4px rgba(120, 53, 15, 0.5);
+            animation: trialGoldPulse 2.4s ease-in-out infinite;
         }
 
         .dev-notice-dismiss {
@@ -6348,10 +6377,20 @@
 
             if (planEl) {
             if (billing.isPro) {
-                planEl.innerHTML = billing.isVipFree
-                    ? `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`
-                    : `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
-                if (subBtn) subBtn.style.display = "none";
+                if (billing.isVipFree) {
+                    planEl.innerHTML = `<span class="vip-pink-glow">Unlimited VIP Plan (Active)</span>`;
+                    if (subBtn) subBtn.style.display = "none";
+                } else if (billing.planStatus !== "active" && billing.trialDaysLeft > 0) {
+                    const dayWord = billing.trialDaysLeft === 1 ? "day" : "days";
+                    planEl.innerHTML = `<span class="trial-gold-glow">Pro Trial Active (${billing.trialDaysLeft} ${dayWord} left)</span>`;
+                    if (subBtn) {
+                        subBtn.innerText = "Subscribe ($20/mo)";
+                        subBtn.style.display = "inline-block";
+                    }
+                } else {
+                    planEl.innerHTML = `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
+                    if (subBtn) subBtn.style.display = "none";
+                }
                  } else {
                 planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
