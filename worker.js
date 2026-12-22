@@ -2365,16 +2365,28 @@ export default {
           return set;
         };
 
-        const oldUsed = collectUsedKeys(existingData);
-        const newUsed = collectUsedKeys(cleanData);
-        const orphanedKeys = [...oldUsed].filter((key) => !newUsed.has(key));
+                const newUsed = collectUsedKeys({
+          products: cleanData.products,
+          approvedReviews: cleanData.approvedReviews,
+          pendingReviews: cleanData.pendingReviews,
+          shopSettings: cleanData.shopSettings
+        });
+        const r2AllKeys = [];
+        for (const pfx of [`img/${slug}/`, `digital/${slug}/`]) {
+          let cur;
+          do {
+            const listed = await env.MEDIA_BUCKET.list({ prefix: pfx, cursor: cur });
+            listed.objects.forEach((o) => r2AllKeys.push(o.key));
+            cur = listed.truncated ? listed.cursor : undefined;
+          } while (cur);
+        }
+        const orphanedKeys = r2AllKeys.filter((key) => !newUsed.has(key));
         if (orphanedKeys.length > 0) {
           await env.MEDIA_BUCKET.delete(orphanedKeys);
         }
 
         await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
-      }
 
             if (subPath === "/api/admin/import-kofi" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
