@@ -2276,7 +2276,17 @@ export default {
         const existingRaw = await env.SHOP_DATA.get(`store:${slug}:data`);
         const existingData = existingRaw ? JSON.parse(existingRaw) : {};
 
-        const incomingProducts = Array.isArray(body.products) ? body.products : (existingData.products || []);
+        const maxPhotosPerProduct = isPro ? 6 : 3;
+        const incomingProducts = (Array.isArray(body.products) ? body.products : (existingData.products || [])).map(p => {
+          const trimmedImages = Array.isArray(p.images) ? p.images.filter(Boolean).slice(0, maxPhotosPerProduct) : (p.image ? [p.image] : []);
+          const trimmedClean = Array.isArray(p.cleanImages) ? p.cleanImages.filter(Boolean).slice(0, maxPhotosPerProduct) : undefined;
+          return {
+            ...p,
+            images: trimmedImages,
+            image: trimmedImages[0] || p.image || "",
+            ...(trimmedClean ? { cleanImages: trimmedClean } : {})
+          };
+        });
         if (isPro && incomingProducts.length > 60) {
           return new Response(
             JSON.stringify({ error: "Pro shops can list up to 60 products to keep your storefront fast." }),
@@ -3591,7 +3601,60 @@ export default {
         }
       }
 
-        // 9B. UPLOAD PRIVATE DIGITAL FILE TO R2 (POST /s/<slug>/api/admin/upload-digital)
+              // 9A-2. UPLOAD SINGLE PRODUCT IMAGE TO R2 (POST /<slug>/api/admin/upload-image)
+      if (subPath === "/api/admin/upload-image" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, "");
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const formData = await request.formData();
+          const file = formData.get("file");
+          if (!file || typeof file === "string") {
+            return new Response(JSON.stringify({ error: "No image uploaded." }), { status: 400, headers: jsonHeaders });
+          }
+          if (file.size > 5 * 1024 * 1024) {
+            return new Response(JSON.stringify({ error: "Image too large (max 5MB)." }), { status: 400, headers: jsonHeaders });
+          }
+
+          const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+          await env.MEDIA_BUCKET.put(`img/${slug}/${id}`, file.stream(), {
+            httpMetadata: { contentType: file.type || "image/webp" }
+          });
+
+          return new Response(JSON.stringify({ success: true, url: `/${slug}/img/${id}` }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+      // 9A-3. IMMEDIATE R2 IMAGE CLEANUP FOR REMOVED/REPLACED/DISCARDED UPLOADS
+      if (subPath === "/api/admin/delete-images" && request.method === "POST") {
+        try {
+          const meta = await loadStoreMeta(slug);
+          if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
+          const body = await request.json().catch(() => ({}));
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, body.password);
+          if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const urls = Array.isArray(body.urls) ? body.urls : [];
+          const prefix = `/${slug}/img/`;
+          const keysToDelete = urls
+            .filter(u => typeof u === "string" && u.startsWith(prefix))
+            .map(u => `img/${slug}/${u.slice(prefix.length).replace(/[^a-zA-Z0-9_-]/g, "")}`)
+            .filter(k => k.length > `img/${slug}/`.length);
+
+          if (keysToDelete.length > 0) {
+            await env.MEDIA_BUCKET.delete(keysToDelete);
+          }
+          return new Response(JSON.stringify({ success: true, deleted: keysToDelete.length }), { headers: jsonHeaders });
+        } catch (err) {
+          return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+        }
+      }
+
+      // 9B. UPLOAD PRIVATE DIGITAL FILE TO R2 (POST /s/<slug>/api/admin/upload-digital)
       if (subPath === "/api/admin/upload-digital" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
