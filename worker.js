@@ -2385,8 +2385,9 @@ export default {
           await env.MEDIA_BUCKET.delete(orphanedKeys);
         }
 
-        await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
+         await env.SHOP_DATA.put(`store:${slug}:data`, JSON.stringify(cleanData));
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+      }
 
             if (subPath === "/api/admin/import-kofi" && request.method === "POST") {
         const meta = await loadStoreMeta(slug);
