@@ -239,9 +239,10 @@ export default {
       return Boolean(meta);
     }
 
-    function isStorePro(meta) {
+     function isStorePro(meta) {
       if (!meta) return false;
-      return Boolean(meta.planStatus === "active" || meta.isVipFree);
+      const promoActive = Boolean(meta.trialEndsAt && new Date(meta.trialEndsAt).getTime() > Date.now());
+      return Boolean(meta.planStatus === "active" || meta.isVipFree || promoActive);
     }
 
     async function loadStoreMeta(slug) {
@@ -562,8 +563,9 @@ export default {
           const slug = obj.metadata?.store_slug;
           if (slug) {
             const meta = await loadStoreMeta(slug);
-            if (meta) {
+          if (meta) {
               meta.planStatus = "active";
+              meta.trialEndsAt = "";
               meta.stripeCustomerId = obj.customer || meta.stripeCustomerId;
               meta.stripeSubscriptionId = obj.subscription || meta.stripeSubscriptionId;
               await env.SHOP_DATA.put(`store:${slug}:meta`, JSON.stringify(meta));
@@ -1280,11 +1282,12 @@ export default {
           document.getElementById("storeCount").textContent = filtered.length;
           document.getElementById("storesList").innerHTML = !filtered.length
             ? "<p style='font-size:13px;color:#94a3b8;text-align:center;'>No matching stores.</p>"
-            : filtered.map(s => {
+              : filtered.map(s => {
               const isPaid = s.planStatus === "active";
-              const pLbl = isPaid ? "PRO ($20/MO / VIP)" : "FREE TIER";
-              const pBg = isPaid ? "#064e3b" : "#1e3a8a";
-              const pCol = isPaid ? "#34d399" : "#93c5fd";
+              const hasPromo = !isPaid && s.trialDaysLeft > 0;
+              const pLbl = isPaid ? "PRO ($20/MO / VIP)" : (hasPromo ? \`PRO TRIAL (\${s.trialDaysLeft}D LEFT)\` : "FREE TIER");
+              const pBg = isPaid ? "#064e3b" : (hasPromo ? "#78350f" : "#1e3a8a");
+              const pCol = isPaid ? "#34d399" : (hasPromo ? "#fbbf24" : "#93c5fd");
               return \`<div style="border:1px solid #1f2937;border-radius:10px;padding:12px;margin-bottom:8px;background:#0f172a;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
                   <div>
@@ -1299,7 +1302,10 @@ export default {
                   <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                       <select onchange="if(this.value){updPlan('\${esc(s.slug)}',this.value);this.value='';}" style="width:auto;margin:0;padding:4px 8px;font-size:11px;font-weight:700;">
                       <option value="">Change Plan...</option>
-                      <option value="unlimited">Grant Pro / VIP (Free)</option>
+                      <option value="promo_1m">Grant 1 Month Pro Trial</option>
+                      <option value="promo_2m">Grant 2 Months Pro Trial</option>
+                      <option value="promo_3m">Grant 3 Months Pro Trial</option>
+                      <option value="unlimited">Grant Unlimited VIP (Free)</option>
                       <option value="free">Set to Free Tier</option>
                     </select>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="giftCustomGame('\${esc(s.slug)}')">+ Gift Game</button>
@@ -1586,6 +1592,14 @@ export default {
         meta.isVipFree = true;
         meta.stripeSubscriptionId = "";
         meta.trialEndsAt = "";
+      } else if (act === "promo_1m" || act === "promo_2m" || act === "promo_3m") {
+        const months = act === "promo_1m" ? 1 : (act === "promo_2m" ? 2 : 3);
+        const end = new Date();
+        end.setMonth(end.getMonth() + months);
+        meta.planStatus = "free";
+        meta.isVipFree = false;
+        meta.stripeSubscriptionId = "";
+        meta.trialEndsAt = end.toISOString();
       } else {
         meta.planStatus = "free";
         meta.isVipFree = false;
@@ -2236,6 +2250,7 @@ export default {
               planStatus: meta.planStatus,
               isPro,
               isVipFree: Boolean(meta.isVipFree || (meta.planStatus === "active" && !meta.stripeSubscriptionId)),
+              trialDaysLeft,
               planActive: true,
               stripeAccountId: meta.stripeAccountId,
               stripeConnected: Boolean(meta.stripeAccountId),
