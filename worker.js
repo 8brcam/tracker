@@ -3632,7 +3632,8 @@ export default {
           }
 
           const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-          await env.MEDIA_BUCKET.put(`img/${slug}/${id}`, file.stream(), {
+          const bytes = await file.arrayBuffer();
+          await env.MEDIA_BUCKET.put(`img/${slug}/${id}`, bytes, {
             httpMetadata: { contentType: file.type || "image/webp" }
           });
 
