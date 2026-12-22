@@ -3614,15 +3614,16 @@ export default {
         }
       }
 
-              // 9A-2. UPLOAD SINGLE PRODUCT IMAGE TO R2 (POST /<slug>/api/admin/upload-image)
+                            // 9A-2. UPLOAD SINGLE PRODUCT IMAGE TO R2 (POST /<slug>/api/admin/upload-image)
       if (subPath === "/api/admin/upload-image" && request.method === "POST") {
         try {
           const meta = await loadStoreMeta(slug);
           if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, "");
+          const formData = await request.formData();
+          const pwd = String(formData.get("password") || "");
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, pwd);
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
 
-          const formData = await request.formData();
           const file = formData.get("file");
           if (!file || typeof file === "string") {
             return new Response(JSON.stringify({ error: "No image uploaded." }), { status: 400, headers: jsonHeaders });
@@ -3673,11 +3674,13 @@ export default {
         try {
           const meta = await loadStoreMeta(slug);
           if (!meta) return new Response(JSON.stringify({ error: "Store not found." }), { status: 404, headers: jsonHeaders });
-          const formData = await request.formData();
-          const pwd = String(formData.get("password") || "");
-          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, pwd);
+          const authorized = await isStoreAdminAuthorized(request, env, slug, meta, "");
           if (!authorized) return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
+
+          const formData = await request.formData();
+          const file = formData.get("file");
           if (!file || typeof file === "string") {
+
             return new Response(JSON.stringify({ error: "No file uploaded." }), { status: 400, headers: jsonHeaders });
           }
           const fileId = `dig_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
