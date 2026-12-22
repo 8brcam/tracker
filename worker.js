@@ -2347,7 +2347,11 @@ export default {
         const cleanData = await extractImagesToKV(env, slug, newData);
 
         // Auto-delete any old R2 images or digital files no longer used by this shop
-        const collectUsedKeys = (obj, set = new Set()) => {
+          const collectUsedKeys = (obj, set = new Set()) => {
+          if (typeof obj === "string" && obj.startsWith(`/${slug}/img/`)) {
+            set.add(`img/${slug}/${obj.slice(`/${slug}/img/`.length)}`);
+            return set;
+          }
           if (!obj || typeof obj !== "object") return set;
           if (Array.isArray(obj)) {
             obj.forEach((v) => collectUsedKeys(v, set));
