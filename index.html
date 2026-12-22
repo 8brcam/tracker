@@ -4087,8 +4087,8 @@
                 showBoutiqueNotice("60-Product Limit Reached", "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item before adding a new one!");
                 return;
             }
-            if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (including 1 digital download). Upgrade to Pro ($20/mo) in the bar above for up to 60 products!");
+             if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
+                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro ($20/mo) in the bar above for up to 60 products and 6 photos per listing!");
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -6459,7 +6459,7 @@
                     if (subBtn) subBtn.style.display = "none";
                 }
                  } else {
-                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items max, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
+                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items, 3 photos each, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
                     subBtn.innerText = "Upgrade to Pro ($20/mo)";
                     subBtn.style.display = "inline-block";
