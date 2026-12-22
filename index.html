@@ -3499,57 +3499,88 @@
             expandedProductIds.add(newId);
             renderEditor();
         }
-                async function handleImageUpload(event, idx, slot) {
+                        const sessionUploadedImgUrls = new Set();
+
+        async function deleteR2ImagesNow(urls) {
+            const valid = (urls || []).filter(u => typeof u === "string" && u.startsWith(`/${STORE_SLUG}/img/`));
+            if (!valid.length) return;
+            valid.forEach(u => sessionUploadedImgUrls.delete(u));
+            await fetch(apiUrl("/api/admin/delete-images"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ urls: valid })
+            }).catch(() => {});
+        }
+
+        async function compressToWebpBlob(file, maxDim = 850, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const tempUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                    else if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                    URL.revokeObjectURL(tempUrl);
+                    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Compression failed")), "image/webp", quality);
+                };
+                img.onerror = () => { URL.revokeObjectURL(tempUrl); reject(new Error("Invalid image")); };
+                img.src = tempUrl;
+            });
+        }
+
+        async function uploadWebpBlobToR2(blob) {
+            const formData = new FormData();
+            formData.append("file", blob, "photo.webp");
+            const res = await fetch(apiUrl("/api/admin/upload-image"), {
+                method: "POST",
+                body: formData
+            });
+            const data = await res.json();
+            if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
+            sessionUploadedImgUrls.add(data.url);
+            return data.url;
+        }
+
+        async function handleImageUpload(event, idx, slot) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
 
             const statusEl = document.getElementById(`edStatus-${idx}-${slot}`);
-            if (statusEl) statusEl.textContent = "Optimizing...";
+            if (statusEl) statusEl.textContent = "Uploading...";
 
             try {
-                const dataUrl = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement("canvas");
-                            const maxDim = 1000;
-                            let w = img.width;
-                            let h = img.height;
-                            if (w > h && w > maxDim) {
-                                h *= maxDim / w;
-                                w = maxDim;
-                            } else if (h > maxDim) {
-                                w *= maxDim / h;
-                                h = maxDim;
-                            }
-                           canvas.width = w;
-                            canvas.height = h;
-                            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL("image/webp", 0.88));
-                        };
-                        img.onerror = reject;
-                        img.src = reader.result;
-                    };
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                });
+                const webpBlob = await compressToWebpBlob(file, 850, 0.82);
+                const newUrl = await uploadWebpBlobToR2(webpBlob);
 
                 if (!editorItems[idx].images) editorItems[idx].images = [];
-                editorItems[idx].images[slot] = dataUrl;
-                if (slot === 0) editorItems[idx].image = dataUrl;
+                const oldUrl = editorItems[idx].images[slot];
+                if (oldUrl && sessionUploadedImgUrls.has(oldUrl)) {
+                    deleteR2ImagesNow([oldUrl]);
+                }
+
+                editorItems[idx].images[slot] = newUrl;
+                if (slot === 0) editorItems[idx].image = newUrl;
                 markEditorDirty();
                 renderEditor();
             } catch (err) {
                 if (statusEl) statusEl.textContent = "Error";
-                alert("Could not load image: " + err.message);
+                alert("Could not upload image: " + err.message);
             }
         }
 
         function removeSlotPhoto(idx, slot) {
             if (!editorItems[idx].images) return;
+            const removedUrl = editorItems[idx].images[slot];
             editorItems[idx].images.splice(slot, 1);
             editorItems[idx].image = editorItems[idx].images[0] || "";
+            if (removedUrl && sessionUploadedImgUrls.has(removedUrl)) {
+                deleteR2ImagesNow([removedUrl]);
+            }
+            markEditorDirty();
             renderEditor();
         }
 
@@ -3617,56 +3648,59 @@
                 img.src = baseSrc;
             });
         }
+                async function dataUrlToWebpBlob(dataUrl) {
+            const res = await fetch(dataUrl);
+            return await res.blob();
+        }
+
         async function handleCanvaPhotoUpload(event, idx, slot) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
             const statusEl = document.getElementById(`edStatus-${idx}-${slot}`);
-            if (statusEl) statusEl.textContent = "Optimizing...";
+            if (statusEl) statusEl.textContent = "Uploading...";
 
             try {
-                const cleanUrl = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement("canvas");
-                            const maxDim = 1000;
-                            let w = img.width, h = img.height;
-                            if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
-                            else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
-                            canvas.width = w; canvas.height = h;
-                            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL("image/webp", 0.90));
-                        };
-                        img.onerror = reject;
-                        img.src = reader.result;
-                    };
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                });
+                const cleanBlob = await compressToWebpBlob(file, 850, 0.85);
+                const cleanR2Url = await uploadWebpBlobToR2(cleanBlob);
 
                 const item = editorItems[idx];
                 if (!Array.isArray(item.images)) item.images = item.image ? [item.image] : [];
                 if (!Array.isArray(item.cleanImages)) item.cleanImages = [...item.images];
 
-                item.cleanImages[slot] = cleanUrl;
-                const finalUrl = await renderWatermarkedImage(cleanUrl, item.watermark);
-                item.images[slot] = finalUrl;
-                if (slot === 0) item.image = finalUrl;
+                const oldClean = item.cleanImages[slot];
+                const oldImg = item.images[slot];
+                const toDelete = [oldClean, oldImg].filter(u => u && sessionUploadedImgUrls.has(u));
+                if (toDelete.length) deleteR2ImagesNow(toDelete);
+
+                item.cleanImages[slot] = cleanR2Url;
+                if (item.watermark?.enabled === true) {
+                    const wmDataUrl = await renderWatermarkedImage(cleanR2Url, item.watermark);
+                    const wmBlob = await dataUrlToWebpBlob(wmDataUrl);
+                    item.images[slot] = await uploadWebpBlobToR2(wmBlob);
+                } else {
+                    item.images[slot] = cleanR2Url;
+                }
+                if (slot === 0) item.image = item.images[0];
 
                 markEditorDirty();
                 renderEditor();
             } catch (err) {
                 if (statusEl) statusEl.textContent = "Error";
-                alert("Could not load image: " + err.message);
+                alert("Could not upload image: " + err.message);
             }
         }
 
         function removeCanvaSlotPhoto(idx, slot) {
             const item = editorItems[idx];
+            const removedClean = Array.isArray(item.cleanImages) ? item.cleanImages[slot] : "";
+            const removedImg = Array.isArray(item.images) ? item.images[slot] : "";
             if (Array.isArray(item.cleanImages)) item.cleanImages.splice(slot, 1);
             if (Array.isArray(item.images)) item.images.splice(slot, 1);
             item.image = (item.images && item.images[0]) || "";
+
+            const toDelete = [removedClean, removedImg].filter(u => u && sessionUploadedImgUrls.has(u));
+            if (toDelete.length) deleteR2ImagesNow(toDelete);
+
             markEditorDirty();
             renderEditor();
         }
@@ -3689,17 +3723,38 @@
                 item.cleanImages = Array.isArray(item.images) ? [...item.images] : (item.image ? [item.image] : []);
             }
 
-            if (item.cleanImages.length > 0) {
-                item.images = await Promise.all(
-                    item.cleanImages.map(src => src ? renderWatermarkedImage(src, item.watermark) : '')
-                );
+                        if (item.cleanImages.length > 0) {
+                const nextImages = [];
+                const replacedSessionUrls = [];
+                for (let s = 0; s < item.cleanImages.length; s++) {
+                    const cleanSrc = item.cleanImages[s];
+                    const oldImg = item.images[s];
+                    if (!cleanSrc) {
+                        nextImages.push('');
+                        continue;
+                    }
+                    if (item.watermark?.enabled === true) {
+                        const wmDataUrl = await renderWatermarkedImage(cleanSrc, item.watermark);
+                        const wmBlob = await dataUrlToWebpBlob(wmDataUrl);
+                        const newWmUrl = await uploadWebpBlobToR2(wmBlob);
+                        nextImages.push(newWmUrl);
+                    } else {
+                        nextImages.push(cleanSrc);
+                    }
+                    if (oldImg && oldImg !== nextImages[s] && sessionUploadedImgUrls.has(oldImg)) {
+                        replacedSessionUrls.push(oldImg);
+                    }
+                }
+                if (replacedSessionUrls.length) deleteR2ImagesNow(replacedSessionUrls);
+                item.images = nextImages;
                 item.image = item.images[0] || '';
             }
 
+            const maxSlots = window._lastLoadedBilling?.isPro ? 6 : 3;
             if (key !== 'text' && key !== 'opacity') {
                 renderEditor();
             } else {
-                [0, 1, 2].forEach(slot => {
+                Array.from({ length: maxSlots }, (_, i) => i).forEach(slot => {
                     const prev = document.getElementById(`canvaSlotImg-${idx}-${slot}`);
                     if (prev && item.images[slot]) prev.src = item.images[slot];
                 });
@@ -3759,7 +3814,9 @@
             }
 
             const searchTerm = (document.getElementById('editorSearchInput')?.value || '').toLowerCase().trim();
-            const slots = new Array(0, 1, 2);
+            const isProPlan = Boolean(window._lastLoadedBilling?.isPro);
+            const maxPhotoSlots = isProPlan ? 6 : 3;
+            const slots = Array.from({ length: maxPhotoSlots }, (_, i) => i);
 
             list.innerHTML = editorItems.map((item, idx) => {
                 if (!item.images) item.images = item.image ? [item.image] : [];
@@ -3865,7 +3922,7 @@
                                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
                                     <div>
                                         <span style="background:#b76e79; color:#fff; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:99px; text-transform:uppercase;">Step 2</span>
-                                        <strong style="font-size:0.86rem; color:#3a2e32; margin-left:4px;">Shop Listing Photos (Up to 3)</strong>
+                                    <strong style="font-size:0.86rem; color:#3a2e32; margin-left:4px;">Shop Listing Photos (Up to ${maxPhotoSlots}${isProPlan ? '' : ' • 6 on Pro'})</strong>
                                     </div>
                                     <label style="font-size:0.78rem; font-weight:600; color:#3a2e32; display:flex; align-items:center; gap:5px; cursor:pointer;">
                                         <input type="checkbox" ${item.watermark?.enabled === true ? 'checked' : ''}
@@ -3918,7 +3975,7 @@
                                                 <div style="flex:1;">
                                                     <label class="ed-label" style="margin:0; font-size:0.72rem;">Fade (${Math.round((item.watermark?.opacity ?? 0.35) * 100)}%)</label>
                                                     <input type="range" min="0.15" max="0.75" step="0.05" value="${item.watermark?.opacity ?? 0.35}"
-                                                        oninput="updateDigitalWatermark(${idx}, 'opacity', parseFloat(this.value))" style="width:100%; margin:0; padding:0;">
+                                                        onchange="updateDigitalWatermark(${idx}, 'opacity', parseFloat(this.value))" style="width:100%; margin:0; padding:0;">
                                                 </div>
                                                 <div style="display:flex; gap:5px; align-items:center; padding-top:10px;">
                                                     ${['#ffffff', '#1e293b', '#d85a82'].map(col => `
@@ -3981,7 +4038,7 @@
                                 .map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${(item.category || '') === cat ? 'selected' : ''}>${cat}</option>`)
                                 .join('')}
                         </select>
-                        <label class="ed-label">Product Photos (Up to 3 — Photo 1 shows on main grid)</label>
+                        <label class="ed-label">Product Photos (Up to ${maxPhotoSlots}${isProPlan ? '' : ' • 6 on Pro'} — Photo 1 shows on main grid)</label>
                         <div class="ed-row-3" style="margin-top:6px;">
                             ${slots.map(slot => {
                                 const photoSrc = item.images[slot] || '';
@@ -4051,13 +4108,18 @@
         }
         
          function deleteProduct(idx) {
-            const name = editorItems[idx]?.name || "this product";
+            const prod = editorItems[idx];
+            const name = prod?.name || "this product";
             showBoutiqueConfirm("Remove Product?", `Are you sure you want to remove "${name}" from your shop?`, () => {
+                const candidateUrls = [...(prod?.images || []), ...(prod?.cleanImages || []), prod?.image];
+                const unsavedToDelete = candidateUrls.filter(u => u && sessionUploadedImgUrls.has(u));
+                if (unsavedToDelete.length) deleteR2ImagesNow(unsavedToDelete);
                 editorItems.splice(idx, 1);
                 markEditorDirty();
                 renderEditor();
             });
         }
+
         function addNewReview() {
             editorReviews.unshift({
                 name: "Happy Customer",
@@ -4808,6 +4870,9 @@
 
         async function confirmDiscardEditorChanges() {
         document.getElementById('unsavedChangesModal').style.display = 'none';
+        if (sessionUploadedImgUrls.size > 0) {
+            await deleteR2ImagesNow([...sessionUploadedImgUrls]);
+        }
         applySiteTheme(shopSettings);
         clearEditorDirty();
         if (pendingLogoutAfterDiscard) {
@@ -6599,8 +6664,9 @@
                     recentOrders: editorRecentOrders
                 })
             });
-             const data = await res.json();
+            const data = await res.json();
             if (res.ok && data.success) {
+                sessionUploadedImgUrls.clear();
                 clearEditorDirty();
                 closePublishConfirm();
                 document.getElementById('secretEditorOverlay').style.display = 'none';
