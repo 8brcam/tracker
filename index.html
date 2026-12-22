@@ -3532,13 +3532,15 @@
             });
         }
 
-        async function uploadWebpBlobToR2(blob) {
+            async function uploadWebpBlobToR2(blob) {
             const formData = new FormData();
             formData.append("file", blob, "photo.webp");
+            formData.append("password", sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "");
             const res = await fetch(apiUrl("/api/admin/upload-image"), {
                 method: "POST",
                 body: formData
             });
+
             const data = await res.json();
             if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
             sessionUploadedImgUrls.add(data.url);
