@@ -2721,7 +2721,14 @@ export default {
             return new Response(JSON.stringify({ error: "Unauthorized." }), { status: 401, headers: jsonHeaders });
           }
 
-          const planPriceId = env.STRIPE_PRICE_ID_20MO || env.STRIPE_PRICE_ID_30MO;
+          const rawStore = await env.SHOP_DATA.get(`store:${slug}:data`);
+          const parsedStore = rawStore ? JSON.parse(rawStore) : {};
+          const shipCountry = (parsedStore.shopSettings?.shippingCountry || "").toUpperCase();
+          const isUkStore = (meta.country || "US").toUpperCase() === "GB" || shipCountry === "GB";
+
+          const planPriceId = isUkStore && env.STRIPE_PRICE_ID_20MO_GBP
+            ? env.STRIPE_PRICE_ID_20MO_GBP
+            : (env.STRIPE_PRICE_ID_20MO || env.STRIPE_PRICE_ID_30MO);
           if (!planPriceId) {
             return new Response(
               JSON.stringify({ error: "Subscription price ID (STRIPE_PRICE_ID_20MO) is not configured." }),
