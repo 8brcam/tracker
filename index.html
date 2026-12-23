@@ -1462,9 +1462,12 @@
             if (c === "JP") return "¥";
             return "$";
         }
-        function getProPriceLabel() {
+        function getPlatformSymbol() {
             const c = (editorSettings.shippingCountry || shopSettings.shippingCountry || "US").toUpperCase();
-            return c === "GB" ? "£20/mo" : "$20/mo";
+            return c === "GB" ? "£" : "$";
+        }
+        function getProPriceLabel() {
+            return getPlatformSymbol() + "20/mo";
         }
         let editorSettings = { ...shopSettings };
         let liveGameCatalog = null;
@@ -2042,9 +2045,9 @@
                                     <div id="bannerBorderSpeedPills" style="display:flex; gap:6px;"></div>
                                 </div>
                             </div>
-                            <div id="lockedBorderNoticeBar" style="display:none; background:#fff0f5; border:1.5px dashed #d85a82; border-radius:12px; padding:9px 12px; text-align:center;">
-                                <div style="font-size:0.78rem; color:#3a2e32; margin-bottom:6px;">Previewing a <strong>Pro Border Animation</strong> live! Upgrade to <strong>Pro ($20/mo)</strong> to publish it.</div>
-                                <button type="button" class="btn-pink" style="width:100%; padding:7px 14px; font-size:0.82rem;" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button>
+                                 <div id="lockedBorderNoticeBar" style="display:none; background:#fff0f5; border:1.5px dashed #d85a82; border-radius:12px; padding:9px 12px; text-align:center;">
+                                <div style="font-size:0.78rem; color:#3a2e32; margin-bottom:6px;">Previewing a <strong>Pro Border Animation</strong> live! Upgrade to <strong>Pro (<span id="borderProLbl1">$20/mo</span>)</strong> to publish it.</div>
+                                <button type="button" id="borderProBtn" class="btn-pink" style="width:100%; padding:7px 14px; font-size:0.82rem;" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button>
                             </div>
                         </div>
 
@@ -4091,8 +4094,8 @@
                 showBoutiqueNotice("60-Product Limit Reached", "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item before adding a new one!");
                 return;
             }
-             if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", "Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro ($20/mo) in the bar above for up to 60 products and 6 photos per listing!");
+            if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
+                showBoutiqueNotice("5-Product Free Limit Reached", `Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro (${getProPriceLabel()}) in the bar above for up to 60 products and 6 photos per listing!`);
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -5059,9 +5062,13 @@
             }).join("");
         }
 
-        if (notice) {
+                if (notice) {
             const isPreviewingPro = Boolean(previewingLockedBorder || previewingLockedBorderColor || previewingLockedBorderSpeed);
             notice.style.display = isPreviewingPro ? "block" : "none";
+            const bLbl = document.getElementById("borderProLbl1");
+            const bBtn = document.getElementById("borderProBtn");
+            if (bLbl) bLbl.textContent = getProPriceLabel();
+            if (bBtn) bBtn.textContent = `Upgrade to Pro (${getProPriceLabel()})`;
         }
     }
 
@@ -5104,8 +5111,9 @@
             const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
             const res = await fetch(apiUrl("/api/themes/buy"), {
                 method: "POST",
+                credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ purchaseType, targetId, password: savedPwd })
+                body: JSON.stringify({ purchaseType, targetId, ...(savedPwd ? { password: savedPwd } : {}) })
             });
             const data = await res.json();
             if (data.url) window.location.href = data.url;
@@ -5167,11 +5175,13 @@
         if (unlockBar) {
             if (previewingLockedTheme && SITE_THEMES[previewingLockedTheme] && !isThemeUnlocked(previewingLockedTheme)) {
                 const lt = SITE_THEMES[previewingLockedTheme];
+                const pSym = getPlatformSymbol();
+                const proLbl = getProPriceLabel();
                 const priceDollars = (Number(livePlatformThemes[previewingLockedTheme]?.priceCents || 500) / 100).toFixed(0);
                 document.getElementById('lockedThemeNoticeText').innerHTML =
-                    `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Included with <strong>Pro ($20/mo)</strong>, or <a href="#" onclick="buyThemeItem('single_theme','${escapeHtml(previewingLockedTheme)}');return false;" style="color:#d85a82;font-weight:700;">unlock just this theme for $${priceDollars}</a>.`;
+                    `Previewing <strong>${escapeHtml(lt.label)}</strong> live! Included with <strong>Pro (${proLbl})</strong>, or <a href="#" onclick="buyThemeItem('single_theme','${escapeHtml(previewingLockedTheme)}');return false;" style="color:#d85a82;font-weight:700;">unlock just this theme for ${pSym}${priceDollars}</a>.`;
                 const btn = document.getElementById('unlockSingleThemeBtn');
-                btn.textContent = `Upgrade to Pro ($20/mo) — Unlock All Themes`;
+                btn.textContent = `Upgrade to Pro (${proLbl}) — Unlock All Themes`;
                 btn.onclick = () => startPlanSubscription();
                 unlockBar.style.display = "block";
             } else {
@@ -5693,10 +5703,10 @@
         const wrap = document.getElementById("editorMembershipBody");
         if (!wrap) return;
         const isPro = Boolean(window._lastLoadedBilling?.isPro);
-        if (!isPro) {
+            if (!isPro) {
             wrap.innerHTML = `<div style="text-align:center;padding:12px;">
-                <p style="font-size:0.85rem;color:#3a2e32;margin-bottom:10px;">Launch your own <strong>VIP Club</strong> (up to 5 tiers) with <strong>0% platform commission</strong> on Pro ($20/mo)!</p>
-                <button type="button" class="btn-pink" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button>
+                <p style="font-size:0.85rem;color:#3a2e32;margin-bottom:10px;">Launch your own <strong>VIP Club</strong> (up to 5 tiers) with <strong>0% platform commission</strong> on Pro (${getProPriceLabel()})!</p>
+                <button type="button" class="btn-pink" onclick="startPlanSubscription()">Upgrade to Pro (${getProPriceLabel()})</button>
             </div>`;
             return;
         }
@@ -5835,8 +5845,9 @@
             const savedPwd = sessionStorage.getItem("mlsp_pwd_" + STORE_SLUG) || "";
             const res = await fetch(apiUrl("/api/games/buy"), {
                 method: "POST",
+                credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ purchaseType, targetId, password: savedPwd, ...extra })
+                body: JSON.stringify({ purchaseType, targetId, ...(savedPwd ? { password: savedPwd } : {}), ...extra })
             });
             const data = await res.json();
             if (data.url) window.location.href = data.url;
@@ -5852,6 +5863,7 @@
         const holidayWrap = document.getElementById("customOrderHolidayWrap");
         const baseGameSel = document.getElementById("customOrderBaseGameSelect");
         const urlInput = document.getElementById("customOrderUrlInput");
+        const pSym = getPlatformSymbol();
 
         if (baseGameSel && adminGameCatalog && Array.isArray(adminGameCatalog.standard)) {
             baseGameSel.innerHTML = adminGameCatalog.standard
@@ -5861,8 +5873,8 @@
 
         typeEl.value = isSeasonal ? "custom_seasonal" : "custom_standard";
         titleEl.textContent = isSeasonal
-            ? "Order Custom Seasonal Game ($45)"
-            : "Order Custom Branded Game ($35)";
+            ? `Order Custom Seasonal Game (${pSym}45)`
+            : `Order Custom Branded Game (${pSym}35)`;
         holidayWrap.style.display = isSeasonal ? "block" : "none";
         urlInput.value = window.location.origin + "/" + STORE_SLUG;
         document.getElementById("customGameOrderModal").style.display = "flex";
@@ -5995,7 +6007,7 @@
 
                         const renderGameRow = (g, isStd) => {
             const unlocked = isPro || (isStd && g.free) || unlockedSet.has(g.id) || (g.legacyId && unlockedSet.has(g.legacyId));
-            const priceLabel = `$${(Number(g.priceCents || 0) / 100).toFixed(0)}`;
+            const priceLabel = `${getPlatformSymbol()}${(Number(g.priceCents || 0) / 100).toFixed(0)}`;
             const toggleHtml = unlocked
                 ? `<label class="ed-toggle-switch" style="width:40px; height:22px;">
                     <input type="checkbox" ${editorSettings.gameToggles[g.id] !== false ? 'checked' : ''}
@@ -6044,9 +6056,9 @@
                         style="padding:5px 9px; font-size:0.82rem; margin:0;">
                 </div>
                 ${isPro ? renderRewardDrawerHtml(g.id) : ''}` : `
-                <div id="pro-slot-${g.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce; text-align:center; font-size:0.78rem;">
-                    Included with <strong>Pro ($20/mo)</strong> (all 5 slots + prize rewards), or <a href="#" onclick="buyGameItem('single_standard', '${g.id}');return false;" style="color:#d85a82;font-weight:700;">unlock just this slot for ${priceLabel}</a>.
-                    <div style="margin-top:6px;"><button type="button" class="btn-pink" style="padding:5px 14px; font-size:0.76rem;" onclick="startPlanSubscription()">Upgrade to Pro ($20/mo)</button></div>
+                     <div id="pro-slot-${g.id}" style="display:none; margin-top:7px; padding-top:7px; border-top:1px dashed #e5c5ce; text-align:center; font-size:0.78rem;">
+                    Included with <strong>Pro (${getProPriceLabel()})</strong> (all 5 slots + prize rewards), or <a href="#" onclick="buyGameItem('single_standard', '${g.id}');return false;" style="color:#d85a82;font-weight:700;">unlock just this slot for ${priceLabel}</a>.
+                    <div style="margin-top:6px;"><button type="button" class="btn-pink" style="padding:5px 14px; font-size:0.76rem;" onclick="startPlanSubscription()">Upgrade to Pro (${getProPriceLabel()})</button></div>
                 </div>`}
             </div>`;
         };
@@ -6080,10 +6092,10 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
                 ${adminGameCatalog.locked
                     ? `<span style="background:#fff; border:1.5px solid #e5c5ce; color:#b76e79; padding:6px 14px; border-radius:999px; font-size:0.8rem; font-weight:700;">Custom Branded Games — Coming Soon!</span>`
-                    : `<button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
-                        onclick="openCustomGameOrderModal(false)">Order Custom Game ($35)</button>
+                        : `<button type="button" class="btn-pink" style="padding:7px 14px; font-size:0.8rem;"
+                        onclick="openCustomGameOrderModal(false)">Order Custom Game (${getPlatformSymbol()}35)</button>
                        <button type="button" class="social-pill-btn" style="padding:6px 14px; font-size:0.8rem; cursor:pointer;"
-                        onclick="openCustomGameOrderModal(true)">Order Custom Seasonal ($45)</button>`
+                        onclick="openCustomGameOrderModal(true)">Order Custom Seasonal (${getPlatformSymbol()}45)</button>`
                 }
             </div>
             ${pending.length > 0 ? `<div style="font-size:0.78rem; color:#b76e79; font-weight:600; margin-top:6px;">In Progress: ${pending.length} custom game order(s) being built for you!</div>` : ''}
@@ -6127,7 +6139,7 @@
             <div>
                 <strong style="font-size:0.88rem; color:#3a2e32; display:block;">5 Rotating Arcade Slots (Slots 1 &amp; 2 Free)</strong>
             </div>
-            ${!isPro && lockedStd.length > 0 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="startPlanSubscription()">Unlock All 5 + Rewards (Pro $20/mo)</button>` : ''}
+        ${!isPro && lockedStd.length > 0 ? `<button type="button" class="btn-pink" style="padding:5px 12px; font-size:0.76rem;" onclick="startPlanSubscription()">Unlock All 5 + Rewards (Pro ${getProPriceLabel()})</button>` : ''}
         </div>`;
 
         html += adminGameCatalog.standard.map(g => renderGameRow(g, true)).join('');
