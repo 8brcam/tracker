@@ -2817,10 +2817,15 @@ export default {
             return new Response(JSON.stringify({ error: "Invalid theme selection." }), { status: 400, headers: jsonHeaders });
           }
 
+          const rawStoreTheme = await env.SHOP_DATA.get(`store:${slug}:data`);
+          const parsedStoreTheme = rawStoreTheme ? JSON.parse(rawStoreTheme) : {};
+          const shipCountryTheme = (parsedStoreTheme.shopSettings?.shippingCountry || "").toUpperCase();
+          const isUkThemeStore = (meta.country || "US").toUpperCase() === "GB" || shipCountryTheme === "GB";
+
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
-          params.append("line_items[0][price_data][currency]", "usd");
+          params.append("line_items[0][price_data][currency]", isUkThemeStore ? "gbp" : "usd");
           params.append("line_items[0][price_data][product_data][name]", itemName);
           params.append("line_items[0][price_data][unit_amount]", String(priceCents));
           params.append("line_items[0][quantity]", "1");
@@ -2898,10 +2903,15 @@ export default {
             return new Response(JSON.stringify({ error: "Invalid selection." }), { status: 400, headers: jsonHeaders });
           }
 
+          const rawStoreGame = await env.SHOP_DATA.get(`store:${slug}:data`);
+          const parsedStoreGame = rawStoreGame ? JSON.parse(rawStoreGame) : {};
+          const shipCountryGame = (parsedStoreGame.shopSettings?.shippingCountry || "").toUpperCase();
+          const isUkGameStore = (meta.country || "US").toUpperCase() === "GB" || shipCountryGame === "GB";
+
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "payment");
-          params.append("line_items[0][price_data][currency]", "usd");
+          params.append("line_items[0][price_data][currency]", isUkGameStore ? "gbp" : "usd");
           params.append("line_items[0][price_data][product_data][name]", itemName);
           params.append("line_items[0][price_data][unit_amount]", String(priceCents));
           params.append("line_items[0][quantity]", "1");
