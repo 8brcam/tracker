@@ -1462,6 +1462,10 @@
             if (c === "JP") return "¥";
             return "$";
         }
+        function getProPriceLabel() {
+            const c = (editorSettings.shippingCountry || shopSettings.shippingCountry || "US").toUpperCase();
+            return c === "GB" ? "£20/mo" : "$20/mo";
+        }
         let editorSettings = { ...shopSettings };
         let liveGameCatalog = null;
         let liveUnlockedGames = ["game-scratch", "game-cashcatch"];
@@ -6429,14 +6433,15 @@
             else alert(data.error || "Could not start subscription.");
         } catch (e) {
             alert("Connection error: " + e.message);
-        } finally {
+                } finally {
             btn.disabled = false;
-            btn.innerText = "Upgrade ($20/mo)";
+            btn.innerText = `Upgrade (${getProPriceLabel()})`;
         }
     }
 
     function renderBillingAndConnectBar(billing) {
         if (!billing) return;
+        const proPrice = getProPriceLabel();
         const planEl = document.getElementById("billingPlanText");
         const stripeEl = document.getElementById("stripeConnectText");
         const subBtn = document.getElementById("subscribePlanBtn");
@@ -6451,17 +6456,17 @@
                     const dayWord = billing.trialDaysLeft === 1 ? "day" : "days";
                     planEl.innerHTML = `<span class="trial-gold-glow">Pro Trial Active (${billing.trialDaysLeft} ${dayWord} left)</span>`;
                     if (subBtn) {
-                        subBtn.innerText = "Subscribe ($20/mo)";
+                        subBtn.innerText = `Subscribe (${proPrice})`;
                         subBtn.style.display = "inline-block";
                     }
                 } else {
-                    planEl.innerHTML = `<span style="color:#16a34a;">Pro Plan Active ($20/mo) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
+                    planEl.innerHTML = `<span style="color:#16a34a;">Pro Plan Active (${proPrice}) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
                     if (subBtn) subBtn.style.display = "none";
                 }
                  } else {
                 planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items, 3 photos each, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
-                    subBtn.innerText = "Upgrade to Pro ($20/mo)";
+                    subBtn.innerText = `Upgrade to Pro (${proPrice})`;
                     subBtn.style.display = "inline-block";
                 }
             }
