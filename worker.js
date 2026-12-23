@@ -2736,6 +2736,7 @@ export default {
             );
           }
 
+
           const stripeHost = atob("YXBpLnN0cmlwZS5jb20=");
           const params = new URLSearchParams();
           params.append("mode", "subscription");
