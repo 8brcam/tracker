@@ -2287,16 +2287,16 @@ export default {
             ...(trimmedClean ? { cleanImages: trimmedClean } : {})
           };
         });
-        if (isPro && incomingProducts.length > 60) {
+          if (isPro && incomingProducts.length > 100) {
           return new Response(
-            JSON.stringify({ error: "Pro shops can list up to 60 products to keep your storefront fast." }),
+            JSON.stringify({ error: "Pro shops can list up to 100 products to keep your storefront fast." }),
             { status: 400, headers: jsonHeaders }
           );
         }
         if (!isPro) {
           if (incomingProducts.length > 5) {
             return new Response(
-              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for up to 60 products!" }),
+              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for up to 100 products!" }),
               { status: 402, headers: jsonHeaders }
             );
           }
@@ -3946,7 +3946,13 @@ export default {
         : "";
 
       const isVac = Boolean(settings.vacationMode);
-      const ssrProductsHtml = ssrVisibleProds.map(item => {
+      const isSsrInStock = (p) => p.productType === "digital" || (p.stock !== undefined ? Number(p.stock) : 99) > 0;
+      const sortedSsrProds = [
+        ...ssrVisibleProds.filter(isSsrInStock),
+        ...ssrVisibleProds.filter((p) => !isSsrInStock(p))
+      ];
+      const remainingSsr = Math.max(0, sortedSsrProds.length - 9);
+      const ssrProductsHtml = sortedSsrProds.slice(0, 9).map(item => {
         const isDigital = item.productType === "digital";
         const stock = isDigital ? 999 : (item.stock !== undefined ? Number(item.stock) : 99);
         const isOut = !isDigital && stock <= 0;
@@ -4013,9 +4019,15 @@ export default {
           /<div class="category-filter-bar" id="categoryFilterBar"><\/div>/i,
           `<div class="category-filter-bar" id="categoryFilterBar">${ssrCategoryHtml}</div>`
         )
-        .replace(
+         .replace(
           /<div class="product-grid" id="productGrid"><\/div>/i,
           `<div class="product-grid" id="productGrid">${ssrProductsHtml}</div>`
+        )
+        .replace(
+          /<div id="loadMoreWrap" style="text-align:center; margin-top:26px; display:none;"><\/div>/i,
+          remainingSsr > 0
+            ? `<div id="loadMoreWrap" style="text-align:center; margin-top:26px;"><button type="button" class="social-pill-btn" style="cursor:pointer; font-family:'Poppins',sans-serif; padding:10px 24px;" onclick="loadMoreProducts()">Show More (${remainingSsr} remaining)</button></div>`
+            : `<div id="loadMoreWrap" style="text-align:center; margin-top:26px; display:none;"></div>`
         )
         .replace(
           /(<h2 class="section-title" id="reviewsSectionTitle">)[\s\S]*?(<\/h2>)/i,
