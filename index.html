@@ -7227,19 +7227,71 @@ function dlSampleCsv() {
   a.click();
 }
 function readEtsyCsv(e) {
-  const f = e.target.files?.[0]; if (!f) return;
+  const f = e.target.files?.[0];
+  if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    const lines = String(r.result || "").split(/\r?\n/).filter(Boolean);
-    const parseLine = (l) => (l.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || []).map(s => s.replace(/^"|"$/g, "").replace(/""/g, '"'));
-    const hdr = parseLine(lines[0]).map(h => h.trim().toUpperCase());
-    const iT = hdr.indexOf("TITLE"), iD = hdr.indexOf("DESCRIPTION"), iP = hdr.indexOf("PRICE"), iQ = hdr.indexOf("QUANTITY"), iI = hdr.indexOf("IMAGE1");
-    impCandidates = lines.slice(1).map(l => parseLine(l)).filter(c => c[iT]).map(c => ({
-      selected: true, name: c[iT].slice(0, 90), price: parseFloat(c[iP]) || 10, stock: parseInt(c[iQ], 10) || 10,
-      images: [c[iI]?.startsWith("http") ? c[iI] : "https://placehold.co/600x400/fdf6f8/d85a82.png?text=Item"],
-      shortDesc: (c[iD] || "Imported item").slice(0, 100), fullDesc: c[iD] || "Imported from Etsy."
-    }));
-        showImportPreview();
+    const text = String(r.result || "");
+    const rows = [];
+    let row = [], cell = "", inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (ch === '"') {
+        if (inQuotes && next === '"') { cell += '"'; i++; }
+        else { inQuotes = !inQuotes; }
+      } else if (ch === ',' && !inQuotes) {
+        row.push(cell); cell = "";
+      } else if ((ch === '\r' || ch === '\n') && !inQuotes) {
+        if (ch === '\r' && next === '\n') i++;
+        row.push(cell);
+        if (row.some(c => c.trim() !== "")) rows.push(row);
+        row = []; cell = "";
+      } else {
+        cell += ch;
+      }
+    }
+    if (cell !== "" || row.length > 0) {
+      row.push(cell);
+      if (row.some(c => c.trim() !== "")) rows.push(row);
+    }
+
+    if (rows.length < 2) return;
+    const hdr = rows[0].map(h => h.trim().toUpperCase());
+    const iT = hdr.indexOf("TITLE");
+    const iD = hdr.indexOf("DESCRIPTION");
+    const iP = hdr.indexOf("PRICE");
+    const iQ = hdr.indexOf("QUANTITY");
+    const imgCols = ["IMAGE1", "IMAGE2", "IMAGE3", "IMAGE4", "IMAGE5", "IMAGE6"]
+      .map(col => hdr.indexOf(col))
+      .filter(idx => idx !== -1);
+
+    const maxPhotos = window._lastLoadedBilling?.isPro ? 6 : 3;
+
+    impCandidates = rows.slice(1)
+      .filter(c => iT !== -1 && (c[iT] || "").trim())
+      .map(c => {
+        const imgs = imgCols
+          .map(idx => (c[idx] || "").trim())
+          .filter(u => u.startsWith("http"))
+          .slice(0, maxPhotos);
+        if (!imgs.length) imgs.push("https://placehold.co/600x400/fdf6f8/d85a82.png?text=Item");
+
+        const fullDesc = (iD !== -1 ? (c[iD] || "") : "").trim() || "Imported from Etsy.";
+        const shortDesc = fullDesc.replace(/\s+/g, " ").slice(0, 100);
+
+        return {
+          selected: true,
+          name: c[iT].trim().slice(0, 90),
+          price: parseFloat(String(iP !== -1 ? c[iP] : "10").replace(/[^0-9.]/g, "")) || 10,
+          stock: parseInt(iQ !== -1 ? c[iQ] : "10", 10) || 10,
+          images: imgs,
+          shortDesc,
+          fullDesc
+        };
+      });
+
+    showImportPreview();
   };
   r.readAsText(f);
 }
