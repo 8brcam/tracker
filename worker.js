@@ -316,7 +316,7 @@ export default {
       return { mime, bytes };
     }
 
-    async function extractImagesToKV(env, slug, obj) {
+      async function extractImagesToKV(env, slug, obj) {
       if (!obj || typeof obj !== "object") return obj;
       if (Array.isArray(obj)) {
         return Promise.all(obj.map((item) => extractImagesToKV(env, slug, item)));
@@ -330,6 +330,26 @@ export default {
             httpMetadata: { contentType: mime }
           });
           out[k] = `/${slug}/img/${id}`;
+        } else if (
+          typeof v === "string" &&
+          /^https:\/\/([a-z0-9-]+\.)?(etsystatic\.com|ko-fi\.com)\//i.test(v)
+        ) {
+          try {
+            const imgRes = await fetch(v, { headers: { "User-Agent": "Mozilla/5.0" } });
+            if (imgRes.ok) {
+              const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+              const mime = imgRes.headers.get("Content-Type") || "image/jpeg";
+              const bytes = await imgRes.arrayBuffer();
+              await env.MEDIA_BUCKET.put(`img/${slug}/${id}`, bytes, {
+                httpMetadata: { contentType: mime }
+              });
+              out[k] = `/${slug}/img/${id}`;
+            } else {
+              out[k] = v;
+            }
+          } catch (e) {
+            out[k] = v;
+          }
         } else {
           out[k] = await extractImagesToKV(env, slug, v);
         }
