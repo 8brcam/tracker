@@ -5803,10 +5803,22 @@
                             ${[0, 5, 10, 15, 20, 25, 30].map(p => `<option value="${p}" ${Number(t.discountPct) === p ? 'selected' : ''}>${p === 0 ? 'None' : p + '% Off'}</option>`).join("")}
                         </select></div>
                     </div>
-                                                            <div style="margin-bottom:6px;">
-                        <label class="ed-label" style="margin-top:0;">Max Member Spots (Optional — leave 0 or blank for unlimited)</label>
-                        <input class="ed-input" type="number" min="0" step="1" placeholder="0 = Unlimited spots" value="${Number(t.maxSpots) > 0 ? Number(t.maxSpots) : ''}" oninput="editorSettings.membership.tiers[${i}].maxSpots = Math.max(0, parseInt(this.value, 10) || 0); markEditorDirty();">
-                    </div>
+                                            ${(() => {
+                        const takenInTier = activeMembers.filter(x => Number(x.tier) === Number(t.level)).length;
+                        const cap = Math.max(0, Number(t.maxSpots) || 0);
+                        const statusPill = cap > 0
+                            ? `<span style="background:${takenInTier >= cap ? '#fee2e2' : '#fff0f5'};color:${takenInTier >= cap ? '#b91c1c' : '#d85a82'};padding:2px 8px;border-radius:99px;font-size:0.7rem;font-weight:700;">Currently ${takenInTier} / ${cap} filled</span>`
+                            : `<span style="background:#fff;border:1px solid #e5c5ce;color:#7a666d;padding:2px 8px;border-radius:99px;font-size:0.7rem;font-weight:600;">${takenInTier} active (Unlimited)</span>`;
+                          return `<div style="margin-bottom:6px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                                <label class="ed-label" style="margin:0;">Max Member Spots (0 or blank = unlimited)</label>
+                                <span id="tierCapBadge-${i}" style="background:${cap > 0 && takenInTier >= cap ? '#fee2e2' : '#fff0f5'};color:${cap > 0 && takenInTier >= cap ? '#b91c1c' : '#d85a82'};padding:2px 8px;border-radius:99px;font-size:0.7rem;font-weight:700;">
+                                    ${cap > 0 ? `Currently ${takenInTier} / ${cap} filled` : `${takenInTier} active (Unlimited)`}
+                                </span>
+                            </div>
+                            <input class="ed-input" type="number" min="0" step="1" placeholder="0 = Unlimited spots" value="${cap > 0 ? cap : ''}" oninput="const v = Math.max(0, parseInt(this.value, 10) || 0); editorSettings.membership.tiers[${i}].maxSpots = v; markEditorDirty(); const b = document.getElementById('tierCapBadge-${i}'); if(b){ b.textContent = v > 0 ? 'Currently ${takenInTier} / ' + v + ' filled' : '${takenInTier} active (Unlimited)'; b.style.background = (v > 0 && ${takenInTier} >= v) ? '#fee2e2' : '#fff0f5'; b.style.color = (v > 0 && ${takenInTier} >= v) ? '#b91c1c' : '#d85a82'; }">
+                        </div>`;
+                    })()}
                     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px;">
                         <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;cursor:pointer;">
                             <input type="checkbox" ${t.freeShipping ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].freeShipping = this.checked; markEditorDirty();"> Free Shipping on All Orders
