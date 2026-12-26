@@ -1888,12 +1888,25 @@ export default {
           }
         }
 
+                const activeMembersList = Array.isArray(parsed.membersList)
+          ? parsed.membersList.filter(m => m && m.status === "active")
+          : [];
         const safeMembershipConfig = isPro && shopSettings.membership?.enabled
           ? {
               enabled: true,
               title: shopSettings.membership.title || "VIP Club",
               subtitle: shopSettings.membership.subtitle || "Join for exclusive digital drops & VIP perks!",
-              tiers: (shopSettings.membership.tiers || []).filter(t => t && t.enabled !== false)
+              tiers: (shopSettings.membership.tiers || [])
+                .filter(t => t && t.enabled !== false)
+                .map(t => {
+                  const maxSpots = Math.max(0, Number(t.maxSpots || 0));
+                  const taken = activeMembersList.filter(m => Number(m.tier) === Number(t.level)).length;
+                  return {
+                    ...t,
+                    maxSpots,
+                    ...(maxSpots > 0 ? { spotsRemaining: Math.max(0, maxSpots - taken) } : {})
+                  };
+                })
             }
           : { enabled: false, tiers: [] };
 
@@ -3163,6 +3176,14 @@ export default {
           const tier = (settings.membership?.tiers || []).find(t => Number(t.level) === Number(tierLevel) && t.enabled !== false);
           if (!tier || !settings.membership?.enabled) {
             return new Response(JSON.stringify({ error: "Selected tier is unavailable." }), { status: 400, headers: jsonHeaders });
+          }
+          const maxSpots = Math.max(0, Number(tier.maxSpots || 0));
+          if (maxSpots > 0) {
+            const activeInTier = (Array.isArray(storeData.membersList) ? storeData.membersList : [])
+              .filter(m => m && m.status === "active" && Number(m.tier) === Number(tier.level)).length;
+            if (activeInTier >= maxSpots) {
+              return new Response(JSON.stringify({ error: "Sorry, all spots for this VIP tier are currently full!" }), { status: 400, headers: jsonHeaders });
+            }
           }
 
           const CURRENCY_BY_COUNTRY = { GB: "gbp", US: "usd", CA: "cad", AU: "aud", NZ: "nzd", IE: "eur", FR: "eur", DE: "eur", ES: "eur", IT: "eur", NL: "eur", JP: "jpy" };
