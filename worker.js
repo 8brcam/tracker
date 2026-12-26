@@ -335,7 +335,7 @@ export default {
         /^https:\/\/([a-z0-9-]+\.)?(etsystatic\.com|ko-fi\.com|placehold\.co)\//i.test(v)
         ) {
           try {
-            const imgRes = await fetch(v, { headers: { "User-Agent": "Mozilla/5.0" } });
+            const imgRes = await fetch(v, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "image/png,image/webp,image/*,*/*" } });
             if (imgRes.ok) {
               const id = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
               const mime = imgRes.headers.get("Content-Type") || "image/jpeg";
