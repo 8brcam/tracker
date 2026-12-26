@@ -1727,11 +1727,12 @@
                 if (e.target === this) closeGamesModal();
             });
         </script>
-        <section id="shop">
+         <section id="shop">
             <h2 class="section-title" id="shopSectionTitle">Featured Items</h2>
             <div class="category-filter-bar" id="categoryFilterBar"></div>
             <div id="ownedDownloadsPanel" style="display:none; max-width:540px; margin:-14px auto 24px; background:var(--card-bg); border:1.5px solid var(--primary-pink); border-radius:16px; padding:12px 14px; box-shadow:0 6px 18px rgba(0,0,0,0.06);"></div>
             <div class="product-grid" id="productGrid"></div>
+            <div id="loadMoreWrap" style="text-align:center; margin-top:26px; display:none;"></div>
         </section>
 
         <section id="reviews" style="margin-top: 65px;">
@@ -2490,8 +2491,22 @@
             `).join('') + downloadsPillHtml;
         }
 
+                let visibleLimit = 9;
+
+        function loadMoreProducts() {
+            visibleLimit += 9;
+            renderStore();
+        }
+
+        function isProductInStock(item) {
+            if (item.productType === 'digital') return true;
+            const stock = item.stock !== undefined ? Number(item.stock) : 99;
+            return stock > 0;
+        }
+
         function selectCategory(cat) {
             activeCategory = cat;
+            visibleLimit = 9;
             renderCategoryBar();
             renderStore();
         }
@@ -2508,9 +2523,29 @@
                 return true;
             });
 
-           const visibleProducts = activeCategory === 'All'
+            const filteredProducts = activeCategory === 'All'
                 ? publicProducts
                 : publicProducts.filter(p => (p.category || '').trim() === activeCategory);
+
+            const sortedProducts = [
+                ...filteredProducts.filter(isProductInStock),
+                ...filteredProducts.filter(p => !isProductInStock(p))
+            ];
+
+            const visibleProducts = sortedProducts.slice(0, visibleLimit);
+            const remainingCount = Math.max(0, sortedProducts.length - visibleProducts.length);
+
+            const loadMoreWrap = document.getElementById('loadMoreWrap');
+            if (loadMoreWrap) {
+                if (remainingCount > 0) {
+                    loadMoreWrap.style.display = 'block';
+                    loadMoreWrap.innerHTML = `<button type="button" class="social-pill-btn" style="cursor:pointer; font-family:'Poppins',sans-serif; padding:10px 24px;" onclick="loadMoreProducts()">Show More (${remainingCount} remaining)</button>`;
+                } else {
+                    loadMoreWrap.style.display = 'none';
+                    loadMoreWrap.innerHTML = '';
+                }
+            }
+
             const ownedDigital = getPurchasedDigitalMap();
             renderOwnedDownloadsBanner(ownedDigital);
 
@@ -3486,14 +3521,14 @@
             renderEditor();
         }
 
-        function duplicateProduct(idx) {
-            const maxAllowed = window._lastLoadedBilling?.isPro ? 60 : 5;
+            function duplicateProduct(idx) {
+            const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 5;
             if (editorItems.length >= maxAllowed) {
                 showBoutiqueNotice(
                     `${maxAllowed}-Product Limit Reached`,
                     window._lastLoadedBilling?.isPro
-                        ? "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item first!"
-                        : "Free shops can list up to 5 items. Upgrade to Pro ($20/mo) for up to 60 products!"
+                        ? "Pro shops can list up to 100 items to keep your storefront fast. Remove an older item first!"
+                        : `Free shops can list up to 5 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
                 );
                 return;
             }
@@ -4089,13 +4124,13 @@
             }).join('');
         }
 
-            function addNewProduct() {
-            if (window._lastLoadedBilling?.isPro && editorItems.length >= 60) {
-                showBoutiqueNotice("60-Product Limit Reached", "Pro shops can list up to 60 items to keep your storefront fast. Remove an older item before adding a new one!");
+         function addNewProduct() {
+            if (window._lastLoadedBilling?.isPro && editorItems.length >= 100) {
+                showBoutiqueNotice("100-Product Limit Reached", "Pro shops can list up to 100 items to keep your storefront fast. Remove an older item before adding a new one!");
                 return;
             }
             if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", `Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro (${getProPriceLabel()}) in the bar above for up to 60 products and 6 photos per listing!`);
+                showBoutiqueNotice("5-Product Free Limit Reached", `Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro (${getProPriceLabel()}) in the bar above for up to 100 products and 6 photos per listing!`);
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -7203,7 +7238,7 @@ function showImportPreview() {
     </label>`).join("") + `</div><button type="button" class="btn-pink" style="width:100%;" onclick="finishImport()">Import Selected</button>`;
 }
 function finishImport() {
-  const maxAllowed = window._lastLoadedBilling?.isPro ? 60 : 5;
+  const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 5;
   const remainingSlots = Math.max(0, maxAllowed - editorItems.length);
   const allSelected = impCandidates.filter(c => c.selected);
   if (remainingSlots === 0) {
@@ -7211,8 +7246,8 @@ function finishImport() {
     showBoutiqueNotice(
       `${maxAllowed}-Product Limit Reached`,
       window._lastLoadedBilling?.isPro
-        ? "Your shop already has 60 items (the Pro limit). Remove an item before importing more!"
-        : "Free shops can list up to 5 items. Upgrade to Pro ($20/mo) for up to 60 products!"
+        ? "Your shop already has 100 items (the Pro limit). Remove an item before importing more!"
+        : `Free shops can list up to 5 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
     );
     return;
   }
