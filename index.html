@@ -2993,20 +2993,36 @@
                 statusBox.innerHTML = "";
             }
 
-            const tiersWrap = document.getElementById("vipTiersList");
+                        const tiersWrap = document.getElementById("vipTiersList");
             tiersWrap.innerHTML = (liveMembershipConfig.tiers || []).map(t => {
                 const isCurrent = liveActiveMember && Number(liveActiveMember.tier) === Number(t.level);
+                const maxSpots = Math.max(0, Number(t.maxSpots || 0));
+                const spotsLeft = maxSpots > 0 ? Math.max(0, Number(t.spotsRemaining ?? maxSpots)) : null;
+                const isFull = maxSpots > 0 && spotsLeft <= 0 && !isCurrent;
+                const spotsBadge = maxSpots > 0
+                    ? isFull
+                        ? `<span style="background:#fee2e2;color:#b91c1c;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;">Tier Full (${maxSpots}/${maxSpots})</span>`
+                        : `<span style="background:var(--soft-pink);color:var(--primary-pink);font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;">${spotsLeft} of ${maxSpots} spots left</span>`
+                    : '';
                 const perks = String(t.perks || "").split("\n").map(s => s.trim()).filter(Boolean);
                 if (Number(t.discountPct) > 0) perks.unshift(`${t.discountPct}% off all shop orders`);
                 if (t.freeShipping) perks.unshift(`Free shipping on all orders`);
-                return `<div style="background:var(--bg-color);border:1.5px solid ${isCurrent ? '#16a34a' : 'var(--soft-pink)'};border-radius:14px;padding:14px;margin-bottom:10px;text-align:left;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <strong style="font-size:1.05rem;color:var(--text-dark);">${escapeHtml(t.name || 'Tier ' + t.level)}</strong>
+                const btnLabel = isCurrent
+                    ? 'Current Active Tier'
+                    : isFull
+                        ? 'Tier Full (0 Spots Left)'
+                        : 'Join ' + escapeHtml(t.name || 'Tier ' + t.level);
+                return `<div style="background:var(--bg-color);border:1.5px solid ${isCurrent ? '#16a34a' : 'var(--soft-pink)'};border-radius:14px;padding:14px;margin-bottom:10px;text-align:left;${isFull ? 'opacity:0.8;' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                        <div>
+                            <strong style="font-size:1.05rem;color:var(--text-dark);">${escapeHtml(t.name || 'Tier ' + t.level)}</strong>
+                            ${spotsBadge}
+                        </div>
                         <span style="font-weight:700;color:var(--primary-pink);font-size:1.05rem;">${sym}${Number(t.price || 5).toFixed(2)}/mo</span>
                     </div>
                     ${perks.length ? `<ul style="margin:0 0 10px 18px;font-size:0.84rem;color:var(--text-muted);">${perks.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
-                    <button type="button" class="btn-pink" style="width:100%;padding:9px;" ${isCurrent ? 'disabled' : ''} onclick="subscribeVipTier(${t.level}, this)">
-                        ${isCurrent ? 'Current Active Tier' : 'Join ' + escapeHtml(t.name || 'Tier ' + t.level)}
+                    <button type="button" class="btn-pink" style="width:100%;padding:9px;${isFull ? 'background:#ccc;cursor:not-allowed;' : ''}" ${isCurrent || isFull ? 'disabled' : ''} onclick="subscribeVipTier(${t.level}, this)">
+                        ${btnLabel}
                     </button>
                 </div>`;
             }).join("");
@@ -5787,7 +5803,11 @@
                             ${[0, 5, 10, 15, 20, 25, 30].map(p => `<option value="${p}" ${Number(t.discountPct) === p ? 'selected' : ''}>${p === 0 ? 'None' : p + '% Off'}</option>`).join("")}
                         </select></div>
                     </div>
-                                        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px;">
+                                                            <div style="margin-bottom:6px;">
+                        <label class="ed-label" style="margin-top:0;">Max Member Spots (Optional — leave 0 or blank for unlimited)</label>
+                        <input class="ed-input" type="number" min="0" step="1" placeholder="0 = Unlimited spots" value="${Number(t.maxSpots) > 0 ? Number(t.maxSpots) : ''}" oninput="editorSettings.membership.tiers[${i}].maxSpots = Math.max(0, parseInt(this.value, 10) || 0); markEditorDirty();">
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px;">
                         <label style="font-size:0.78rem;font-weight:600;color:#3a2e32;display:flex;align-items:center;gap:5px;cursor:pointer;">
                             <input type="checkbox" ${t.freeShipping ? "checked" : ""} onchange="editorSettings.membership.tiers[${i}].freeShipping = this.checked; markEditorDirty();"> Free Shipping on All Orders
                         </label>
