@@ -332,7 +332,7 @@ export default {
           out[k] = `/${slug}/img/${id}`;
         } else if (
           typeof v === "string" &&
-        /^https:\/\/([a-z0-9-]+\.)?(etsystatic\.com|ko-fi\.com|placehold\.co)\//i.test(v)
+        /^https:\/\/([a-z0-9-]+\.)?(etsystatic\.com|ko-fi\.com)\//i.test(v)
         ) {
           try {
             const imgRes = await fetch(v, { headers: { "User-Agent": "Mozilla/5.0", "Accept": "image/png,image/webp,image/*,*/*" } });
