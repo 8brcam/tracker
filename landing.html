@@ -270,6 +270,61 @@
       cursor: default;
       white-space: nowrap;
     }
+        /* --- Newest Shops Directory Grid --- */
+    .newest-shops-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 600px) {
+      .newest-shops-grid { grid-template-columns: 1fr; }
+    }
+    .shop-dir-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--soft);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-dark);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+      box-shadow: 0 4px 12px var(--shadow-tint);
+    }
+    .shop-dir-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .shop-dir-thumbs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .shop-dir-thumbs img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--soft);
+      background: var(--bg-color);
+    }
+    .shop-dir-thumb-placeholder {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 1px dashed var(--soft);
+      background: var(--bg-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
     /* --- Stitched Live Packing Slip Preview --- */
     .preview-shell {
       background: var(--card-bg);
@@ -792,10 +847,10 @@
         </div>
       </div>
       <div class="hero-details">
-          <div class="showcase-shell">
+                    <div class="showcase-shell">
           <div class="showcase-stitched">
             <div style="min-width: 0; flex: 1;">
-              <span class="showcase-badge">Live Storefront Example</span>
+              <span class="showcase-badge">Founding Boutique</span>
               <div style="font-family: 'Playfair Display', serif; font-size: 1.12rem; font-weight: 700; color: var(--text-dark);">
                 Where It All Started
               </div>
@@ -803,7 +858,26 @@
                 I originally built MyLittleShopPage from scratch for my girlfriend&rsquo;s small business&mdash;before opening it up to everyone. Take a look around her live storefront to see a real shop in action.
               </p>
             </div>
-            <span class="showcase-btn-disabled">Coming Soon</span>
+            <span id="flagshipActionSlot" class="showcase-btn-disabled">Coming Soon</span>
+          </div>
+        </div>
+
+        <div class="showcase-shell">
+          <div class="showcase-stitched" style="display: block;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <div>
+                <span class="showcase-badge">Newest Shops</span>
+                <div style="font-family: 'Playfair Display', serif; font-size: 1.12rem; font-weight: 700; color: var(--text-dark);">
+                  Built With MyLittleShopPage
+                </div>
+              </div>
+              <span style="font-size: 0.72rem; font-weight: 600; color: var(--primary);">Automatic when you add a product</span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px; line-height: 1.45;">
+              Launch your shop and add a product with a photo&mdash;your storefront automatically appears right here on our homepage!
+            </p>
+            <div id="newestShopsContainer"></div>
+            <div id="newestShopsMoreWrap" style="text-align: center; margin-top: 10px; display: none;"></div>
           </div>
         </div>
 
@@ -1309,14 +1383,100 @@
       return s.slice(0, 40);
     }
 
+        let liveDirectoryShops = [];
+    let visibleShopsLimit = 4;
+
+    function escLanding(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderNewestShops() {
+      const box = document.getElementById("newestShopsContainer");
+      const moreWrap = document.getElementById("newestShopsMoreWrap");
+      if (!box) return;
+
+      if (liveDirectoryShops.length === 0) {
+        const previewName = escLanding(nameInput.value.trim() || "Your Boutique Shop");
+        const previewSlug = escLanding(toSlug(slugInput.value) || "your-shop");
+        box.innerHTML = `
+          <div style="margin-top: 12px;">
+            <div class="shop-dir-card" style="cursor: pointer;" onclick="document.getElementById('storeName').focus();">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <div style="min-width: 0;">
+                  <div style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${previewName}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">https://mylittleshoppage.com/${previewSlug}</div>
+                </div>
+                <span style="background: var(--primary); color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap;">Your Spot &rarr;</span>
+              </div>
+              <div class="shop-dir-thumbs">
+                <div class="shop-dir-thumb-placeholder">Photo 1</div>
+                <div class="shop-dir-thumb-placeholder">Photo 2</div>
+                <div class="shop-dir-thumb-placeholder">Photo 3</div>
+              </div>
+              <div style="font-size: 0.76rem; color: var(--text-muted);">Type your brand name on the right to preview your shop card here!</div>
+            </div>
+          </div>`;
+        if (moreWrap) moreWrap.style.display = "none";
+        return;
+      }
+
+      const shown = liveDirectoryShops.slice(0, visibleShopsLimit);
+      const remaining = Math.max(0, liveDirectoryShops.length - shown.length);
+
+      box.innerHTML = `<div class="newest-shops-grid">` + shown.map(shop => {
+        const thumbs = (shop.thumbs || []).slice(0, 3);
+        return `
+          <a href="/${escLanding(shop.slug)}" target="_blank" rel="noopener" class="shop-dir-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+              <strong style="font-family: 'Playfair Display', serif; font-size: 0.98rem; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escLanding(shop.storeName)}</strong>
+              <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); white-space: nowrap;">Visit &rarr;</span>
+            </div>
+            <div class="shop-dir-thumbs">
+              ${thumbs.map(src => `<img src="${escLanding(src)}" alt="${escLanding(shop.storeName)}" loading="lazy">`).join("")}
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+              ${escLanding(shop.bio)}
+            </div>
+          </a>`;
+      }).join("") + `</div>`;
+
+      if (moreWrap) {
+        if (remaining > 0) {
+          moreWrap.style.display = "block";
+          moreWrap.innerHTML = `<button type="button" class="inline-pill-btn" style="margin-top:0;" onclick="visibleShopsLimit += 4; renderNewestShops();">Show More (${remaining} more)</button>`;
+        } else {
+          moreWrap.style.display = "none";
+        }
+      }
+    }
+
+    async function loadNewestShopsDirectory() {
+      try {
+        const res = await fetch("/api/public/shops");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.flagship && data.flagship.slug) {
+          const slot = document.getElementById("flagshipActionSlot");
+          if (slot) {
+            slot.outerHTML = `<a href="/${escLanding(data.flagship.slug)}" target="_blank" rel="noopener" class="inline-pill-btn" style="margin-top:0; text-decoration:none; white-space:nowrap;">Visit Shop &rarr;</a>`;
+          }
+        }
+        liveDirectoryShops = Array.isArray(data.shops) ? data.shops : [];
+        renderNewestShops();
+      } catch (e) {}
+    }
+
     function updatePreview() {
       const cleanSlug = toSlug(slugInput.value) || "your-shop";
       const displayName = nameInput.value.trim() || "Your Boutique Shop";
       urlPreview.textContent = `${window.location.origin}/${cleanSlug}`;
       if (slipShopTitle) slipShopTitle.textContent = displayName;
+      if (liveDirectoryShops.length === 0) renderNewestShops();
     }
 
     updatePreview();
+    renderNewestShops();
+    loadNewestShopsDirectory();
 
     nameInput.addEventListener("input", () => {
       if (!slugManuallyEdited) {
