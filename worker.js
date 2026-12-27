@@ -446,10 +446,75 @@ export default {
           `,
         });
 
-        await env.SHOP_DATA.put(fbLimitKey, "1", { expirationTtl: 300 });
+                await env.SHOP_DATA.put(fbLimitKey, "1", { expirationTtl: 300 });
         return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
       } catch (err) {
         return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: jsonHeaders });
+      }
+    }
+
+    // =========================================================================
+    // PUBLIC NEWEST SHOPS DIRECTORY FEED (GET /api/public/shops)
+    // =========================================================================
+    if (url.pathname === "/api/public/shops" && request.method === "GET") {
+      try {
+        const [dirCfgRaw, keyList] = await Promise.all([
+          env.SHOP_DATA.get("platform:directory_config"),
+          env.SHOP_DATA.list({ prefix: "store:" })
+        ]);
+        const dirCfg = dirCfgRaw ? JSON.parse(dirCfgRaw) : { proOnly: false, flagshipSlug: "" };
+        const metaKeys = keyList.keys.filter(k => k.name.endsWith(":meta"));
+
+        const shops = (await Promise.all(metaKeys.map(async (k) => {
+          const mRaw = await env.SHOP_DATA.get(k.name);
+          if (!mRaw) return null;
+          const m = JSON.parse(mRaw);
+          if (m.hideFromDirectory) return null;
+          if (dirCfg.flagshipSlug && m.slug === dirCfg.flagshipSlug) return null;
+          if (dirCfg.proOnly && !isStorePro(m)) return null;
+
+          const dRaw = await env.SHOP_DATA.get(`store:${m.slug}:data`);
+          const d = dRaw ? JSON.parse(dRaw) : {};
+          const s = normalizeShopSettings(d.shopSettings, m.storeName);
+          if (s.hideFromDirectory) return null;
+
+          const realThumbs = (Array.isArray(d.products) ? d.products : [])
+            .filter(p => (p.category || "").trim().toUpperCase() !== "HIDE" && p.image && !p.image.includes("placehold.co"))
+            .slice(0, 3)
+            .map(p => p.image);
+
+          if (realThumbs.length === 0) return null;
+
+          return {
+            slug: m.slug,
+            storeName: s.storeName || m.storeName,
+            theme: s.siteTheme || "pink",
+            bio: (s.welcomeText || "").slice(0, 110),
+            thumbs: realThumbs,
+            createdAt: m.createdAt || ""
+          };
+        }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+
+        let flagship = null;
+        if (dirCfg.flagshipSlug) {
+          const fMeta = await loadStoreMeta(dirCfg.flagshipSlug);
+          if (fMeta) {
+            const fdRaw = await env.SHOP_DATA.get(`store:${fMeta.slug}:data`);
+            const fd = fdRaw ? JSON.parse(fdRaw) : {};
+            const fs = normalizeShopSettings(fd.shopSettings, fMeta.storeName);
+            flagship = {
+              slug: fMeta.slug,
+              storeName: fs.storeName || fMeta.storeName,
+              bio: (fs.welcomeText || "").slice(0, 140)
+            };
+          }
+        }
+
+        return new Response(JSON.stringify({ shops, flagship, proOnly: Boolean(dirCfg.proOnly) }), {
+          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ shops: [], flagship: null }), { headers: jsonHeaders });
       }
     }
 
@@ -1076,8 +1141,22 @@ export default {
           </div>
         </div>
 
-        <div class="card">
-          <h3 style="margin:0 0 10px;color:#38bdf8;font-size:1.05rem;">Stores Directory (<span id="storeCount">0</span>)</h3>
+                <div class="card">
+          <h3 style="margin:0 0 10px;color:#38bdf8;font-size:1.05rem;">Homepage Showcase &amp; Stores Directory (<span id="storeCount">0</span>)</h3>
+          <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+              <div>
+                <strong style="font-size:13px;color:#f8fafc;">Pro-Only Homepage Directory</strong>
+                <div style="font-size:11px;color:#94a3b8;">OFF = All shops with 1+ real product show on homepage &bull; ON = Only Pro ($20/mo) shops show</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="dirProOnlyChk" onchange="saveDirectoryCfg()"><span class="slider"></span></label>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="dirFlagshipSlug" placeholder="Girlfriend's store slug (flips 'Where It All Started' live)" style="margin:0;padding:7px 10px;font-size:12px;">
+              <button type="button" class="sec" style="white-space:nowrap;" onclick="saveDirectoryCfg()">Save</button>
+            </div>
+            <div id="dirCfgMsg" style="font-size:11px;color:#34d399;margin-top:5px;font-weight:600;"></div>
+          </div>
           <input id="storeSearch" placeholder="Search by shop name, slug, or email..." oninput="renderStores()" style="margin-bottom:10px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="storeFilters">
             <button type="button" class="pill active" onclick="setFilter('all',this)">All</button>
@@ -1328,6 +1407,7 @@ export default {
                       <option value="unlimited">Grant Unlimited VIP (Free)</option>
                       <option value="free">Set to Free Tier</option>
                     </select>
+                    <button class="sec" style="padding:5px 9px;font-size:11px;color:\${s.hideFromDirectory?'#f87171':'#34d399'};" onclick="toggleDirHide('\${esc(s.slug)}',\${!s.hideFromDirectory})">\${s.hideFromDirectory?'Hidden on Home':'On Homepage'}</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="giftCustomGame('\${esc(s.slug)}')">+ Gift Game</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="msgStore('\${esc(s.slug)}')">Message</button>
                     <button class="sec" style="padding:5px 9px;font-size:11px;" onclick="sendResetEmail('\${esc(s.slug)}',this)">Reset Email</button>
@@ -1416,6 +1496,9 @@ export default {
           overridesData = data.gameOverrides || {};
           themesData = data.platformThemes || {};
           themeBundleData = data.themeBundle || { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+          const dCfg = data.directoryConfig || { proOnly: false, flagshipSlug: "" };
+          if (document.getElementById("dirProOnlyChk")) document.getElementById("dirProOnlyChk").checked = Boolean(dCfg.proOnly);
+          if (document.getElementById("dirFlagshipSlug")) document.getElementById("dirFlagshipSlug").value = dCfg.flagshipSlug || "";
           renderIdeaStarters("pastel");
           renderThemesManager();
           renderGamesManager();
@@ -1472,6 +1555,8 @@ export default {
         async function updPlan(slug, action){ const r=await fetch("/api/platform/update-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,action})}); if(r.ok)loadDash(); }
         async function deliver(slug, orderId){ const r=await fetch("/api/platform/deliver-custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,orderId,label:document.getElementById("lbl-"+orderId).value,file:document.getElementById("file-"+orderId).value})}); if(r.ok){alert("Order completed & owner notified!");loadDash();} }
         async function delCustom(slug, orderId){ if(!confirm("Delete this custom game order?"))return; const r=await fetch("/api/platform/delete-custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,orderId})}); if(r.ok)loadDash(); }
+        async function saveDirectoryCfg(){ const r=await fetch("/api/platform/directory-config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,proOnly:document.getElementById("dirProOnlyChk").checked,flagshipSlug:document.getElementById("dirFlagshipSlug").value})}); if(r.ok){const m=document.getElementById("dirCfgMsg");m.textContent="Saved!";setTimeout(()=>m.textContent="",2000);} }
+        async function toggleDirHide(slug,hide){ const r=await fetch("/api/platform/toggle-dir-hide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug,hide})}); if(r.ok)loadDash(); }
         async function delStore(slug){ if(!confirm("Permanently delete /"+slug+" and all its photos/data?"))return; const r=await fetch("/api/platform/delete-store",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:savedPwd,slug})}); if(r.ok)loadDash(); }
 
       <\/script></body></html>`;
@@ -1490,12 +1575,13 @@ export default {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
       if (fails > 0) await env.SHOP_DATA.delete(failKey);
-      const [queueRaw, globalNoticeRaw, overridesRaw, themesRaw, bundleRaw, noticeKeysList, keyList] = await Promise.all([
+      const [queueRaw, globalNoticeRaw, overridesRaw, themesRaw, bundleRaw, dirCfgRaw, noticeKeysList, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
         env.SHOP_DATA.get("platform:game_overrides"),
         env.SHOP_DATA.get("platform:custom_themes"),
         env.SHOP_DATA.get("platform:theme_bundle"),
+        env.SHOP_DATA.get("platform:directory_config"),
         env.SHOP_DATA.list({ prefix: "platform:notice:" }),
         env.SHOP_DATA.list({ prefix: "store:" })
       ]);
@@ -1504,6 +1590,7 @@ export default {
       const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
       const platformThemes = themesRaw ? JSON.parse(themesRaw) : {};
       const themeBundle = bundleRaw ? JSON.parse(bundleRaw) : { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+      const directoryConfig = dirCfgRaw ? JSON.parse(dirCfgRaw) : { proOnly: false, flagshipSlug: "" };
       const directNotices = noticeKeysList.keys
         .filter(k => k.name !== "platform:notice:global")
         .map(k => ({ slug: k.name.replace("platform:notice:", "") }));
@@ -1521,16 +1608,42 @@ export default {
         return {
           slug: m.slug, storeName: m.storeName, ownerEmail: m.ownerEmail, country: m.country,
           planStatus: m.planStatus, trialEndsAt: m.trialEndsAt, trialDaysLeft,
-          productCount: Array.isArray(d.products) ? d.products.length : 0,
+                    productCount: Array.isArray(d.products) ? d.products.length : 0,
           orderCount: Array.isArray(d.recentOrders) ? d.recentOrders.length : 0,
+          hideFromDirectory: Boolean(m.hideFromDirectory),
           stripeChargesEnabled: Boolean(m.stripeChargesEnabled), createdAt: m.createdAt
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
        return new Response(JSON.stringify({
-        orders, stores, catalog: await getEffectiveGameCatalog(env), gameOverrides, platformThemes, themeBundle, directNotices,
+        orders, stores, catalog: await getEffectiveGameCatalog(env), gameOverrides, platformThemes, themeBundle, directoryConfig, directNotices,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/directory-config" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      await env.SHOP_DATA.put("platform:directory_config", JSON.stringify({
+        proOnly: Boolean(body.proOnly),
+        flagshipSlug: sanitizeSlug(body.flagshipSlug)
+      }));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
+
+    if (url.pathname === "/api/platform/toggle-dir-hide" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const targetSlug = sanitizeSlug(body.slug);
+      const meta = await loadStoreMeta(targetSlug);
+      if (!meta) return new Response(JSON.stringify({ error: "Store not found" }), { status: 404, headers: jsonHeaders });
+      meta.hideFromDirectory = Boolean(body.hide);
+      await env.SHOP_DATA.put(`store:${targetSlug}:meta`, JSON.stringify(meta));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
     }
 
     if (url.pathname === "/api/platform/save-themes" && request.method === "POST") {
