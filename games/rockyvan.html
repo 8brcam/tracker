@@ -553,7 +553,7 @@
     e.stopPropagation();
     soundOn = !soundOn;
     soundBtn.style.opacity = soundOn ? "1" : "0.45";
-    if (soundOn && running && !finaleActive) {
+        if (soundOn && running) {
       startMusic();
     } else {
       stopMusic();
@@ -615,9 +615,8 @@
     ctx.closePath();
   }
 
-  function completeCurrentChapter() {
+    function completeCurrentChapter() {
     if (finaleActive) return;
-    stopMusic();
     popups = [];
     progressPct = 100;
     updateHUD();
