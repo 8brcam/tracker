@@ -229,10 +229,11 @@ export default {
         .slice(0, 40);
     }
 
-     const RESERVED_SLUGS = new Set([
+       const RESERVED_SLUGS = new Set([
       "api", "admin", "platform-admin", "login", "signup", "billing", "stripe",
       "assets", "static", "landing", "index", "app", "www", "support", "help",
-      "s", "terms", "privacy", "contact", "about", "pricing", "robots", "sitemap", "favicon"
+      "s", "terms", "privacy", "contact", "about", "pricing", "robots", "sitemap", "favicon",
+      "fun"
     ]);
 
         function isStorePlanActive(meta) {
@@ -922,10 +923,165 @@ export default {
         return new Response(`Connect Webhook Error: ${err.message}`, { status: 400 });
       }
     }
+         
+
+               // =========================================================================
+    // AS SEEN ON TIKTOK & YOUTUBE GAMES PAGE (/fun)
+    // =========================================================================
+    if (url.pathname === "/fun" && request.method === "GET") {
+      const rawGames = await env.SHOP_DATA.get("platform:fun_games");
+      const gamesList = rawGames ? JSON.parse(rawGames) : [];
+      const funHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>As Seen on TikTok &amp; YouTube Games | MyLittleShopPage</title>
+  <link rel="icon" type="image/png" href="/favicon.png.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #faf7f8; --card-bg: #ffffff; --primary: #c85a7c;
+      --soft: #f2dfe5; --accent: #475569; --text-dark: #1e293b;
+      --text-muted: #64748b; --shadow-tint: rgba(30, 41, 59, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Poppins', sans-serif; background-color: var(--bg-color);
+      background-image: radial-gradient(ellipse 90% 420px at 50% 0%, var(--soft), transparent 72%);
+      color: var(--text-dark); min-height: 100vh; line-height: 1.6;
+    }
+    .wrap { max-width: 960px; width: 100%; margin: 0 auto; padding: 24px 16px 48px; }
+    .top-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .pill-link {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--card-bg); color: var(--primary);
+      border: 1.5px solid var(--soft); padding: 7px 15px; border-radius: 999px; font-size: 0.82rem;
+      font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px var(--shadow-tint);
+    }
+    .pill-cta { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #ffffff; border: none; }
+    h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.2; margin-bottom: 8px; }
+    h1 span { color: var(--primary); }
+    .sub { font-size: 0.94rem; color: var(--text-muted); margin-bottom: 18px; }
+    .search-input {
+      width: 100%; max-width: 440px; padding: 11px 16px; border: 1.5px solid var(--soft);
+      border-radius: 999px; font-family: 'Poppins', sans-serif; font-size: 0.92rem;
+      background: var(--card-bg); color: var(--text-dark); outline: none; margin-bottom: 24px;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 820px) { .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .games-grid { grid-template-columns: 1fr; } }
+    .game-shell { background: var(--card-bg); border: 2px solid var(--soft); border-radius: 20px; padding: 5px; box-shadow: 0 8px 20px var(--shadow-tint); }
+    .game-card {
+      border: 2px dashed var(--soft); border-radius: 15px; padding: 16px; background: var(--bg-color);
+      height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .day-tag { display: inline-block; background: var(--soft); color: var(--primary); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+    .game-emoji { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; }
+    .game-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+    .game-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
+    .play-btn { width: 100%; padding: 10px 14px; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #ffffff; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+    .modal-shell { background: var(--card-bg); border: 2px solid var(--soft); border-radius: 26px; padding: 7px; max-width: 390px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.28); }
+    .modal-stitched { border: 2px dashed var(--soft); border-radius: 20px; padding: 16px 12px; background: var(--card-bg); position: relative; text-align: center; }
+    .modal-x { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--soft); background: var(--bg-color); color: var(--primary); font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="top-nav">
+      <a href="/" class="pill-link">&larr; Back to MyLittleShopPage</a>
+      <a href="/" class="pill-link pill-cta">Open a Free 0% Fee Shop &rarr;</a>
+    </nav>
+    <h1>As Seen on <span>TikTok &amp; YouTube</span></h1>
+    <p class="sub">Every daily mini-game I build and play in my videos—playable free right in your browser.</p>
+    <input type="text" id="gameSearch" class="search-input" placeholder="Search by day or keyword (e.g. Day 1, dog)..." oninput="filterGames()" />
+    <div class="games-grid" id="gamesGrid"></div>
+  </div>
+
+  <div class="modal-bg" id="gameModal" onclick="if(event.target.id==='gameModal') closeGame()">
+    <div class="modal-shell">
+      <div class="modal-stitched">
+        <button type="button" class="modal-x" onclick="closeGame()">&times;</button>
+        <div id="modalDayLabel" style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;"></div>
+        <h3 id="modalTitle" style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.3rem; margin-bottom:8px;"></h3>
+        <div style="width:100%; height:460px; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:6px; overflow:hidden;">
+          <iframe id="gameFrame" src="about:blank" style="width:100%; height:446px; border:none; border-radius:10px; display:block;"></iframe>
+        </div>
+        <a href="/" style="display:inline-block; margin-top:10px; font-size:0.76rem; font-weight:600; color:var(--primary); text-decoration:none;">
+          Built by the creator of MyLittleShopPage.com &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAMES = ${JSON.stringify(gamesList)};
+    const grid = document.getElementById("gamesGrid");
+    function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function renderGames(list) {
+      if (!list.length) {
+        grid.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No games posted yet — check back soon!</p>';
+        return;
+      }
+      grid.innerHTML = list.map((g, idx) => \`
+        <div class="game-shell">
+          <div class="game-card">
+            <div>
+              <span class="day-tag">\${esc(g.day)}</span>
+              <div class="game-emoji">\${esc(g.emoji || '🎮')}</div>
+              <div class="game-title">\${esc(g.title)}</div>
+              <p class="game-desc">\${esc(g.desc)}</p>
+            </div>
+            <button type="button" class="play-btn" onclick="openGameIdx(\${idx})">Play Now &rarr;</button>
+          </div>
+        </div>
+      \`).join("");
+    }
+    let currentFiltered = GAMES;
+    function filterGames() {
+      const q = document.getElementById("gameSearch").value.toLowerCase().trim();
+      currentFiltered = GAMES.filter(g =>
+        (g.day||"").toLowerCase().includes(q) || (g.title||"").toLowerCase().includes(q) || (g.desc||"").toLowerCase().includes(q)
+      );
+      renderGames(currentFiltered);
+    }
+    function openGameIdx(idx) {
+      const g = currentFiltered[idx];
+      if (!g) return;
+      document.getElementById("modalDayLabel").textContent = g.day || "";
+      document.getElementById("modalTitle").textContent = g.title || "";
+      document.getElementById("gameFrame").src = g.file.startsWith("/") ? g.file : "/" + g.file;
+      document.getElementById("gameModal").style.display = "flex";
+    }
+    function closeGame() {
+      document.getElementById("gameModal").style.display = "none";
+      document.getElementById("gameFrame").src = "about:blank";
+    }
+    renderGames(GAMES);
+  <\/script>
+</body>
+</html>`;
+      return new Response(funHtml, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+
+    if (url.pathname === "/api/platform/save-fun-games" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!env.ADMIN_PASSWORD || !timingSafeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
+      }
+      const games = Array.isArray(body.games) ? body.games : [];
+      await env.SHOP_DATA.put("platform:fun_games", JSON.stringify(games));
+      return new Response(JSON.stringify({ success: true }), { headers: jsonHeaders });
+    }
 
            // =========================================================================
     // PLATFORM ADMIN DASHBOARD (/platform-admin)
     // =========================================================================
+
+
     if (url.pathname === "/platform-admin" && request.method === "GET") {
       const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Command Center | MyLittleShopPage</title>
@@ -1017,6 +1173,30 @@ export default {
             <div id="gamesManagerList"></div>
             <button style="width:100%;margin-top:10px;padding:11px;" onclick="saveGameOverrides()">Save Game Settings</button>
             <p id="gamesSaveMsg" style="font-size:13px;font-weight:700;text-align:center;margin:8px 0 0;"></p>
+          </div>
+        </details>
+
+        <details class="drawer" id="funGamesDrawer">
+          <summary>
+            <span>TikTok &amp; YouTube Games (/fun) (<span id="funGamesCountLabel">0</span>)</span>
+            <span style="font-size:12px;color:#94a3b8;font-weight:500;">Tap to add daily games</span>
+          </summary>
+          <div class="drawer-body">
+            <div style="background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;padding:12px;margin-bottom:12px;">
+              <strong style="font-size:13px;color:#f8fafc;display:block;margin-bottom:8px;">+ Add New Daily Game (Appears at Top of /fun)</strong>
+              <div class="grid2" style="margin-bottom:8px;">
+                <input id="fgDay" placeholder="Day # (e.g. Day 1)">
+                <input id="fgEmoji" placeholder="Emoji (e.g. 🐕💩)">
+              </div>
+              <div class="grid2" style="margin-bottom:8px;">
+                <input id="fgTitle" placeholder="Game Title (e.g. Dog Poo Dash)">
+                <input id="fgFile" placeholder="File Path (e.g. /fun/dogpoo.html)">
+              </div>
+              <input id="fgDesc" placeholder="Short 1-line funny description..." style="margin-bottom:8px;">
+              <button type="button" style="width:100%;" onclick="addFunGame()">+ Add &amp; Publish to /fun</button>
+              <p id="fgSaveMsg" style="font-size:12px;color:#34d399;text-align:center;margin:6px 0 0;font-weight:600;"></p>
+            </div>
+            <div id="funGamesList"></div>
           </div>
         </details>
 
@@ -1169,7 +1349,55 @@ export default {
       </div>
 
       <script>
-        let savedPwd = "";
+                let savedPwd = "";
+        let funGamesData = [];
+        function renderFunGamesManager() {
+          document.getElementById("funGamesCountLabel").textContent = funGamesData.length;
+          document.getElementById("funGamesList").innerHTML = !funGamesData.length
+            ? "<p style='font-size:13px;color:#94a3b8;margin:0;text-align:center;'>No TikTok/YouTube games added yet.</p>"
+            : funGamesData.map((g, i) => \`
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f172a;border:1px solid #1f2937;border-radius:9px;padding:8px 12px;margin-bottom:6px;">
+                <div>
+                  <strong style="color:#38bdf8;font-size:12px;">\${esc(g.day)}</strong> &bull;
+                  <strong style="color:#f8fafc;font-size:13px;">\${esc(g.emoji)} \${esc(g.title)}</strong>
+                  <div style="font-size:11px;color:#94a3b8;">\${esc(g.file)} &mdash; \${esc(g.desc)}</div>
+                </div>
+                <button type="button" class="danger" style="padding:4px 10px;font-size:11px;" onclick="deleteFunGame(\${i})">Delete</button>
+              </div>
+            \`).join("");
+        }
+        async function addFunGame() {
+          const title = document.getElementById("fgTitle").value.trim();
+          const file = document.getElementById("fgFile").value.trim();
+          if (!title || !file) return alert("Enter a title and file path (e.g. /fun/dogpoo.html)");
+          funGamesData.unshift({
+            day: document.getElementById("fgDay").value.trim() || ("Day " + (funGamesData.length + 1)),
+            emoji: document.getElementById("fgEmoji").value.trim() || "🎮",
+            title,
+            file: file.startsWith("/") ? file : "/" + file,
+            desc: document.getElementById("fgDesc").value.trim()
+          });
+          const r = await fetch("/api/platform/save-fun-games", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, games: funGamesData })
+          });
+          if (r.ok) {
+            ["fgDay","fgEmoji","fgTitle","fgFile","fgDesc"].forEach(id => document.getElementById(id).value = "");
+            renderFunGamesManager();
+            const m = document.getElementById("fgSaveMsg");
+            m.textContent = "Published live to /fun!";
+            setTimeout(() => m.textContent = "", 2500);
+          }
+        }
+        async function deleteFunGame(idx) {
+          if (!confirm("Remove this game from /fun?")) return;
+          funGamesData.splice(idx, 1);
+          await fetch("/api/platform/save-fun-games", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ password: savedPwd, games: funGamesData })
+          });
+          renderFunGamesManager();
+        }
                         let allStores = [], currentFilter = "all", catalogData = null, overridesData = {}, themesData = {}, themeBundleData = { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
 
         const IDEA_STARTERS = {
@@ -1496,6 +1724,8 @@ export default {
           overridesData = data.gameOverrides || {};
           themesData = data.platformThemes || {};
           themeBundleData = data.themeBundle || { enabled: false, label: "All-Access Theme Bundle", priceCents: 1500 };
+          funGamesData = data.funGames || [];
+          renderFunGamesManager();
           const dCfg = data.directoryConfig || { proOnly: false, flagshipSlug: "" };
           if (document.getElementById("dirProOnlyChk")) document.getElementById("dirProOnlyChk").checked = Boolean(dCfg.proOnly);
           if (document.getElementById("dirFlagshipSlug")) document.getElementById("dirFlagshipSlug").value = dCfg.flagshipSlug || "";
@@ -1575,16 +1805,18 @@ export default {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: jsonHeaders });
       }
       if (fails > 0) await env.SHOP_DATA.delete(failKey);
-      const [queueRaw, globalNoticeRaw, overridesRaw, themesRaw, bundleRaw, dirCfgRaw, noticeKeysList, keyList] = await Promise.all([
+        const [queueRaw, globalNoticeRaw, overridesRaw, themesRaw, bundleRaw, dirCfgRaw, funGamesRaw, noticeKeysList, keyList] = await Promise.all([
         env.SHOP_DATA.get("platform:custom_orders"),
         env.SHOP_DATA.get("platform:notice:global"),
         env.SHOP_DATA.get("platform:game_overrides"),
         env.SHOP_DATA.get("platform:custom_themes"),
         env.SHOP_DATA.get("platform:theme_bundle"),
         env.SHOP_DATA.get("platform:directory_config"),
+        env.SHOP_DATA.get("platform:fun_games"),
         env.SHOP_DATA.list({ prefix: "platform:notice:" }),
         env.SHOP_DATA.list({ prefix: "store:" })
       ]);
+      const funGames = funGamesRaw ? JSON.parse(funGamesRaw) : [];
       const orders = queueRaw ? JSON.parse(queueRaw) : [];
       const globalNoticeObj = globalNoticeRaw ? JSON.parse(globalNoticeRaw) : null;
       const gameOverrides = overridesRaw ? JSON.parse(overridesRaw) : {};
@@ -1615,8 +1847,8 @@ export default {
         };
       }))).filter(Boolean).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-       return new Response(JSON.stringify({
-        orders, stores, catalog: await getEffectiveGameCatalog(env), gameOverrides, platformThemes, themeBundle, directoryConfig, directNotices,
+              return new Response(JSON.stringify({
+        orders, stores, catalog: await getEffectiveGameCatalog(env), gameOverrides, platformThemes, themeBundle, directoryConfig, funGames, directNotices,
         globalNotice: globalNoticeObj ? globalNoticeObj.text : ""
       }), { headers: jsonHeaders });
     }
