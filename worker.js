@@ -925,8 +925,8 @@ export default {
     }
          
 
-               // =========================================================================
-    // AS SEEN ON TIKTOK & YOUTUBE GAMES PAGE (/fun)
+                   // =========================================================================
+    // AS SEEN ON TIKTOK & YOUTUBE GAMES PAGE (/fun) — CYBER NEON THEME
     // =========================================================================
     if (url.pathname === "/fun" && request.method === "GET") {
       const rawGames = await env.SHOP_DATA.get("platform:fun_games");
@@ -938,55 +938,51 @@ export default {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>As Seen on TikTok &amp; YouTube Games | MyLittleShopPage</title>
   <link rel="icon" type="image/png" href="/favicon.png.png?v=2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-color: #faf7f8; --card-bg: #ffffff; --primary: #c85a7c;
-      --soft: #f2dfe5; --accent: #475569; --text-dark: #1e293b;
-      --text-muted: #64748b; --shadow-tint: rgba(30, 41, 59, 0.08);
+      --bg-color: #0f1020; --card-bg: #181a31; --primary: #ec4899;
+      --soft: #312e81; --accent: #22d3ee; --text-dark: #f8fafc;
+      --text-muted: #94a3b8; --shadow-tint: rgba(236, 72, 153, 0.22);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Poppins', sans-serif; background-color: var(--bg-color);
-      background-image: radial-gradient(ellipse 90% 420px at 50% 0%, var(--soft), transparent 72%);
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif; background-color: var(--bg-color);
+      background-image:
+        radial-gradient(ellipse 80% 380px at 50% 0%, rgba(236, 72, 153, 0.22), transparent 72%),
+        radial-gradient(ellipse 60% 300px at 85% 20%, rgba(34, 211, 238, 0.14), transparent 70%);
       color: var(--text-dark); min-height: 100vh; line-height: 1.6;
     }
     .wrap { max-width: 960px; width: 100%; margin: 0 auto; padding: 24px 16px 48px; }
-    .top-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .top-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
     .pill-link {
-      display: inline-flex; align-items: center; gap: 6px; background: var(--card-bg); color: var(--primary);
+      display: inline-flex; align-items: center; gap: 6px; background: var(--card-bg); color: var(--accent);
       border: 1.5px solid var(--soft); padding: 7px 15px; border-radius: 999px; font-size: 0.82rem;
-      font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px var(--shadow-tint);
+      font-weight: 600; text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
     }
-    .pill-cta { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #ffffff; border: none; }
-    h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.2; margin-bottom: 8px; }
-    h1 span { color: var(--primary); }
-    .sub { font-size: 0.94rem; color: var(--text-muted); margin-bottom: 18px; }
-    .search-input {
-      width: 100%; max-width: 440px; padding: 11px 16px; border: 1.5px solid var(--soft);
-      border-radius: 999px; font-family: 'Poppins', sans-serif; font-size: 0.92rem;
-      background: var(--card-bg); color: var(--text-dark); outline: none; margin-bottom: 24px;
-    }
-    .search-input:focus { border-color: var(--primary); }
-    .games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .pill-link:hover { border-color: var(--accent); }
+    .pill-cta { background: linear-gradient(135deg, var(--primary), #9333ea); color: #ffffff; border: none; box-shadow: 0 4px 16px var(--shadow-tint); }
+    h1 { font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.9rem, 4.5vw, 2.7rem); line-height: 1.2; margin-bottom: 8px; }
+    h1 span { color: var(--accent); text-shadow: 0 0 18px rgba(34, 211, 238, 0.45); }
+    .sub { font-size: 0.94rem; color: var(--text-muted); margin-bottom: 26px; }
+    .games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     @media (max-width: 820px) { .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .games-grid { grid-template-columns: 1fr; } }
-    .game-shell { background: var(--card-bg); border: 2px solid var(--soft); border-radius: 20px; padding: 5px; box-shadow: 0 8px 20px var(--shadow-tint); }
+    .game-shell { background: var(--card-bg); border: 2px solid var(--soft); border-radius: 20px; padding: 5px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); transition: transform 0.16s ease, border-color 0.16s ease; }
+    .game-shell:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 10px 28px var(--shadow-tint); }
     .game-card {
       border: 2px dashed var(--soft); border-radius: 15px; padding: 16px; background: var(--bg-color);
-      height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
     }
-    .day-tag { display: inline-block; background: var(--soft); color: var(--primary); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
-    .game-emoji { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; }
-    .game-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+    .day-tag { display: inline-block; background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.35); color: var(--accent); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
+    .game-emoji { font-size: 2.3rem; line-height: 1; margin-bottom: 6px; }
+    .game-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
     .game-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
-    .play-btn { width: 100%; padding: 10px 14px; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #ffffff; font-family: 'Poppins', sans-serif; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
-    .modal-shell { background: var(--card-bg); border: 2px solid var(--soft); border-radius: 26px; padding: 7px; max-width: 390px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.28); }
+    .play-btn { width: 100%; padding: 10px 14px; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--primary), #9333ea); color: #ffffff; font-family: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px var(--shadow-tint); }
+    .play-btn:hover { opacity: 0.92; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(6, 7, 18, 0.82); backdrop-filter: blur(5px); z-index: 999; align-items: center; justify-content: center; padding: 12px; }
+    .modal-shell { background: var(--card-bg); border: 2px solid var(--primary); border-radius: 26px; padding: 7px; max-width: 390px; width: 100%; box-shadow: 0 0 40px var(--shadow-tint); }
     .modal-stitched { border: 2px dashed var(--soft); border-radius: 20px; padding: 16px 12px; background: var(--card-bg); position: relative; text-align: center; }
-    .modal-x { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--soft); background: var(--bg-color); color: var(--primary); font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+    .modal-x { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--soft); background: var(--bg-color); color: var(--accent); font-size: 1.15rem; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -997,7 +993,6 @@ export default {
     </nav>
     <h1>As Seen on <span>TikTok &amp; YouTube</span></h1>
     <p class="sub">Every daily mini-game I build and play in my videos—playable free right in your browser.</p>
-    <input type="text" id="gameSearch" class="search-input" placeholder="Search by day or keyword (e.g. Day 1, dog)..." oninput="filterGames()" />
     <div class="games-grid" id="gamesGrid"></div>
   </div>
 
@@ -1006,11 +1001,11 @@ export default {
       <div class="modal-stitched">
         <button type="button" class="modal-x" onclick="closeGame()">&times;</button>
         <div id="modalDayLabel" style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;"></div>
-        <h3 id="modalTitle" style="font-family:'Playfair Display', serif; color:var(--primary); font-size:1.3rem; margin-bottom:8px;"></h3>
+        <h3 id="modalTitle" style="font-family:'Playfair Display', Georgia, serif; color:var(--primary); font-size:1.3rem; margin-bottom:8px;"></h3>
         <div style="width:100%; height:460px; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:6px; overflow:hidden;">
           <iframe id="gameFrame" src="about:blank" style="width:100%; height:446px; border:none; border-radius:10px; display:block;"></iframe>
         </div>
-        <a href="/" style="display:inline-block; margin-top:10px; font-size:0.76rem; font-weight:600; color:var(--primary); text-decoration:none;">
+        <a href="/" style="display:inline-block; margin-top:10px; font-size:0.76rem; font-weight:600; color:var(--accent); text-decoration:none;">
           Built by the creator of MyLittleShopPage.com &rarr;
         </a>
       </div>
