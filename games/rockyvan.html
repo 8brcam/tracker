@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Rocky's Run Home — 5-Chapter Story Adventure</title>
+<style>
+  :root {
+    --bg-sky-top: #0284c7;
+    --bg-sky-bot: #bae6fd;
+    --card-white: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #e11d48;
+    --accent-dark: #9f1239;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --border: #fda4af;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+    touch-action: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .game-wrap.hurt {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.55), 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .hud {
+    height: 48px;
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #fecdd3;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill {
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 999px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 2px 6px rgba(159, 18, 57, 0.08);
+    white-space: nowrap;
+  }
+
+  .pill span.val {
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sound-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #fecdd3;
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 241, 242, 0.97) 0%, rgba(255, 228, 230, 0.97) 100%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 15px;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fb7185;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 5px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.38;
+    margin-bottom: 10px;
+    max-width: 270px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 14px;
+    padding: 8px 10px;
+    margin-bottom: 11px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 4px 14px rgba(159, 18, 57, 0.08);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: #ffe4e6;
+    border: 1px solid #fb7185;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #9f1239;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 14px;
+    padding: 9px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+
+  .stat-lbl {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(159, 18, 57, 0.32);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+
+<div class="game-wrap" id="gameWrap">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">CH <span class="val" id="hudLevel">1</span>/5</div>
+      <div class="pill"><span class="val" id="hudClock">5:10 PM</span></div>
+      <div class="pill">GOAL <span class="val" id="hudProgress">0%</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="hudLives">&#9829;&#9829;&#9829;</div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <!-- Game Stage -->
+  <div class="stage" id="stage">
+    <canvas id="game" width="310" height="382"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">Get Home Before 6:00 PM</div>
+      <div class="title">Rocky's Run Home</div>
+      <div class="subtitle">Rocky fell asleep in a delivery van while his owner unloaded boxes—now race across town before dinner!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">1</div>
+          <div><b>Van Escape:</b> Tap to jump boxes &amp; puddles</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">2</div>
+          <div><b>High Street:</b> Tap to cross busy traffic lanes</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">3</div>
+          <div><b>Town Canal:</b> Tap to hop drifting crates</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">4</div>
+          <div><b>Twilight Maze:</b> Drag Rocky along scent paws</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">5</div>
+          <div><b>Home Hill:</b> Tap fast to sprint &amp; dodge bins</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Watch Intro &amp; Start</button>
+    </div>
+
+    <!-- Chapter Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Chapter 1 Complete</div>
+      <div class="title" id="levelTitle">Out of the Van!</div>
+      <div class="subtitle" id="levelSub">Ready for the next leg home?</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlTimeVal">5:20 PM</div>
+          <div class="stat-lbl">Dinner Clock</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlLivesVal">3</div>
+          <div class="stat-lbl">Hearts Left</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn" type="button">Next Chapter</button>
+    </div>
+
+    <!-- The End Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">The End</div>
+      <div class="title" id="endTitle">Best Boy Ever!</div>
+      <div class="subtitle" id="endSub">Rocky made it home just in time for dinner—and left his signature greeting!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalTimeVal">5:58 PM</div>
+          <div class="stat-lbl">Arrival Time</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalLevelVal">5/5</div>
+          <div class="stat-lbl">Chapters</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn" type="button">Play Again</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const wrap = document.getElementById("gameWrap");
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const hudLevel = document.getElementById("hudLevel");
+  const hudClock = document.getElementById("hudClock");
+  const hudProgress = document.getElementById("hudProgress");
+  const hudLives = document.getElementById("hudLives");
+  const soundBtn = document.getElementById("soundBtn");
+  const bgMusic = document.getElementById("bgMusic");
+  bgMusic.volume = 0.45;
+
+  const startOverlay = document.getElementById("startOverlay");
+  const levelOverlay = document.getElementById("levelOverlay");
+  const endOverlay = document.getElementById("endOverlay");
+
+  const startBtn = document.getElementById("startBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    if (ww > 0 && wh > 0) {
+      const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.transform = "scale(" + scale + ")";
+    } else {
+      wrap.style.transform = "";
+    }
+  }
+  window.addEventListener("resize", fitFrame);
+  fitFrame();
+
+  const CHAPTER_CLOCKS = new Array("5:10 PM", "5:22 PM", "5:35 PM", "5:47 PM", "5:56 PM");
+  let running = false;
+  let level = 1;
+  let lives = 3;
+  let progressPct = 0;
+  let frameCount = 0;
+  let popups = [];
+
+  // Animated Intro Cutscene State (Before Chapter 1)
+  let introActive = false;
+  let introTick = 0;
+
+  // Grand Finale Reunion & 5-Second Freeze-Frame State (After Chapter 5)
+  let finaleActive = false;
+  let finaleTick = 0;
+  let rockyFinaleX = 108;
+  let rockyFinaleY = 316;
+  let ownerX = 228;
+  let ownerY = 314;
+  let pooDropped = false;
+
+  // Chapter 1: Van Escape Runner (Jump obstacles)
+  let runY = 296;
+  let runVy = 0;
+  let runGrounded = true;
+  let roadScroll = 0;
+  let runObstacles = [];
+  let runSpawn = 0;
+  let runDist = 0;
+
+  // Chapter 2: High Street Traffic Crosser (Lane-by-lane Frogger)
+  let crossX = 155;
+  let crossRow = 6; // 6 = bottom pavement, 0 = top safe pavement
+  let vehicles = [];
+  let crossingsDone = 0;
+
+  // Chapter 3: Town Canal Stepping-Stones (Drifting crates)
+  let canalRow = 5; // 5 = bottom bank, 0 = top bank
+  let canalX = 155;
+  let planks = [];
+  let canalCrossings = 0;
+
+  // Chapter 4: Twilight Hedge Maze Scent Trail (Drag to collect scent paws)
+  let mazeX = 52;
+  let mazeY = 330;
+  let scentPaws = [];
+  let hedgehogs = [];
+  let pawsCollected = 0;
+
+  // Chapter 5: Home Hill Sprint (Tap fast to sprint uphill & dodge bins)
+  let hillLane = 1; // 0 = left, 1 = center, 2 = right
+  let hillSpeed = 1.2;
+  let hillDist = 0;
+  let hillBins = [];
+  let hillSpawn = 0;
+  // Gentle, relaxing acoustic music-box audio engine (soft sine tones, slow tempo, low volume)
+  let audioCtx = null;
+  let soundOn = true;
+  let bgmTimer = null;
+  let noteIdx = 0;
+
+  function initAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {}
+  }
+
+            function startMusic() {
+    if (soundOn && bgMusic) {
+      bgMusic.play().catch(function () {});
+    }
+  }
+
+  function stopMusic() {
+    if (bgMusic) {
+      bgMusic.pause();
+    }
+  }
+
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    if (kind === "good" || kind === "hop") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440.00, now);
+      osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.11);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (kind === "bonus") {
+      [392.00, 493.88, 587.33, 783.99].forEach(function (f, i) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + i * 0.06;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.055, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.30);
+      });
+    } else if (kind === "bad") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.exponentialRampToValueAtTime(105, now + 0.22);
+      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (kind === "plop") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.12);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "blep") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(783.99, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
+  soundBtn.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.style.opacity = soundOn ? "1" : "0.45";
+    if (soundOn && running && !finaleActive) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+  const LEVEL_STORIES = [
+    {
+      badge: "Chapter 1 Complete",
+      title: "Out of the Van!",
+      sub: "Rocky jumped clear of the delivery boxes and spotted the busy High Street leading back toward his side of town!"
+    },
+    {
+      badge: "Chapter 2 Complete",
+      title: "Traffic Cleared!",
+      sub: "Dodging red buses and scooters worked! Next, Rocky needs to cross the town canal using drifting wooden crates."
+    },
+    {
+      badge: "Chapter 3 Complete",
+      title: "Across the Canal!",
+      sub: "Dry paws and all! Twilight is falling, so Rocky follows the glowing scent trail through the park hedge maze."
+    },
+    {
+      badge: "Chapter 4 Complete",
+      title: "Scent Trail Found!",
+      sub: "Rocky caught the smell of his dinner bowl! Only one steep sprint up his own street left before 6:00 PM!"
+    },
+    {
+      badge: "Chapter 5 Complete",
+      title: "Home Sweet Home!",
+      sub: "Rocky made it home just in time for dinner—and left his signature greeting!"
+    }
+  ];
+
+  function updateHUD() {
+    hudLevel.textContent = level;
+    hudClock.textContent = CHAPTER_CLOCKS[level - 1];
+    hudProgress.textContent = Math.min(100, Math.floor(progressPct)) + "%";
+    const count = Math.max(0, lives);
+    hudLives.innerHTML = count > 0
+      ? '<span style="color:#ef4444; letter-spacing:1px;">' + "&#9829;".repeat(count) + "</span>"
+      : '<span style="color:#94a3b8;">0</span>';
+  }
+
+  function addPopup(text, x, y, color) {
+    popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
+  }
+
+  function drawRoundedBox(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function completeCurrentChapter() {
+    if (finaleActive) return;
+    stopMusic();
+    popups = [];
+    progressPct = 100;
+    updateHUD();
+
+    if (level < 5) {
+      running = false;
+      const nextLv = level + 1;
+      const bonusNote = lives < 3 ? " (+1 Heart Restored)" : "";
+      if (lives < 3) {
+        lives++;
+        updateHUD();
+      }
+      playSfx("bonus");
+      document.getElementById("levelBadge").textContent = LEVEL_STORIES[level - 1].badge;
+      document.getElementById("levelTitle").textContent = LEVEL_STORIES[level - 1].title;
+      document.getElementById("levelSub").textContent = LEVEL_STORIES[level - 1].sub + bonusNote;
+      document.getElementById("lvlTimeVal").textContent = CHAPTER_CLOCKS[level];
+      document.getElementById("lvlLivesVal").textContent = lives;
+      nextLevelBtn.textContent = "Start Chapter " + nextLv;
+      levelOverlay.classList.remove("hidden");
+    } else {
+      // Chapter 5 cleared! Launch the live backyard reunion & 5-second freeze-frame
+      finaleActive = true;
+      finaleTick = 0;
+      pooDropped = false;
+      rockyFinaleX = 108;
+      rockyFinaleY = 316;
+      ownerX = 228;
+      ownerY = 314;
+      hillBins = [];
+    }
+  }
+
+  function finishGrandFinale() {
+    finaleActive = false;
+    running = false;
+    popups = [];
+    document.getElementById("endBadge").textContent = "The End";
+    document.getElementById("endTitle").textContent = "Best Boy Ever!";
+    document.getElementById("endSub").textContent = LEVEL_STORIES[4].sub;
+    document.getElementById("finalTimeVal").textContent = "5:59 PM";
+    document.getElementById("finalLevelVal").textContent = "5/5";
+    endOverlay.classList.remove("hidden");
+  }
+
+  function loseLife(reason, x, y) {
+    if (finaleActive || introActive) return;
+    lives--;
+    playSfx("bad");
+    updateHUD();
+    addPopup(reason, Math.max(55, Math.min(canvas.width - 55, x)), y, "#ef4444");
+
+    wrap.classList.add("hurt");
+    setTimeout(function () { wrap.classList.remove("hurt"); }, 180);
+
+    if (lives <= 0) {
+      running = false;
+      stopMusic();
+      document.getElementById("endBadge").textContent = "Missed Dinner!";
+      document.getElementById("endTitle").textContent = "Nap Time, Rocky!";
+      document.getElementById("endSub").textContent = "Watch out for street hazards next time so Rocky gets home before 6:00 PM.";
+      document.getElementById("finalTimeVal").textContent = "6:05 PM";
+      document.getElementById("finalLevelVal").textContent = level + "/5";
+      endOverlay.classList.remove("hidden");
+    }
+  }
+
+  // Custom Rottweiler Renderer (Black & rust-tan markings, white chest patch, expressive eyes & tongue)
+  function drawRocky(x, y, options) {
+    const opts = options || {};
+    const pose = opts.pose || "front"; // "front", "squat", "side"
+    const stare = !!opts.stare;
+    const tongue = !!opts.tongue;
+    const tick = opts.tick || 0;
+    const scale = opts.scale || 1;
+    const facing = opts.facing || 1;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+
+    const black = "#18181b";
+    const blackHi = "#27272a";
+    const tan = "#c27038";
+    const tanLight = "#d98a4e";
+    const wag = Math.sin(tick * 0.25) * 3.5;
+
+    if (pose === "side") {
+      // Short docked Rottie tail
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(-16, -22 + wag * 0.4, 5, 3.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky black body
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(-15, -28, 30, 18, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan chest & running legs
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.arc(11, -18, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const stride = Math.sin(tick * 0.35) * 3.5;
+      [[-9 - stride, -11], [9 + stride, -11]].forEach(function (leg) {
+        ctx.fillStyle = black;
+        drawRoundedBox(leg[0] - 3.5, leg[1], 7, 11, 3);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(leg[0] - 3.5, leg[1] + 6, 7.5, 5, 2.5);
+        ctx.fill();
+      });
+
+      // Broad Rottie Head (side-three-quarter)
+      ctx.save();
+      ctx.translate(13, -31);
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan muzzle & cheek
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(9, 3, 7.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(2, 4.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(15.5, 1, 2.8, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tan eyebrow dot & warm brown eye
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(5, -6.5, 2.2, 1.4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.arc(6.5, -3, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(7.1, -3.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Floppy triangular Rottie ear
+      ctx.fillStyle = blackHi;
+      ctx.beginPath();
+      ctx.moveTo(-4, -8);
+      ctx.lineTo(-11, 4);
+      ctx.lineTo(-2, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Front-facing Rottie (hopping, staring & finale pose)
+      const squatOffset = pose === "squat" ? 7 : 0;
+
+      // Little wagging tail peeking behind
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(13 + wag * 0.4, -14 + squatOffset, 4.5, 3, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky seated/standing torso
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 15.5, 15 - squatOffset * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan chest patches
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -20 + squatOffset * 0.7, 5, 4.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(6.5, -20 + squatOffset * 0.7, 5, 4.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rocky's signature white chest patch
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 3.4, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Front legs & tan paws
+      [-8.5, 8.5].forEach(function (lx) {
+        ctx.fillStyle = black;
+        drawRoundedBox(lx - 3.6, -13 + squatOffset * 0.5, 7.2, 13 - squatOffset * 0.5, 3.2);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(lx - 3.8, -5.5, 7.6, 5.5, 2.8);
+        ctx.fill();
+      });
+
+      // Broad Blocky Rottie Head
+      ctx.save();
+      ctx.translate(0, -34 + squatOffset);
+
+      // Floppy triangular ears on both sides
+      ctx.fillStyle = blackHi;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-11, -9);
+      ctx.lineTo(-19, 3);
+      ctx.lineTo(-10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(11, -9);
+      ctx.lineTo(19, 3);
+      ctx.lineTo(10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Main head cranium
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan cheeks & broad muzzle
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5.5, 8.2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chin tan spot
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(0, 10.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iconic Rottweiler tan eyebrow dots
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -5.8, 2.5, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(5.5, -5.8, 2.5, 1.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes (extra wide & expressive when staring at the screen!)
+      const eyeR = stare ? 2.9 : 2.2;
+      [-5.5, 5.5].forEach(function (ex) {
+        if (stare) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex, -2, eyeR + 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#5c2808";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.7, -2.7, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Broad black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(0, 2.8, 3.8, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth & Happy Pink Tongue Pop-Out!
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 7.2);
+      ctx.quadraticCurveTo(0, tongue ? 10.5 : 8.5, 4.5, 7.2);
+      ctx.stroke();
+
+      if (tongue) {
+        const blep = Math.sin(tick * 0.35) * 0.8;
+        ctx.fillStyle = "#fb7185";
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-2.8, 8.2);
+        ctx.lineTo(-2.8, 13.5 + blep);
+        ctx.arc(0, 13.5 + blep, 2.8, Math.PI, 0, true);
+        ctx.lineTo(2.8, 8.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Tongue crease line
+        ctx.beginPath();
+        ctx.moveTo(0, 8.6);
+        ctx.lineTo(0, 13 + blep);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Draws a glossy smiling poo emoji
+  function drawPooEmoji(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const brownMid = "#7c3f16";
+    const brownHi = "#9a5221";
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.6;
+
+    // Bottom tier
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Middle tier
+    ctx.fillStyle = brownHi;
+    ctx.beginPath();
+    ctx.ellipse(0, -10.5, 9.8, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Top swirl tip
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.moveTo(-6, -14);
+    ctx.quadraticCurveTo(-5, -21, 2, -23.5);
+    ctx.quadraticCurveTo(1, -19, 6, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute cartoon eyes & happy smile
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -6.2, 3.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+  // Draws Rocky's owner: long wavy brunette hair, chic cat-eye glasses, fitted sweater dress & boots
+  function drawOwner(x, y, shocked, holdingBox) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    const hairDark = "#3b1d0e";
+    const hairMid = "#5c2d16";
+    const skin = "#fed7aa";
+    const dress = "#e11d48";
+    const dressDark = "#9f1239";
+    const belt = "#0f172a";
+
+    // Flowing wavy long brunette hair back layer
+    ctx.fillStyle = hairDark;
+    ctx.strokeStyle = "#1f0e06";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -64);
+    ctx.quadraticCurveTo(-19, -42, -16, -22);
+    ctx.quadraticCurveTo(0, -18, 16, -22);
+    ctx.quadraticCurveTo(19, -42, 14, -64);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Toned legs & sleek heeled ankle boots
+    [-4.8, 4.8].forEach(function (lx) {
+      ctx.fillStyle = skin;
+      drawRoundedBox(lx - 2.8, -24, 5.6, 15, 2.5);
+      ctx.fill();
+      ctx.fillStyle = "#18181b";
+      drawRoundedBox(lx - 3.3, -10, 6.8, 10, 2.5);
+      ctx.fill();
+    });
+
+    // Fitted crimson sweater dress silhouette
+    ctx.fillStyle = dress;
+    ctx.strokeStyle = dressDark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, -46);
+    ctx.lineTo(10, -46);
+    ctx.quadraticCurveTo(8, -37, 7, -35);
+    ctx.quadraticCurveTo(12, -28, 11, -22);
+    ctx.lineTo(-11, -22);
+    ctx.quadraticCurveTo(-12, -28, -7, -35);
+    ctx.quadraticCurveTo(-8, -37, -10, -46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Slim waist belt with gold buckle
+    ctx.fillStyle = belt;
+    ctx.fillRect(-7.5, -36, 15, 3);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-2, -36.5, 4, 4);
+
+    // Arms holding either a delivery box (intro) or Rocky's dinner bowl (finale)
+    ctx.strokeStyle = dress;
+    ctx.lineWidth = 4.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-8, -41);
+    ctx.lineTo(-18, -33);
+    ctx.stroke();
+
+    if (holdingBox) {
+      ctx.fillStyle = "#d97706";
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 1.5;
+      drawRoundedBox(-32, -41, 18, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Red dinner bowl
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-28, -34);
+      ctx.lineTo(-10, -34);
+      ctx.lineTo(-12, -27);
+      ctx.lineTo(-26, -27);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kibble mound
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.ellipse(-19, -34.5, 7, 2.5, 0, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Head
+    ctx.save();
+    ctx.translate(0, -56);
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Long wavy brunette front locks framing face
+    ctx.fillStyle = hairMid;
+    ctx.beginPath();
+    ctx.moveTo(-11, -4);
+    ctx.quadraticCurveTo(-15, 14, -11, 28);
+    ctx.lineTo(-7, 26);
+    ctx.quadraticCurveTo(-9, 12, -8, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(11, -4);
+    ctx.quadraticCurveTo(15, 14, 11, 28);
+    ctx.lineTo(7, 26);
+    ctx.quadraticCurveTo(9, 12, 8, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Side-swept brunette bangs
+    ctx.beginPath();
+    ctx.arc(0, -2, 11.8, Math.PI, 0, false);
+    ctx.quadraticCurveTo(3, -5, -1, -2);
+    ctx.quadraticCurveTo(-6, -4, -11.8, -1);
+    ctx.fill();
+
+    // Eyes & Chic Cat-Eye Glasses!
+    const eyeR = shocked ? 2.4 : 1.7;
+    [-4.3, 4.3].forEach(function (ex) {
+      if (shocked) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, -0.5, eyeR + 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(ex, -0.5, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Sleek cat-eye frames
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-9.2, -4.5);
+    ctx.lineTo(-1.2, -3.5);
+    ctx.lineTo(-1.5, 2.2);
+    ctx.lineTo(-8.5, 2.2);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(9.2, -4.5);
+    ctx.lineTo(1.2, -3.5);
+    ctx.lineTo(1.5, 2.2);
+    ctx.lineTo(8.5, 2.2);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-1.2, -1.5);
+    ctx.lineTo(1.2, -1.5);
+    ctx.stroke();
+
+    // Glossy lips: warm smile vs. shocked "O"
+    if (shocked) {
+      ctx.fillStyle = "#be123c";
+      ctx.beginPath();
+      ctx.ellipse(0, 5.5, 2.3, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = "#be123c";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.arc(0, 4, 3.5, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+  // Animated Intro Cutscene (Before Chapter 1):
+  // Shows Rocky's owner carrying a box inside while Rocky naps in the delivery van, then the van drives off!
+  function updateAndDrawIntro() {
+    introTick++;
+
+    // Sky & front street
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, 260, canvas.width, 122);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 240, canvas.width, 24);
+
+    // House on the right
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(210, 145, 100, 100);
+    ctx.fillStyle = "#9f1239";
+    ctx.beginPath();
+    ctx.moveTo(202, 145);
+    ctx.lineTo(260, 105);
+    ctx.lineTo(310, 145);
+    ctx.closePath();
+    ctx.fill();
+
+    // Owner walking toward house holding box
+    const ownerIntroX = Math.min(255, 195 + introTick * 0.25);
+    drawOwner(ownerIntroX, 256, false, true);
+
+    // Delivery Van driving off after tick 90
+    const vanDrive = introTick > 90 ? (introTick - 90) * 2.8 : 0;
+    const vx = 24 - vanDrive;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    drawRoundedBox(vx, 195, 128, 72, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Van cab
+    ctx.fillStyle = "#0284c7";
+    drawRoundedBox(vx - 26, 215, 30, 52, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Wheels
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(vx - 8, 268, 12, 0, Math.PI * 2);
+    ctx.arc(vx + 98, 268, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Open back door showing Rocky napping inside before doors slam shut at tick 75!
+    if (introTick < 75) {
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(vx + 72, 206, 48, 52);
+      drawRocky(vx + 96, 256, {
+        pose: "front",
+        stare: false,
+        tongue: false,
+        tick: introTick,
+        scale: 0.78
+      });
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 11px sans-serif";
+      ctx.fillText("Zzz...", vx + 115, 200);
+    } else {
+      ctx.fillStyle = "#cbd5e1";
+      ctx.strokeStyle = "#475569";
+      ctx.strokeRect(vx + 72, 206, 48, 52);
+    }
+
+    // Story caption banner
+    ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+    drawRoundedBox(16, 22, 278, 56, 12);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 11px sans-serif";
+    ctx.textAlign = "center";
+        if (introTick < 210) {
+      ctx.fillText("While his owner carried boxes inside...", 155, 45);
+      ctx.fillText("Rocky fell fast asleep in the van!", 155, 62);
+    } else {
+      ctx.fillText("Oh no! The van drove miles across town!", 155, 45);
+      ctx.fillText("Help Rocky get home before 6:00 PM!", 155, 62);
+    }
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "700 9.5px sans-serif";
+    ctx.fillText("Tap anywhere to skip", 155, 366);
+
+    if (introTick >= 420) {
+      introActive = false;
+      startCurrentLevel();
+    }
+  }
+
+  // Grand Finale Sequence (End of Chapter 5):
+  // Beat 1 (0–95 frames): Owner steps out with dinner bowl & calls "Rocky, where you been?!"
+  // Beat 2 (95–155 frames): Rocky turns to the camera with a deadpan stare
+  // Beat 3 (155–215 frames): Rocky squats & drops the smiling poo emoji
+  // Beat 4 (215–515 frames = FULL 5 SECONDS at 60fps): Rocky stands tall beside the poo emoji
+  //        with his tongue hanging out while his owner freezes in shock, then "The End" appears!
+  function updateAndDrawGrandFinale() {
+    finaleTick++;
+
+    // Draw backyard house wall, patio door & welcome mat
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(188, 175, 122, 120);
+    ctx.fillStyle = "#9f1239";
+    ctx.beginPath();
+    ctx.moveTo(180, 175);
+    ctx.lineTo(250, 132);
+    ctx.lineTo(310, 175);
+    ctx.closePath();
+    ctx.fill();
+
+    // Open back patio door
+    ctx.fillStyle = "#451a03";
+    drawRoundedBox(206, 212, 42, 83, 4);
+    ctx.fill();
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(210, 216, 34, 79);
+
+    // Red welcome mat on the grass
+    ctx.fillStyle = "#e11d48";
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    drawRoundedBox(72, 304, 112, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const isShocked = finaleTick >= 175;
+    drawOwner(ownerX, ownerY, isShocked, false);
+
+    // Beat 1: Owner calls out "Rocky, where you been?!"
+    if (finaleTick < 155) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(108, 198, 178, 30, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      // Speech bubble tail pointing to owner
+      ctx.beginPath();
+      ctx.moveTo(214, 228);
+      ctx.lineTo(222, 238);
+      ctx.lineTo(228, 228);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Rocky, where you been?!", 197, 217);
+      ctx.restore();
+    }
+
+    // Beat 1 & 2: Rocky looks at owner briefly, then stares deadpan at the camera
+    if (finaleTick < 155) {
+      const stareAtCamera = finaleTick >= 95;
+      drawRocky(rockyFinaleX, rockyFinaleY, {
+        pose: "front",
+        stare: stareAtCamera,
+        tongue: false,
+        tick: finaleTick,
+        scale: 1.22
+      });
+    }
+    // Beat 3: Rocky squats & drops the poo emoji
+    else if (finaleTick < 215) {
+      if (!pooDropped && finaleTick >= 175) {
+        pooDropped = true;
+        playSfx("plop");
+      }
+
+      if (pooDropped) {
+        const popScale = Math.min(1.08, (finaleTick - 175) * 0.12);
+        drawPooEmoji(rockyFinaleX + 34, rockyFinaleY + 2, popScale);
+      }
+
+      drawRocky(rockyFinaleX - 6, rockyFinaleY, {
+        pose: "squat",
+        stare: true,
+        tongue: false,
+        tick: finaleTick,
+        scale: 1.22
+      });
+    }
+    // Beat 4: 5-Second Freeze-Frame (frames 215 to 515 = 300 frames = 5.0 seconds!)
+    else {
+      if (finaleTick === 215) {
+        playSfx("blep");
+      }
+
+      drawPooEmoji(rockyFinaleX + 34, rockyFinaleY + 2, 1.08);
+
+      drawRocky(rockyFinaleX - 6, rockyFinaleY, {
+        pose: "front",
+        stare: false,
+        tongue: true,
+        tick: finaleTick,
+        scale: 1.22
+      });
+    }
+
+    // Hold the tongue-out + poo emoji scene for a full 5 seconds before showing "The End"
+    if (finaleTick >= 515) {
+      finishGrandFinale();
+    }
+  }
+
+  // CHAPTER 1: VAN ESCAPE RUNNER (Tap to Jump Boxes & Puddles)
+  function initLevel1() {
+    runY = 296;
+    runVy = 0;
+    runGrounded = true;
+    roadScroll = 0;
+    runObstacles = [];
+    runSpawn = 25;
+    runDist = 0;
+    progressPct = 0;
+  }
+
+  function jumpRunner() {
+    if (!running || level !== 1 || !runGrounded) return;
+    runVy = -8.6;
+    runGrounded = false;
+    playSfx("hop");
+  }
+
+  function drawRunnerBg() {
+    // Daytime coastal town sky & distant rooftops
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Drifting clouds
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    for (let c = 0; c < 3; c++) {
+      const cx = ((c * 130 - roadScroll * 0.25) % 390 + 390) % 390 - 40;
+      ctx.beginPath();
+      ctx.arc(cx, 54 + (c % 2) * 18, 16, 0, Math.PI * 2);
+      ctx.arc(cx + 15, 52 + (c % 2) * 18, 20, 0, Math.PI * 2);
+      ctx.arc(cx + 32, 55 + (c % 2) * 18, 15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Town terrace buildings scrolling past
+    for (let b = 0; b < 5; b++) {
+      const bx = ((b * 90 - roadScroll * 0.5) % 450 + 450) % 450 - 60;
+      const bh = 72 + (b % 3) * 22;
+      ctx.fillStyle = b % 2 === 0 ? "#fde68a" : "#fed7aa";
+      ctx.fillRect(bx, 246 - bh, 78, bh);
+      ctx.fillStyle = "#9f1239";
+      ctx.fillRect(bx - 3, 240 - bh, 84, 8);
+    }
+
+    // Pavement & road curb
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 246, canvas.width, 64);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, 306, canvas.width, 76);
+
+    // Moving pavement slab lines
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const lx = ((i * 45 - roadScroll) % 405 + 405) % 405 - 20;
+      ctx.beginPath();
+      ctx.moveTo(lx, 246);
+      ctx.lineTo(lx - 12, 306);
+      ctx.stroke();
+    }
+  }
+
+  function spawnRunnerObj() {
+    const roll = Math.random();
+    if (roll < 0.35) {
+      // Floating dinner-scent treat for bonus progress
+      runObstacles.push({ kind: "scent", x: canvas.width + 24, y: 222, hit: false });
+    } else if (roll < 0.68) {
+      // Fallen cardboard delivery box
+      runObstacles.push({ kind: "box", x: canvas.width + 24, y: 282, hit: false });
+    } else {
+      // Rainwater puddle
+      runObstacles.push({ kind: "puddle", x: canvas.width + 24, y: 294, hit: false });
+    }
+  }
+
+  function updateLevel1() {
+    roadScroll += 3.3;
+    runDist += 0.24;
+    progressPct = Math.min(100, (runDist / 100) * 100);
+    if (frameCount % 8 === 0) updateHUD();
+
+    drawRunnerBg();
+
+    // Runner physics
+    if (!runGrounded) {
+      runVy += 0.44;
+      runY += runVy;
+      if (runY >= 296) {
+        runY = 296;
+        runVy = 0;
+        runGrounded = true;
+      }
+    }
+
+    runSpawn--;
+    if (runSpawn <= 0) {
+      spawnRunnerObj();
+      runSpawn = 58 + Math.floor(Math.random() * 28);
+    }
+
+    for (let i = runObstacles.length - 1; i >= 0; i--) {
+      const ob = runObstacles[i];
+      ob.x -= 3.3;
+
+      if (ob.kind === "box") {
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 1.8;
+        drawRoundedBox(ob.x - 14, ob.y - 12, 28, 24, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fde68a";
+        ctx.fillRect(ob.x - 12, ob.y - 2, 24, 4);
+
+        if (!ob.hit && Math.abs(ob.x - 74) < 20 && runY > 268) {
+          ob.hit = true;
+          loseLife("Ouch! Box!", 74, runY - 35);
+          if (!running) return;
+        }
+      } else if (ob.kind === "puddle") {
+        ctx.fillStyle = "#0284c7";
+        ctx.strokeStyle = "#bae6fd";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(ob.x, ob.y, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!ob.hit && Math.abs(ob.x - 74) < 18 && runY > 282) {
+          ob.hit = true;
+          loseLife("Splash!", 74, runY - 35);
+          if (!running) return;
+        }
+      } else {
+        // Golden scent paw boost
+        ctx.fillStyle = "#fde047";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(ob.x, ob.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#92400e";
+        ctx.font = "800 8px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("+10%", ob.x, ob.y + 3);
+
+        if (!ob.hit && Math.abs(ob.x - 74) < 24 && Math.abs(ob.y - (runY - 22)) < 26) {
+          ob.hit = true;
+          runDist += 10;
+          playSfx("good");
+          addPopup("Scent Trail!", ob.x, ob.y - 12, "#fef08a");
+          runObstacles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (ob.x < -30) {
+        runObstacles.splice(i, 1);
+      }
+    }
+
+    drawRocky(74, runY, {
+      pose: "side",
+      stare: false,
+      tongue: false,
+      tick: frameCount,
+      scale: 0.98,
+      facing: 1
+    });
+
+    if (runDist >= 100) {
+      completeCurrentChapter();
+    }
+  }
+  // CHAPTER 2: BUSY HIGH STREET CROSSER (Lane-by-Lane Traffic Dodger)
+  function initLevel2() {
+    crossX = 155;
+    crossRow = 6; // 6 = bottom pavement, 3 = median island, 0 = top safe pavement
+    crossingsDone = 0;
+    progressPct = 0;
+    vehicles = [
+      { row: 5, x: 40, w: 46, vx: 1.5, color: "#0284c7", label: "VAN" },
+      { row: 5, x: 210, w: 46, vx: 1.5, color: "#0284c7", label: "VAN" },
+      { row: 4, x: 260, w: 64, vx: -1.85, color: "#dc2626", label: "BUS" },
+      { row: 4, x: 90, w: 64, vx: -1.85, color: "#dc2626", label: "BUS" },
+      { row: 2, x: 30, w: 34, vx: 2.2, color: "#f59e0b", label: "BIKE" },
+      { row: 2, x: 185, w: 34, vx: 2.2, color: "#f59e0b", label: "BIKE" },
+      { row: 1, x: 240, w: 54, vx: -1.65, color: "#7c3aed", label: "TAXI" },
+      { row: 1, x: 75, w: 54, vx: -1.65, color: "#7c3aed", label: "TAXI" }
+    ];
+  }
+
+  function rowToY2(r) {
+    return 48 + r * 48;
+  }
+
+  function drawHighStreetBg() {
+    // Asphalt road base
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Top safe pavement (Row 0), Middle crossing island (Row 3), Bottom pavement (Row 6)
+    [0, 3, 6].forEach(function (r) {
+      const y = rowToY2(r) - 24;
+      ctx.fillStyle = r === 0 ? "#86efac" : "#e2e8f0";
+      ctx.fillRect(0, y, canvas.width, 48);
+    });
+
+    // Dashed lane dividers
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    [1, 2, 4, 5].forEach(function (r) {
+      const y = rowToY2(r) + 24;
+      if (r !== 2 && r !== 5) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+    });
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#166534";
+    ctx.font = "800 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("HIGH STREET CROSSING (" + crossingsDone + "/2)", 155, 28);
+  }
+
+  function handleLevel2Tap(cx, cy) {
+    const rockyY = rowToY2(crossRow);
+    const dx = cx - crossX;
+    const dy = cy - rockyY;
+
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 22) {
+      crossX = Math.max(26, Math.min(canvas.width - 26, crossX + (dx > 0 ? 44 : -44)));
+      playSfx("hop");
+    } else if (dy > 24 && crossRow < 6) {
+      crossRow++;
+      playSfx("hop");
+    } else if (crossRow > 0) {
+      crossRow--;
+      playSfx("hop");
+    }
+
+    if (crossRow === 0) {
+      crossingsDone++;
+      progressPct = (crossingsDone / 2) * 100;
+      updateHUD();
+      playSfx("bonus");
+      addPopup("Crossed! (" + crossingsDone + "/2)", crossX, 55, "#15803d");
+      if (crossingsDone >= 2) {
+        completeCurrentChapter();
+      } else {
+        crossRow = 6;
+        crossX = 155;
+      }
+    }
+  }
+
+  function updateLevel2() {
+    drawHighStreetBg();
+
+    const ry = rowToY2(crossRow);
+
+    vehicles.forEach(function (v) {
+      v.x += v.vx;
+      if (v.vx > 0 && v.x > canvas.width + 40) v.x = -40;
+      if (v.vx < 0 && v.x < -40) v.x = canvas.width + 40;
+
+      const vy = rowToY2(v.row);
+      ctx.fillStyle = v.color;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(v.x - v.w / 2, vy - 14, v.w, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Headlights & label
+      ctx.fillStyle = "#fef08a";
+      const lightX = v.vx > 0 ? v.x + v.w / 2 - 4 : v.x - v.w / 2 + 1;
+      ctx.fillRect(lightX, vy - 10, 3, 5);
+      ctx.fillRect(lightX, vy + 5, 3, 5);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 8.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(v.label, v.x, vy + 3);
+
+      if (v.row === crossRow && Math.abs(v.x - crossX) < v.w / 2 + 12) {
+        crossRow = 6;
+        crossX = 155;
+        loseLife("Beep Beep!", v.x, vy - 16);
+      }
+    });
+
+    drawRocky(crossX, ry + 16, {
+      pose: "front",
+      stare: false,
+      tongue: false,
+      tick: frameCount,
+      scale: 0.85
+    });
+  }
+  // CHAPTER 3: TOWN CANAL STEPPING-STONES (Hop Drifting Wooden Crates)
+  function initLevel3() {
+    canalRow = 5; // 5 = bottom bank, 1..4 = drifting crates, 0 = top grassy bank
+    canalX = 155;
+    canalCrossings = 0;
+    progressPct = 0;
+    planks = [
+      { row: 4, x: 70, w: 72, vx: 1.35 },
+      { row: 4, x: 230, w: 72, vx: 1.35 },
+      { row: 3, x: 250, w: 66, vx: -1.6 },
+      { row: 3, x: 95, w: 66, vx: -1.6 },
+      { row: 2, x: 55, w: 64, vx: 1.85 },
+      { row: 2, x: 215, w: 64, vx: 1.85 },
+      { row: 1, x: 240, w: 60, vx: -2.05 },
+      { row: 1, x: 85, w: 60, vx: -2.05 }
+    ];
+  }
+
+  function rowToY3(r) {
+    return 44 + r * 58;
+  }
+
+  function drawCanalBg() {
+    // Deep blue-teal town canal water
+    ctx.fillStyle = "#0369a1";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Gentle water ripples
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+    ctx.lineWidth = 2;
+    for (let w = 0; w < 8; w++) {
+      const wy = 84 + w * 32;
+      const shift = Math.sin(frameCount * 0.04 + w) * 14;
+      ctx.beginPath();
+      ctx.moveTo(30 + shift, wy);
+      ctx.lineTo(110 + shift, wy);
+      ctx.moveTo(185 - shift, wy + 8);
+      ctx.lineTo(275 - shift, wy + 8);
+      ctx.stroke();
+    }
+
+    // Top & bottom grassy canal banks
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(0, 0, canvas.width, 66);
+    ctx.fillRect(0, 314, canvas.width, 68);
+
+    // Stone canal edging
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, 62, canvas.width, 7);
+    ctx.fillRect(0, 310, canvas.width, 7);
+
+    ctx.fillStyle = "#14532d";
+    ctx.font = "800 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("CANAL CROSSING (" + canalCrossings + "/2)", 155, 26);
+  }
+
+  function handleLevel3Tap() {
+    if (canalRow > 0) {
+      canalRow--;
+      playSfx("hop");
+    }
+  }
+
+  function updateLevel3() {
+    drawCanalBg();
+
+    let onCrate = false;
+
+    planks.forEach(function (p) {
+      p.x += p.vx;
+      if (p.vx > 0 && p.x > canvas.width + 45) p.x = -45;
+      if (p.vx < 0 && p.x < -45) p.x = canvas.width + 45;
+
+      const py = rowToY3(p.row);
+      ctx.fillStyle = "#b45309";
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 2;
+      drawRoundedBox(p.x - p.w / 2, py - 15, p.w, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wood plank grain lines
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(p.x - p.w / 2 + 6, py - 4);
+      ctx.lineTo(p.x + p.w / 2 - 6, py - 4);
+      ctx.moveTo(p.x - p.w / 2 + 6, py + 5);
+      ctx.lineTo(p.x + p.w / 2 - 6, py + 5);
+      ctx.stroke();
+
+      if (p.row === canalRow && Math.abs(p.x - canalX) < p.w / 2 + 6) {
+        onCrate = true;
+        canalX += p.vx;
+      }
+    });
+
+    // Check if Rocky fell into the water or drifted off-screen
+    if (canalRow >= 1 && canalRow <= 4) {
+      if (!onCrate || canalX < 16 || canalX > canvas.width - 16) {
+        canalRow = 5;
+        canalX = 155;
+        loseLife("Splash! -1 Heart", 155, 210);
+        return;
+      }
+    }
+
+    // Reached the far grassy bank!
+    if (canalRow === 0) {
+      canalCrossings++;
+      progressPct = (canalCrossings / 2) * 100;
+      updateHUD();
+      playSfx("bonus");
+      addPopup("Dry Paws! (" + canalCrossings + "/2)", canalX, 55, "#15803d");
+      if (canalCrossings >= 2) {
+        completeCurrentChapter();
+        return;
+      } else {
+        canalRow = 5;
+        canalX = 155;
+      }
+    }
+
+    const ry = rowToY3(canalRow);
+    drawRocky(canalX, ry + 14, {
+      pose: "front",
+      stare: false,
+      tongue: false,
+      tick: frameCount,
+      scale: 0.85
+    });
+  }
+
+  // CHAPTER 4: TWILIGHT HEDGE MAZE SCENT TRAIL (Guide Rocky to Collect Scent Paws)
+  const MAZE_WALLS = [
+    { x: 0, y: 74, w: 195, h: 18 },
+    { x: 115, y: 148, w: 195, h: 18 },
+    { x: 0, y: 222, w: 195, h: 18 },
+    { x: 115, y: 296, w: 195, h: 18 }
+  ];
+
+  function initLevel4() {
+    mazeX = 48;
+    mazeY = 346;
+    pawsCollected = 0;
+    progressPct = 0;
+
+    scentPaws = [
+      { x: 255, y: 344, got: false },
+      { x: 52, y: 268, got: false },
+      { x: 255, y: 194, got: false },
+      { x: 52, y: 120, got: false },
+      { x: 255, y: 44, got: false }
+    ];
+
+    hedgehogs = [
+      { x: 145, y: 268, minX: 95, maxX: 255, vx: 1.4 },
+      { x: 165, y: 194, minX: 45, maxX: 205, vx: -1.55 },
+      { x: 145, y: 120, minX: 95, maxX: 255, vx: 1.7 }
+    ];
+  }
+
+  function drawMazeBg() {
+    // Deep twilight park grass
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle warm lamp glow around Rocky
+    const glow = ctx.createRadialGradient(mazeX, mazeY - 12, 12, mazeX, mazeY - 12, 125);
+    glow.addColorStop(0, "rgba(254, 240, 138, 0.28)");
+    glow.addColorStop(1, "rgba(30, 41, 59, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Winding garden hedge walls
+    MAZE_WALLS.forEach(function (w) {
+      ctx.fillStyle = "#15803d";
+      ctx.strokeStyle = "#052e16";
+      ctx.lineWidth = 2;
+      drawRoundedBox(w.x, w.y, w.w, w.h, 6);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "800 10px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("SCENT CLUES: " + pawsCollected + "/5", 14, 24);
+  }
+
+  function moveMazeRocky(tx, ty) {
+    const dx = tx - mazeX;
+    const dy = ty - (mazeY - 12);
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) return;
+
+    const step = Math.min(7, dist);
+    const nx = Math.max(22, Math.min(canvas.width - 22, mazeX + (dx / dist) * step));
+    const ny = Math.max(36, Math.min(366, mazeY + (dy / dist) * step));
+
+    // Check hedge wall collisions separately on X and Y so Rocky slides smoothly along walls
+    let hitX = false;
+    let hitY = false;
+    MAZE_WALLS.forEach(function (w) {
+      if (nx + 13 > w.x && nx - 13 < w.x + w.w && mazeY - 4 > w.y && mazeY - 22 < w.y + w.h) {
+        hitX = true;
+      }
+      if (mazeX + 13 > w.x && mazeX - 13 < w.x + w.w && ny - 4 > w.y && ny - 22 < w.y + w.h) {
+        hitY = true;
+      }
+    });
+
+    if (!hitX) mazeX = nx;
+    if (!hitY) mazeY = ny;
+  }
+
+  function updateLevel4() {
+    drawMazeBg();
+
+    // Draw & check glowing golden scent paws
+    scentPaws.forEach(function (p) {
+      if (p.got) return;
+      const pulse = 1 + Math.sin(frameCount * 0.12) * 0.12;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 2, 7, 0, Math.PI * 2);
+      ctx.arc(-6, -5, 3, 0, Math.PI * 2);
+      ctx.arc(0, -7, 3, 0, Math.PI * 2);
+      ctx.arc(6, -5, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (Math.hypot(mazeX - p.x, (mazeY - 12) - p.y) < 22) {
+        p.got = true;
+        pawsCollected++;
+        progressPct = (pawsCollected / 5) * 100;
+        updateHUD();
+        playSfx("good");
+        addPopup("Scent " + pawsCollected + "/5!", p.x, p.y - 12, "#fde047");
+        if (pawsCollected >= 5) {
+          completeCurrentChapter();
+        }
+      }
+    });
+
+    if (!running) return;
+
+    // Patrolling prickly hedgehogs
+    hedgehogs.forEach(function (h) {
+      h.x += h.vx;
+      if (h.x < h.minX || h.x > h.maxX) h.vx *= -1;
+
+      ctx.fillStyle = "#78350f";
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 11, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (Math.hypot(mazeX - h.x, (mazeY - 10) - h.y) < 19) {
+        mazeX = 48;
+        mazeY = 346;
+        loseLife("Prickly!", h.x, h.y - 14);
+      }
+    });
+
+    drawRocky(mazeX, mazeY, {
+      pose: "front",
+      stare: false,
+      tongue: false,
+      tick: frameCount,
+      scale: 0.82
+    });
+  }
+  // CHAPTER 5: THE FINAL SPRINT UP THE HILL (3-Lane Sunset Dash to Home)
+  function initLevel5() {
+    hillLane = 1; // 0 = left, 1 = center, 2 = right
+    hillSpeed = 1.6;
+    hillDist = 0;
+    hillBins = [];
+    hillSpawn = 20;
+    progressPct = 0;
+  }
+
+  function laneToX5(lane) {
+    return 72 + lane * 83;
+  }
+
+    function sprintTap5(cx) {
+    if (!running || level !== 5 || finaleActive) return;
+    // Tap or slide left, middle, or right lane directly & boost uphill sprint!
+    if (cx < 114) {
+      hillLane = 0;
+    } else if (cx > 196) {
+      hillLane = 2;
+    } else {
+      hillLane = 1;
+    }
+    hillSpeed = Math.min(4.2, hillSpeed + 0.55);
+    playSfx("hop");
+  }
+
+  function drawHillBg() {
+    // Glowing sunset sky
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, "#312e81");
+    grad.addColorStop(0.45, "#e11d48");
+    grad.addColorStop(1, "#fbbf24");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (finaleActive) {
+      // Rocky's grassy back garden for the grand finale reunion!
+      ctx.fillStyle = "#16a34a";
+      ctx.fillRect(0, 292, canvas.width, canvas.height - 292);
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(0, 292, canvas.width, 6);
+      return;
+    }
+
+    // Perspective uphill street climbing toward his glowing house at the top
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.moveTo(85, 86);
+    ctx.lineTo(225, 86);
+    ctx.lineTo(310, 382);
+    ctx.lineTo(0, 382);
+    ctx.closePath();
+    ctx.fill();
+
+    // Street lane markings scrolling downward as Rocky sprints uphill
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 12]);
+    ctx.lineDashOffset = -(hillDist * 14) % 24;
+    [128, 182].forEach(function (topX, idx) {
+      const botX = idx === 0 ? 112 : 198;
+      ctx.beginPath();
+      ctx.moveTo(topX, 86);
+      ctx.lineTo(botX, 382);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Rocky's house glowing warmly at the top of the hill!
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(112, 42, 86, 46);
+    ctx.fillStyle = "#9f1239";
+    ctx.beginPath();
+    ctx.moveTo(106, 42);
+    ctx.lineTo(155, 16);
+    ctx.lineTo(204, 42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(126, 54, 18, 16);
+    ctx.fillRect(166, 54, 18, 16);
+  }
+
+  function spawnHillObstacle() {
+    const lane = Math.floor(Math.random() * 3);
+    const kind = Math.random() < 0.55 ? "bin" : "ball";
+    hillBins.push({ lane: lane, y: 92, kind: kind, hit: false });
+  }
+
+  function updateLevel5() {
+    drawHillBg();
+
+    if (!finaleActive) {
+      // Gradual deceleration encourages rhythmic tapping to sprint faster!
+      hillSpeed = Math.max(1.4, hillSpeed - 0.025);
+      hillDist += hillSpeed * 0.14;
+      progressPct = Math.min(100, (hillDist / 100) * 100);
+      if (frameCount % 8 === 0) updateHUD();
+
+      hillSpawn--;
+      if (hillSpawn <= 0) {
+        spawnHillObstacle();
+        hillSpawn = 46 + Math.floor(Math.random() * 24);
+      }
+
+      for (let i = hillBins.length - 1; i >= 0; i--) {
+        const ob = hillBins[i];
+        ob.y += hillSpeed * 1.45;
+        const ox = laneToX5(ob.lane);
+
+        if (ob.kind === "bin") {
+          // Green wheelie bin obstacle
+          ctx.fillStyle = "#15803d";
+          ctx.strokeStyle = "#052e16";
+          ctx.lineWidth = 1.8;
+          drawRoundedBox(ox - 13, ob.y - 16, 26, 30, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(ox - 15, ob.y - 18, 30, 5);
+        } else {
+          // Rolling football hazard
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(ox, ob.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (!ob.hit && ob.lane === hillLane && Math.abs(ob.y - 324) < 22) {
+          ob.hit = true;
+          hillSpeed = 1.2;
+          loseLife("Watch Out!", ox, 294);
+          if (!running) return;
+        }
+
+        if (ob.y > canvas.height + 24) {
+          hillBins.splice(i, 1);
+        }
+      }
+
+      drawRocky(laneToX5(hillLane), 342, {
+        pose: "front",
+        stare: false,
+        tongue: true,
+        tick: frameCount * 1.4,
+        scale: 0.96
+      });
+
+      if (hillDist >= 100) {
+        completeCurrentChapter();
+      }
+    }
+  }
+  // POINTER, TOUCH & KEYBOARD CONTROLS FOR ALL 5 CHAPTERS
+  function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height
+    };
+  }
+
+  let pointerDown = false;
+
+  wrap.addEventListener("pointermove", function (e) {
+    if (!running || introActive || finaleActive || !pointerDown) return;
+    const pos = getCanvasCoords(e.clientX, e.clientY);
+    if (level === 4) {
+      moveMazeRocky(pos.x, pos.y);
+    }
+  });
+
+  wrap.addEventListener("pointerdown", function (e) {
+    if (e.target === soundBtn) return;
+    if (!startOverlay.classList.contains("hidden") ||
+        !levelOverlay.classList.contains("hidden") ||
+        !endOverlay.classList.contains("hidden")) {
+      return;
+    }
+        if (introActive) {
+      introActive = false;
+      startCurrentLevel();
+      return;
+    }
+    if (!running || finaleActive) return;
+
+    pointerDown = true;
+    const pos = getCanvasCoords(e.clientX, e.clientY);
+    if (level === 1) {
+      jumpRunner();
+    } else if (level === 2) {
+      handleLevel2Tap(pos.x, pos.y);
+    } else if (level === 3) {
+      handleLevel3Tap();
+    } else if (level === 4) {
+      moveMazeRocky(pos.x, pos.y);
+    } else if (level === 5) {
+      sprintTap5(pos.x);
+    }
+  });
+
+  window.addEventListener("pointerup", function () {
+    pointerDown = false;
+  });
+
+  window.addEventListener("keydown", function (e) {
+    if (!running || introActive || finaleActive) return;
+    if (level === 1) {
+      if (e.code === "Space" || e.key === "ArrowUp") {
+        e.preventDefault();
+        jumpRunner();
+      }
+    } else if (level === 2) {
+      if (e.key === "ArrowUp" || e.code === "Space") handleLevel2Tap(crossX, rowToY2(crossRow) - 48);
+      if (e.key === "ArrowDown") handleLevel2Tap(crossX, rowToY2(crossRow) + 48);
+      if (e.key === "ArrowLeft") handleLevel2Tap(crossX - 44, rowToY2(crossRow));
+      if (e.key === "ArrowRight") handleLevel2Tap(crossX + 44, rowToY2(crossRow));
+    } else if (level === 3) {
+      if (e.code === "Space" || e.key === "ArrowUp") handleLevel3Tap();
+    } else if (level === 4) {
+      if (e.key === "ArrowUp") moveMazeRocky(mazeX, mazeY - 28);
+      if (e.key === "ArrowDown") moveMazeRocky(mazeX, mazeY + 28);
+      if (e.key === "ArrowLeft") moveMazeRocky(mazeX - 28, mazeY);
+      if (e.key === "ArrowRight") moveMazeRocky(mazeX + 28, mazeY);
+    } else if (level === 5) {
+      if (e.key === "ArrowLeft") sprintTap5(60);
+      if (e.key === "ArrowRight") sprintTap5(250);
+      if (e.code === "Space" || e.key === "ArrowUp") sprintTap5(155);
+    }
+  });
+  // CHAPTER INITIALIZER & MAIN ANIMATION LOOP
+  function startCurrentLevel() {
+    popups = [];
+    finaleActive = false;
+    finaleTick = 0;
+    pooDropped = false;
+
+    if (level === 1) initLevel1();
+    else if (level === 2) initLevel2();
+    else if (level === 3) initLevel3();
+    else if (level === 4) initLevel4();
+    else initLevel5();
+
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  function startNewGame() {
+    level = 1;
+    lives = 3;
+    progressPct = 0;
+    popups = [];
+    finaleActive = false;
+    finaleTick = 0;
+    pooDropped = false;
+
+    // Play the animated delivery-van intro cutscene before Chapter 1!
+    introActive = true;
+    introTick = 0;
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener("click", startNewGame);
+  nextLevelBtn.addEventListener("click", function () {
+    level++;
+    startCurrentLevel();
+  });
+  restartBtn.addEventListener("click", startNewGame);
+
+  function loop() {
+    if (!running) return;
+    frameCount++;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (introActive) {
+      updateAndDrawIntro();
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (level === 1) updateLevel1();
+    else if (level === 2) updateLevel2();
+    else if (level === 3) updateLevel3();
+    else if (level === 4) updateLevel4();
+    else updateLevel5();
+
+    if (!running) return;
+
+    if (finaleActive) {
+      updateAndDrawGrandFinale();
+      if (!running) return;
+    }
+
+    // Floating reaction popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 0.95;
+      p.alpha -= 0.022;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = "800 13px sans-serif";
+      ctx.fillStyle = p.color;
+      ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
