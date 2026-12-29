@@ -997,12 +997,12 @@ export default {
   </div>
 
     <div class="modal-bg" id="gameModal" style="padding: 8px;" onclick="if(event.target.id==='gameModal') closeGame()">
-    <div class="modal-shell" style="max-width: 450px; height: min(690px, calc(100svh - 16px)); display: flex; flex-direction: column;">
-      <div class="modal-stitched" style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 10px;">
+    <div class="modal-shell" style="max-width: 450px; max-height: calc(100svh - 16px); display: flex; flex-direction: column;">
+      <div class="modal-stitched" style="display: flex; flex-direction: column; padding: 12px 10px;">
         <button type="button" class="modal-x" onclick="closeGame()">&times;</button>
         <div id="modalDayLabel" style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;"></div>
         <h3 id="modalTitle" style="font-family:'Playfair Display', Georgia, serif; color:var(--primary); font-size:1.25rem; margin-bottom:8px;"></h3>
-         <div id="funFrameWrap" style="width:100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:2px; overflow:hidden;">
+         <div id="funFrameWrap" style="width:100%; aspect-ratio: 310 / 430; max-height: calc(100svh - 140px); display: flex; align-items: center; justify-content: center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:2px; overflow:hidden;">
           <iframe id="gameFrame" src="about:blank" scrolling="no" style="width:100%; height:100%; border:none; border-radius:10px; display:block;"></iframe>
         </div>
         <a href="/" style="display:inline-block; margin-top:8px; font-size:0.74rem; font-weight:600; color:var(--accent); text-decoration:none;">
