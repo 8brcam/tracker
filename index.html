@@ -1406,10 +1406,10 @@
                         </div>
                     </div>
 
-                  <!-- Large Responsive Game Screen -->
-                    <div style="padding: 6px 6px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
-                        <div id="gameFrameWrap" style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; flex: 1; min-height: 0; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
-                            <iframe id="activeGameFrame" src="" scrolling="no" style="width: 315px; height: 435px; flex-shrink: 0; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
+                    <!-- Large Responsive Game Screen -->
+                    <div style="padding: 4px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
+                        <div id="gameFrameWrap" style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; flex: 1; min-height: 0; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 2px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
+                            <iframe id="activeGameFrame" src="" scrolling="no" style="width: 100%; height: 100%; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
 
                             <!-- Unlocked Discount / Digital Prize Overlay Card -->
                             <div id="customGamePromoBanner" style="display: none; position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25; background: var(--card-bg); border: 2px solid var(--primary-pink); border-radius: 16px; padding: 12px 12px 10px; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);">
@@ -1652,23 +1652,8 @@
                 }
             });
 
-                                let currentGameBaseW = 315;
+                let currentGameBaseW = 315;
                 let currentGameBaseH = 435;
-
-                function fitStoreGameFrame() {
-                    const wrap = document.getElementById('gameFrameWrap');
-                    const frame = document.getElementById('activeGameFrame');
-                    if (!wrap || !frame || document.getElementById('gamesModal').style.display === 'none') return;
-                    const availW = Math.max(200, wrap.clientWidth - 8);
-                    const availH = Math.max(200, wrap.clientHeight - 8);
-                    const scale = Math.min(availW / currentGameBaseW, availH / currentGameBaseH, 1.4);
-                    frame.style.width = currentGameBaseW + 'px';
-                    frame.style.height = currentGameBaseH + 'px';
-                    frame.style.transform = `scale(${scale})`;
-                    frame.style.transformOrigin = 'center center';
-                }
-
-                window.addEventListener('resize', fitStoreGameFrame);
 
                 function openGamesModal() {
                 renderStorefrontGames();
@@ -1699,11 +1684,7 @@
 
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
-                requestAnimationFrame(() => {
-                    fitStoreGameFrame();
-                    try { frame.focus(); } catch (e) {}
-                });
-
+                try { frame.focus(); } catch (e) {}
                 const switchRow = document.getElementById('switchGameLabelRow');
                 const progWrap = document.getElementById('customGameProgressWrap');
                 const banner = document.getElementById('customGamePromoBanner');
