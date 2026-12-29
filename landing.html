@@ -1128,8 +1128,8 @@
           Beat Level 1 to test-unlock a 15% OFF shop prize!
         </div>
 
-          <div id="demoFrameWrap" style="position:relative; display:flex; justify-content:center; align-items:center; width:100%; flex:1; min-height:0; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:4px; overflow:hidden;">
-          <iframe id="cashCatchFrame" src="about:blank" scrolling="no" style="width:315px; height:435px; flex-shrink:0; border:none; border-radius:10px; display:block;"></iframe>
+          <div id="demoFrameWrap" style="position:relative; display:flex; justify-content:center; align-items:center; width:100%; flex:1; min-height:0; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:2px; overflow:hidden;">
+          <iframe id="cashCatchFrame" src="about:blank" scrolling="no" style="width:100%; height:100%; border:none; border-radius:10px; display:block;"></iframe>
 
           <div id="demoPrizePopup" style="display:none; position:absolute; left:10px; right:10px; bottom:10px; z-index:20; background:var(--card-bg); border:2px solid var(--primary); border-radius:14px; padding:12px; text-align:center; box-shadow:0 10px 26px rgba(0,0,0,0.25);">
             <button type="button" onclick="document.getElementById('demoPrizePopup').style.display='none'" aria-label="Close prize preview" style="position:absolute; top:6px; right:8px; width:22px; height:22px; border-radius:50%; border:1px solid var(--soft); background:var(--bg-color); color:var(--text-muted); font-size:0.95rem; line-height:1; cursor:pointer;">&times;</button>
@@ -1269,17 +1269,7 @@
         : `<div style="font-size:0.66rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;">Ship To:</div><strong>Sarah Jenkins</strong><br />742 Evergreen Terrace, Portland, OR 97205`;
     }
 
-     /* --- Modals (Cash Catch & Feedback) --- */
-                function fitDemoGameFrame() {
-      const wrap = document.getElementById("demoFrameWrap");
-      const frame = document.getElementById("cashCatchFrame");
-      if (!wrap || !frame || document.getElementById("cashCatchModal").style.display === "none") return;
-      const scale = Math.min((wrap.clientWidth - 8) / 315, (wrap.clientHeight - 8) / 435, 1.4);
-      frame.style.transform = `scale(${scale})`;
-      frame.style.transformOrigin = "center center";
-    }
-    window.addEventListener("resize", fitDemoGameFrame);
-
+         /* --- Modals (Cash Catch & Feedback) --- */
         function openCashCatch() {
       const popup = document.getElementById("demoPrizePopup");
       const goal = document.getElementById("demoPrizeGoal");
@@ -1288,10 +1278,7 @@
       const frame = document.getElementById("cashCatchFrame");
       frame.src = "/games/cashcatch.html?v=2";
       document.getElementById("cashCatchModal").style.display = "flex";
-      requestAnimationFrame(() => {
-        fitDemoGameFrame();
-        try { frame.focus(); } catch (e) {}
-      });
+      try { frame.focus(); } catch (e) {}
     }
 
     function closeCashCatch() {
