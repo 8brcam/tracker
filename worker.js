@@ -1042,12 +1042,12 @@ export default {
       );
       renderGames(currentFiltered);
     }
-        function fitFunGameFrame() {
+    function fitFunGameFrame() {
       const wrap = document.getElementById("funFrameWrap");
       const frame = document.getElementById("gameFrame");
       if (!wrap || !frame || document.getElementById("gameModal").style.display === "none") return;
       const scale = Math.min((wrap.clientWidth - 8) / 315, (wrap.clientHeight - 8) / 435, 1.4);
-      frame.style.transform = `scale(${scale})`;
+      frame.style.transform = 'scale(' + scale + ')';
       frame.style.transformOrigin = "center center";
     }
     window.addEventListener("resize", fitFunGameFrame);
