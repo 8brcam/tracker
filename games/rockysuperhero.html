@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Super Rocky: Rescue Mission</title>
+<style>
+  :root {
+    --bg-sky-top: #0284c7;
+    --bg-sky-bot: #bae6fd;
+    --card-white: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #e11d48;
+    --accent-dark: #9f1239;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --border: #fda4af;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+    touch-action: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .game-wrap.hurt {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.55), 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+  .hud {
+    height: 44px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #fecdd3;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill {
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 999px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 2px 6px rgba(159, 18, 57, 0.08);
+    white-space: nowrap;
+  }
+
+  .pill span.val {
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sound-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #fecdd3;
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobile-controls {
+    height: 60px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #fecdd3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 6;
+    flex-shrink: 0;
+  }
+
+  .dpad-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    height: 44px;
+    border-radius: 14px;
+    border: 1.5px solid #fda4af;
+    background: #fff1f2;
+    color: #9f1239;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 0 #fda4af;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .ctrl-btn.dir {
+    width: 52px;
+  }
+
+  .ctrl-btn.jump {
+    width: 96px;
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    border-color: #9f1239;
+    box-shadow: 0 3px 0 #881337;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  .ctrl-btn.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #fda4af;
+  }
+
+  .ctrl-btn.jump.pressed {
+    box-shadow: 0 1px 0 #881337;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 241, 242, 0.97) 0%, rgba(255, 228, 230, 0.97) 100%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fb7185;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+  }
+
+  .title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin-bottom: 9px;
+    max-width: 268px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 7px 9px;
+    margin-bottom: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 4px 14px rgba(159, 18, 57, 0.08);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    background: #ffe4e6;
+    border: 1px solid #fb7185;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #9f1239;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+
+  .stat-lbl {
+    font-size: 8.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(159, 18, 57, 0.32);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+
+<div class="game-wrap" id="gameWrap">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">WORLD <span class="val" id="hudWorld">1-1</span></div>
+      <div class="pill">BONES <span class="val" id="hudBones">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="hudLives">&#9829;&#9829;&#9829;</div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <!-- Game Stage (326px tall canvas) -->
+  <div class="stage" id="stage">
+    <canvas id="game" width="310" height="326"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">King Whiskers Stole Her!</div>
+      <div class="title">Super Rocky</div>
+      <div class="subtitle">King Whiskers kidnapped Rocky's owner! Put on the red cape, stomp stray baddies, and rescue her!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">1</div>
+          <div><b>1-1 High Street:</b> Jump bricks &amp; stomp hedgehogs</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">2</div>
+          <div><b>1-2 Town Canal:</b> Hop crates &amp; dodge stray cats</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">3</div>
+          <div><b>1-3 Cat Castle:</b> Hit the switch to drop King Whiskers!</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Watch Intro &amp; Start</button>
+    </div>
+
+    <!-- World Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">World 1-1 Clear</div>
+      <div class="title" id="levelTitle">Wrong Castle!</div>
+      <div class="subtitle" id="levelSub">A decoy cat was holding a sign—and Rocky left his calling card!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlBonesVal">0</div>
+          <div class="stat-lbl">Golden Bones</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlLivesVal">3</div>
+          <div class="stat-lbl">Hearts Left</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn" type="button">Next World</button>
+    </div>
+
+    <!-- The End Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">The End</div>
+      <div class="title" id="endTitle">Super Boy Forever!</div>
+      <div class="subtitle" id="endSub">Rocky defeated King Whiskers, saved his owner, and left his signature greeting!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalBonesVal">0</div>
+          <div class="stat-lbl">Golden Bones</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalWorldVal">1-3</div>
+          <div class="stat-lbl">Worlds Clear</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Dedicated Mobile Control Bar (60px) -->
+  <div class="mobile-controls" id="mobileControls">
+    <div class="dpad-group">
+      <button class="ctrl-btn dir" id="btnLeft" type="button" aria-label="Move Left">&#9664;</button>
+      <button class="ctrl-btn dir" id="btnRight" type="button" aria-label="Move Right">&#9654;</button>
+    </div>
+    <button class="ctrl-btn jump" id="btnJump" type="button" aria-label="Jump">JUMP</button>
+  </div>
+</div>
+<script>
+(function () {
+  const wrap = document.getElementById("gameWrap");
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const hudWorld = document.getElementById("hudWorld");
+  const hudBones = document.getElementById("hudBones");
+  const hudLives = document.getElementById("hudLives");
+  const soundBtn = document.getElementById("soundBtn");
+  const bgMusic = document.getElementById("bgMusic");
+  bgMusic.volume = 0.45;
+
+  const startOverlay = document.getElementById("startOverlay");
+  const levelOverlay = document.getElementById("levelOverlay");
+  const endOverlay = document.getElementById("endOverlay");
+
+  const startBtn = document.getElementById("startBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    if (ww > 0 && wh > 0) {
+      const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.transform = "scale(" + scale + ")";
+    } else {
+      wrap.style.transform = "";
+    }
+  }
+  window.addEventListener("resize", fitFrame);
+  fitFrame();
+
+  let running = false;
+  let world = 1; // 1 = 1-1 High Street, 2 = 1-2 Canal Sewers, 3 = 1-3 King Whiskers' Castle
+  let lives = 3;
+  let bones = 0;
+  let frameCount = 0;
+  let popups = [];
+
+  // Cutscene & Gag States
+  let introActive = false;
+  let introTick = 0;
+
+  let stageGagActive = false; // End of 1-1 & 1-2 "Wrong Castle" poo gag
+  let stageGagTick = 0;
+  let stagePooDropped = false;
+
+  let finaleActive = false; // End of 1-3 Boss Defeat + 5-Second Freeze-Frame Finale
+  let finaleTick = 0;
+  let finalePooDropped = false;
+  let bridgeCollapsed = false;
+  let bossFallY = 0;
+
+  // Player Physics State
+  const player = {
+    x: 42,
+    y: 266,
+    vx: 0,
+    vy: 0,
+    w: 24,
+    h: 34,
+    grounded: false,
+    facing: 1,
+    coyote: 0,
+    invuln: 0,
+    big: false
+  };
+
+  let cameraX = 0;
+  let levelWidth = 1480;
+  let platforms = [];
+  let blocks = [];
+  let enemies = [];
+  let collectibles = [];
+  let goalX = 1380;
+
+  // Multi-Touch & Keyboard Input State
+  const keys = { left: false, right: false, jump: false };
+  let jumpBuffer = 0;
+
+  // Audio Engine
+  let audioCtx = null;
+  let soundOn = true;
+
+  function initAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {}
+  }
+
+  function startMusic() {
+    if (soundOn && bgMusic) {
+      bgMusic.play().catch(function () {});
+    }
+  }
+
+  function stopMusic() {
+    if (bgMusic) {
+      bgMusic.pause();
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    if (kind === "jump") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.14);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (kind === "stomp" || kind === "bone") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+      gain.gain.setValueAtTime(0.065, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "powerup" || kind === "bonus") {
+      [392.00, 493.88, 587.33, 783.99].forEach(function (f, i) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + i * 0.06;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } else if (kind === "bad") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(185, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.24);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    } else if (kind === "plop") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.12);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "blep") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(783.99, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
+  soundBtn.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.style.opacity = soundOn ? "1" : "0.45";
+    if (soundOn && running) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+
+  function updateHUD() {
+    hudWorld.textContent = "1-" + world;
+    hudBones.textContent = bones;
+    const count = Math.max(0, lives);
+    hudLives.innerHTML = count > 0
+      ? '<span style="color:#ef4444; letter-spacing:1px;">' + "&#9829;".repeat(count) + "</span>"
+      : '<span style="color:#94a3b8;">0</span>';
+  }
+
+  function addPopup(text, x, y, color) {
+    popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
+  }
+
+  function drawRoundedBox(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // Custom Rottweiler Renderer (Exact match to previous game + Crimson Superhero Cape!)
+  function drawRocky(x, y, options) {
+    const opts = options || {};
+    const pose = opts.pose || "front"; // "front", "squat", "side"
+    const stare = !!opts.stare;
+    const tongue = !!opts.tongue;
+    const tick = opts.tick || 0;
+    const scale = opts.scale || 1;
+    const facing = opts.facing || 1;
+    const cape = opts.cape !== false;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+
+    const black = "#18181b";
+    const blackHi = "#27272a";
+    const tan = "#c27038";
+    const tanLight = "#d98a4e";
+    const wag = Math.sin(tick * 0.25) * 3.5;
+    const capeWave = Math.sin(tick * 0.28) * 3.5;
+
+    if (pose === "side") {
+      // Billowing Crimson Superhero Cape (behind Rocky while running/jumping)
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(4, -27);
+        ctx.quadraticCurveTo(-14, -31 + capeWave * 0.5, -28, -23 + capeWave);
+        ctx.lineTo(-24, -13 + capeWave * 0.7);
+        ctx.quadraticCurveTo(-10, -17, 4, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Short docked Rottie tail
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(-16, -22 + wag * 0.4, 5, 3.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky black body
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(-15, -28, 30, 18, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden cape collar clasp
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(8, -24, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rust-tan chest & running legs
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.arc(11, -18, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const stride = Math.sin(tick * 0.35) * 3.5;
+      [[-9 - stride, -11], [9 + stride, -11]].forEach(function (leg) {
+        ctx.fillStyle = black;
+        drawRoundedBox(leg[0] - 3.5, leg[1], 7, 11, 3);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(leg[0] - 3.5, leg[1] + 6, 7.5, 5, 2.5);
+        ctx.fill();
+      });
+
+      // Broad Rottie Head (side-three-quarter)
+      ctx.save();
+      ctx.translate(13, -31);
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan muzzle & cheek
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(9, 3, 7.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(2, 4.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(15.5, 1, 2.8, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tan eyebrow dot & warm brown eye
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(5, -6.5, 2.2, 1.4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.arc(6.5, -3, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(7.1, -3.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Floppy triangular Rottie ear
+      ctx.fillStyle = blackHi;
+      ctx.beginPath();
+      ctx.moveTo(-4, -8);
+      ctx.lineTo(-11, 4);
+      ctx.lineTo(-2, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Front-facing Rottie (staring, squatting & finale pose)
+      const squatOffset = pose === "squat" ? 7 : 0;
+
+      // Crimson superhero cape draped over shoulders behind torso
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-12, -25 + squatOffset * 0.6);
+        ctx.lineTo(-20 - capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.quadraticCurveTo(0, -3 + squatOffset * 0.4, 20 + capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.lineTo(12, -25 + squatOffset * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Little wagging tail peeking behind
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(13 + wag * 0.4, -14 + squatOffset, 4.5, 3, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky seated/standing torso
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 15.5, 15 - squatOffset * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan chest patches
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -20 + squatOffset * 0.7, 5, 4.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(6.5, -20 + squatOffset * 0.7, 5, 4.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rocky's signature white chest patch
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 3.4, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden cape clasp at neck
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, -23 + squatOffset * 0.7, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Front legs & tan paws
+      [-8.5, 8.5].forEach(function (lx) {
+        ctx.fillStyle = black;
+        drawRoundedBox(lx - 3.6, -13 + squatOffset * 0.5, 7.2, 13 - squatOffset * 0.5, 3.2);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(lx - 3.8, -5.5, 7.6, 5.5, 2.8);
+        ctx.fill();
+      });
+
+      // Broad Blocky Rottie Head
+      ctx.save();
+      ctx.translate(0, -34 + squatOffset);
+
+      // Floppy triangular ears on both sides
+      ctx.fillStyle = blackHi;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-11, -9);
+      ctx.lineTo(-19, 3);
+      ctx.lineTo(-10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(11, -9);
+      ctx.lineTo(19, 3);
+      ctx.lineTo(10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Main head cranium
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan cheeks & broad muzzle
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5.5, 8.2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chin tan spot
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(0, 10.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iconic Rottweiler tan eyebrow dots
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -5.8, 2.5, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(5.5, -5.8, 2.5, 1.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes (extra wide & expressive when staring at the screen!)
+      const eyeR = stare ? 2.9 : 2.2;
+      [-5.5, 5.5].forEach(function (ex) {
+        if (stare) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex, -2, eyeR + 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#5c2808";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.7, -2.7, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Broad black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(0, 2.8, 3.8, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth & Happy Pink Tongue Pop-Out!
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 7.2);
+      ctx.quadraticCurveTo(0, tongue ? 10.5 : 8.5, 4.5, 7.2);
+      ctx.stroke();
+
+      if (tongue) {
+        const blep = Math.sin(tick * 0.35) * 0.8;
+        ctx.fillStyle = "#fb7185";
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-2.8, 8.2);
+        ctx.lineTo(-2.8, 13.5 + blep);
+        ctx.arc(0, 13.5 + blep, 2.8, Math.PI, 0, true);
+        ctx.lineTo(2.8, 8.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, 8.6);
+        ctx.lineTo(0, 13 + blep);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+
+  // Glossy smiling poo emoji (exact match to previous game)
+  function drawPooEmoji(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const brownMid = "#7c3f16";
+    const brownHi = "#9a5221";
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.6;
+
+    // Bottom tier
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Middle tier
+    ctx.fillStyle = brownHi;
+    ctx.beginPath();
+    ctx.ellipse(0, -10.5, 9.8, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Top swirl tip
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.moveTo(-6, -14);
+    ctx.quadraticCurveTo(-5, -21, 2, -23.5);
+    ctx.quadraticCurveTo(1, -19, 6, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute cartoon eyes & happy smile
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -6.2, 3.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Rocky's owner: long wavy brunette hair, chic cat-eye glasses, fitted sweater dress & boots (exact match)
+  function drawOwner(x, y, shocked, holdingBowl) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    const hairDark = "#3b1d0e";
+    const hairMid = "#5c2d16";
+    const skin = "#fed7aa";
+    const dress = "#e11d48";
+    const dressDark = "#9f1239";
+    const belt = "#0f172a";
+
+    // Flowing wavy long brunette hair back layer
+    ctx.fillStyle = hairDark;
+    ctx.strokeStyle = "#1f0e06";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -64);
+    ctx.quadraticCurveTo(-19, -42, -16, -22);
+    ctx.quadraticCurveTo(0, -18, 16, -22);
+    ctx.quadraticCurveTo(19, -42, 14, -64);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Toned legs & sleek heeled ankle boots
+    [-4.8, 4.8].forEach(function (lx) {
+      ctx.fillStyle = skin;
+      drawRoundedBox(lx - 2.8, -24, 5.6, 15, 2.5);
+      ctx.fill();
+      ctx.fillStyle = "#18181b";
+      drawRoundedBox(lx - 3.3, -10, 6.8, 10, 2.5);
+      ctx.fill();
+    });
+
+    // Fitted crimson sweater dress silhouette
+    ctx.fillStyle = dress;
+    ctx.strokeStyle = dressDark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, -46);
+    ctx.lineTo(10, -46);
+    ctx.quadraticCurveTo(8, -37, 7, -35);
+    ctx.quadraticCurveTo(12, -28, 11, -22);
+    ctx.lineTo(-11, -22);
+    ctx.quadraticCurveTo(-12, -28, -7, -35);
+    ctx.quadraticCurveTo(-8, -37, -10, -46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Slim waist belt with gold buckle
+    ctx.fillStyle = belt;
+    ctx.fillRect(-7.5, -36, 15, 3);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-2, -36.5, 4, 4);
+
+    // Arms
+    ctx.strokeStyle = dress;
+    ctx.lineWidth = 4.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-8, -41);
+    ctx.lineTo(-18, -33);
+    ctx.stroke();
+
+    if (holdingBowl) {
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-28, -34);
+      ctx.lineTo(-10, -34);
+      ctx.lineTo(-12, -27);
+      ctx.lineTo(-26, -27);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.ellipse(-19, -34.5, 7, 2.5, 0, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Head
+    ctx.save();
+    ctx.translate(0, -56);
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Long wavy brunette front locks framing face
+    ctx.fillStyle = hairMid;
+    ctx.beginPath();
+    ctx.moveTo(-11, -4);
+    ctx.quadraticCurveTo(-15, 14, -11, 28);
+    ctx.lineTo(-7, 26);
+    ctx.quadraticCurveTo(-9, 12, -8, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(11, -4);
+    ctx.quadraticCurveTo(15, 14, 11, 28);
+    ctx.lineTo(7, 26);
+    ctx.quadraticCurveTo(9, 12, 8, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Side-swept brunette bangs
+    ctx.beginPath();
+    ctx.arc(0, -2, 11.8, Math.PI, 0, false);
+    ctx.quadraticCurveTo(3, -5, -1, -2);
+    ctx.quadraticCurveTo(-6, -4, -11.8, -1);
+    ctx.fill();
+
+    // Eyes & Chic Cat-Eye Glasses
+    const eyeR = shocked ? 2.4 : 1.7;
+    [-4.3, 4.3].forEach(function (ex) {
+      if (shocked) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, -0.5, eyeR + 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(ex, -0.5, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Sleek cat-eye frames
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-9.2, -4.5);
+    ctx.lineTo(-1.2, -3.5);
+    ctx.lineTo(-1.5, 2.2);
+    ctx.lineTo(-8.5, 2.2);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(9.2, -4.5);
+    ctx.lineTo(1.2, -3.5);
+    ctx.lineTo(1.5, 2.2);
+    ctx.lineTo(8.5, 2.2);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-1.2, -1.5);
+    ctx.lineTo(1.2, -1.5);
+    ctx.stroke();
+
+    // Glossy lips: warm smile vs. shocked "O"
+    if (shocked) {
+      ctx.fillStyle = "#be123c";
+      ctx.beginPath();
+      ctx.ellipse(0, 5.5, 2.3, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = "#be123c";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.arc(0, 4, 3.5, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // Villain: King Whiskers (Giant scruffy ginger alley cat with crooked crown & purple cape)
+  function drawKingWhiskers(x, y, tick, scale, withGlassesDecoy) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const ginger = "#ea580c";
+    const gingerLight = "#fdba74";
+    const tailWag = Math.sin(tick * 0.18) * 5;
+
+    // Swishing striped cat tail
+    ctx.strokeStyle = ginger;
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(14, -14);
+    ctx.quadraticCurveTo(28, -24 + tailWag, 24, -40 + tailWag);
+    ctx.stroke();
+
+    // Royal purple cape (only on real King Whiskers, not decoy cat)
+    if (!withGlassesDecoy) {
+      ctx.fillStyle = "#6b21a8";
+      ctx.strokeStyle = "#3b0764";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -34);
+      ctx.lineTo(-22, -6);
+      ctx.lineTo(22, -6);
+      ctx.lineTo(14, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Chubby alley cat body
+    ctx.fillStyle = ginger;
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -20, 17, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream belly patch
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 10, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Paws
+    [-8, 8].forEach(function (px) {
+      ctx.fillStyle = gingerLight;
+      drawRoundedBox(px - 4.5, -7, 9, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Big Cat Head
+    ctx.save();
+    ctx.translate(0, -42);
+
+    // Pointy Cat Ears
+    ctx.fillStyle = ginger;
+    ctx.beginPath();
+    ctx.moveTo(-14, -6);
+    ctx.lineTo(-17, -21);
+    ctx.lineTo(-4, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(14, -6);
+    ctx.lineTo(17, -21);
+    ctx.lineTo(4, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Head circle
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Muzzle & whiskers
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 8.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.2;
+    [-1, 1].forEach(function (dir) {
+      ctx.beginPath();
+      ctx.moveTo(dir * 7, 3);
+      ctx.lineTo(dir * 18, 1);
+      ctx.moveTo(dir * 7, 5.5);
+      ctx.lineTo(dir * 18, 6.5);
+      ctx.stroke();
+    });
+
+    // Pink triangle nose
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath();
+    ctx.moveTo(-2.5, 1.5);
+    ctx.lineTo(2.5, 1.5);
+    ctx.lineTo(0, 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Grumpy yellow eyes
+    [-6, 6].forEach(function (ex) {
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(ex, -3, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(ex, -3, 1, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (withGlassesDecoy) {
+      // Fake cat-eye glasses for the "Wrong Castle" decoy cat!
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-11, -6.5, 9, 6);
+      ctx.strokeRect(2, -6.5, 9, 6);
+      ctx.beginPath();
+      ctx.moveTo(-2, -3.5);
+      ctx.lineTo(2, -3.5);
+      ctx.stroke();
+    } else {
+      // Crooked Gold Crown on King Whiskers
+      ctx.save();
+      ctx.translate(2, -15);
+      ctx.rotate(0.14);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#a16207";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-7, 2);
+      ctx.lineTo(-8, -7);
+      ctx.lineTo(-3, -2);
+      ctx.lineTo(0, -9);
+      ctx.lineTo(3, -2);
+      ctx.lineTo(8, -7);
+      ctx.lineTo(7, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+
+  // Animated Intro Cutscene (Before World 1-1):
+  // King Whiskers swoops in, snatches Rocky's owner, and Rocky puts on his crimson superhero cape!
+  function updateAndDrawIntro() {
+    introTick++;
+
+    // Sunny coastal park sky & grass
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Clouds
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(65, 58, 16, 0, Math.PI * 2);
+    ctx.arc(82, 55, 20, 0, Math.PI * 2);
+    ctx.arc(100, 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Park grass & path
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(0, 232, canvas.width, 94);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 250, canvas.width, 32);
+
+    // King Whiskers dashes in at frame 70 and carries Owner off to the right after frame 130
+    let catX = 350;
+    let ownerIntroX = 185;
+    let ownerIntroY = 266;
+    let ownerShocked = false;
+
+    if (introTick >= 60 && introTick < 130) {
+      catX = Math.max(205, 350 - (introTick - 60) * 2.4);
+      ownerShocked = catX < 250;
+    } else if (introTick >= 130) {
+      const carry = (introTick - 130) * 2.8;
+      catX = 205 + carry;
+      ownerIntroX = 185 + carry;
+      ownerIntroY = 258;
+      ownerShocked = true;
+    }
+
+    drawOwner(ownerIntroX, ownerIntroY, ownerShocked, false);
+
+    if (introTick >= 60) {
+      drawKingWhiskers(catX, 268, introTick, 1.05, false);
+    }
+
+    // Rocky watches, then gets his crimson cape at frame 195!
+    const hasCape = introTick >= 195;
+    drawRocky(76, 268, {
+      pose: introTick >= 195 ? "side" : "front",
+      stare: introTick >= 90 && introTick < 195,
+      tongue: false,
+      tick: introTick,
+      scale: 0.96,
+      facing: 1,
+      cape: hasCape
+    });
+
+    // Dramatic sparkle burst when cape appears!
+    if (introTick >= 195 && introTick < 225) {
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(76, 246, (introTick - 195) * 1.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Story banner at top
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    drawRoundedBox(14, 16, 282, 54, 12);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 10.5px sans-serif";
+    ctx.textAlign = "center";
+
+    if (introTick < 195) {
+      ctx.fillText("Oh no! King Whiskers kidnapped", 155, 38);
+      ctx.fillText("Rocky's owner right from the park!", 155, 55);
+    } else {
+      ctx.fillText("Super Rocky puts on his red cape!", 155, 38);
+      ctx.fillText("Run, jump & save her from Cat Castle!", 155, 55);
+    }
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "700 9.5px sans-serif";
+    ctx.fillText("Tap anywhere to skip", 155, 314);
+
+    if (introTick >= 340) {
+      introActive = false;
+      startCurrentWorld();
+    }
+  }
+
+
+  // Build Platforms, ? Blocks, Enemies & Collectibles for Worlds 1-1, 1-2, and 1-3
+  function buildWorld(w) {
+    player.x = 40;
+    player.y = 266;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
+    player.facing = 1;
+    player.coyote = 0;
+    player.invuln = 0;
+    cameraX = 0;
+
+    platforms = [];
+    blocks = [];
+    enemies = [];
+    collectibles = [];
+
+    stageGagActive = false;
+    stageGagTick = 0;
+    stagePooDropped = false;
+
+    finaleActive = false;
+    finaleTick = 0;
+    finalePooDropped = false;
+    bridgeCollapsed = false;
+    bossFallY = 0;
+
+    if (w === 1) {
+      // WORLD 1-1: HIGH STREET SUNNY RUN
+      levelWidth = 1480;
+      goalX = 1350;
+
+      // Ground segments (with gaps to jump over)
+      platforms.push({ x: 0, y: 274, w: 460, h: 52, kind: "ground" });
+      platforms.push({ x: 515, y: 274, w: 390, h: 52, kind: "ground" });
+      platforms.push({ x: 960, y: 274, w: 520, h: 52, kind: "ground" });
+
+      // Fire-hydrant pipes & elevated brick ledges
+      platforms.push({ x: 260, y: 234, w: 34, h: 40, kind: "hydrant" });
+      platforms.push({ x: 640, y: 222, w: 34, h: 52, kind: "hydrant" });
+      platforms.push({ x: 750, y: 205, w: 95, h: 16, kind: "ledge" });
+      platforms.push({ x: 1090, y: 215, w: 90, h: 16, kind: "ledge" });
+
+      // Mario-style ? Scent-Paw Blocks & Brick Blocks
+      blocks.push({ x: 165, y: 194, w: 24, h: 24, kind: "q", hit: false, reward: "bone" });
+      blocks.push({ x: 365, y: 184, w: 24, h: 24, kind: "brick", hit: false });
+      blocks.push({ x: 389, y: 184, w: 24, h: 24, kind: "q", hit: false, reward: "super" });
+      blocks.push({ x: 413, y: 184, w: 24, h: 24, kind: "brick", hit: false });
+      blocks.push({ x: 785, y: 138, w: 24, h: 24, kind: "q", hit: false, reward: "bone" });
+      blocks.push({ x: 1122, y: 148, w: 24, h: 24, kind: "q", hit: false, reward: "heart" });
+
+      // Floating Golden Bones
+      [177, 488, 560, 775, 805, 932, 1110, 1140].forEach(function (bx, idx) {
+        collectibles.push({ x: bx, y: idx % 2 === 0 ? 156 : 238, got: false });
+      });
+
+      // Patrolling Hedgehogs & Stray Kittens
+      enemies.push({ kind: "hedgehog", x: 335, y: 274, minX: 298, maxX: 445, vx: -1.1, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "kitten", x: 580, y: 274, minX: 525, maxX: 632, vx: 1.25, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "hedgehog", x: 830, y: 274, minX: 685, maxX: 892, vx: -1.3, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "kitten", x: 1040, y: 274, minX: 975, maxX: 1230, vx: 1.4, dead: false, deadTimer: 0 });
+
+    } else if (w === 2) {
+      // WORLD 1-2: TOWN CANAL SEWERS & FLOATING CRATES
+      levelWidth = 1540;
+      goalX = 1410;
+
+      platforms.push({ x: 0, y: 274, w: 340, h: 52, kind: "stone" });
+      // Floating wooden crates across the canal water
+      platforms.push({ x: 390, y: 244, w: 72, h: 20, kind: "crate" });
+      platforms.push({ x: 510, y: 214, w: 72, h: 20, kind: "crate" });
+      platforms.push({ x: 635, y: 240, w: 78, h: 20, kind: "crate" });
+      platforms.push({ x: 765, y: 274, w: 320, h: 52, kind: "stone" });
+      platforms.push({ x: 1135, y: 232, w: 74, h: 20, kind: "crate" });
+      platforms.push({ x: 1255, y: 274, w: 285, h: 52, kind: "stone" });
+
+      blocks.push({ x: 210, y: 192, w: 24, h: 24, kind: "q", hit: false, reward: "super" });
+      blocks.push({ x: 860, y: 192, w: 24, h: 24, kind: "brick", hit: false });
+      blocks.push({ x: 884, y: 192, w: 24, h: 24, kind: "q", hit: false, reward: "bone" });
+      blocks.push({ x: 908, y: 192, w: 24, h: 24, kind: "brick", hit: false });
+
+      [425, 545, 670, 884, 1170, 1310].forEach(function (bx) {
+        collectibles.push({ x: bx, y: 175, got: false });
+      });
+
+      enemies.push({ kind: "kitten", x: 280, y: 274, minX: 140, maxX: 330, vx: -1.35, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "hedgehog", x: 850, y: 274, minX: 775, maxX: 1070, vx: 1.45, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "kitten", x: 1010, y: 274, minX: 775, maxX: 1070, vx: -1.5, dead: false, deadTimer: 0 });
+
+    } else {
+      // WORLD 1-3: KING WHISKERS' CASTLE & BRIDGE SHOWDOWN
+      levelWidth = 1460;
+      goalX = 1285; // Golden Hydrant Switch behind King Whiskers!
+
+      platforms.push({ x: 0, y: 274, w: 420, h: 52, kind: "castle" });
+      platforms.push({ x: 475, y: 234, w: 95, h: 18, kind: "ledge" });
+      platforms.push({ x: 625, y: 196, w: 95, h: 18, kind: "ledge" });
+      platforms.push({ x: 775, y: 274, w: 275, h: 52, kind: "castle" });
+
+      // The Collapsible Castle Bridge (x: 1050 to 1255)
+      platforms.push({ x: 1050, y: 274, w: 205, h: 22, kind: "bridge" });
+
+      // Safe Victory Platform holding Owner's Cage (x: 1255 to 1460)
+      platforms.push({ x: 1255, y: 274, w: 205, h: 52, kind: "castle" });
+
+      blocks.push({ x: 310, y: 192, w: 24, h: 24, kind: "q", hit: false, reward: "super" });
+      blocks.push({ x: 880, y: 192, w: 24, h: 24, kind: "q", hit: false, reward: "heart" });
+
+      [520, 670, 880, 930].forEach(function (bx) {
+        collectibles.push({ x: bx, y: 155, got: false });
+      });
+
+      enemies.push({ kind: "kitten", x: 350, y: 274, minX: 200, maxX: 410, vx: -1.45, dead: false, deadTimer: 0 });
+      enemies.push({ kind: "hedgehog", x: 920, y: 274, minX: 790, maxX: 1035, vx: -1.55, dead: false, deadTimer: 0 });
+
+      // BOSS: King Whiskers guarding the bridge!
+      enemies.push({
+        kind: "boss",
+        x: 1175,
+        y: 274,
+        minX: 1085,
+        maxX: 1235,
+        vx: -1.25,
+        dead: false,
+        deadTimer: 0
+      });
+    }
+  }
+  function hurtRocky(reason) {
+    if (player.invuln > 0 || stageGagActive || finaleActive) return;
+
+    if (player.big) {
+      player.big = false;
+      player.invuln = 75;
+      playSfx("bad");
+      addPopup("Shrank!", player.x - cameraX, player.y - 40, "#f59e0b");
+      return;
+    }
+
+    lives--;
+    player.invuln = 85;
+    playSfx("bad");
+    updateHUD();
+    addPopup(reason, player.x - cameraX, player.y - 40, "#ef4444");
+
+    wrap.classList.add("hurt");
+    setTimeout(function () { wrap.classList.remove("hurt"); }, 180);
+
+    if (lives <= 0) {
+      running = false;
+      stopMusic();
+      document.getElementById("endBadge").textContent = "Captured by Cats!";
+      document.getElementById("endTitle").textContent = "Try Again, Rocky!";
+      document.getElementById("endSub").textContent = "King Whiskers still has Rocky's owner! Leap over gaps and stomp baddies to reach her.";
+      document.getElementById("finalBonesVal").textContent = bones;
+      document.getElementById("finalWorldVal").textContent = "1-" + world;
+      endOverlay.classList.remove("hidden");
+    }
+  }
+
+  function respawnFromPit() {
+    hurtRocky("Watch Your Step!");
+    if (!running) return;
+    player.x = Math.max(40, player.x - 130);
+    player.y = 140;
+    player.vx = 0;
+    player.vy = 0;
+  }
+
+  function updatePlatformerPhysics() {
+    if (player.invuln > 0) player.invuln--;
+    if (jumpBuffer > 0) jumpBuffer--;
+
+    // Horizontal acceleration & friction
+    const moveSpeed = 3.1;
+    if (keys.left && !keys.right) {
+      player.vx = -moveSpeed;
+      player.facing = -1;
+    } else if (keys.right && !keys.left) {
+      player.vx = moveSpeed;
+      player.facing = 1;
+    } else {
+      player.vx *= 0.72;
+      if (Math.abs(player.vx) < 0.15) player.vx = 0;
+    }
+
+    // Coyote time grace window
+    if (player.grounded) {
+      player.coyote = 7;
+    } else if (player.coyote > 0) {
+      player.coyote--;
+    }
+
+    // Variable jump height (tap for hop, hold for high Mario leap)
+    if (jumpBuffer > 0 && player.coyote > 0) {
+      player.vy = -8.8;
+      player.grounded = false;
+      player.coyote = 0;
+      jumpBuffer = 0;
+      playSfx("jump");
+    }
+    if (!keys.jump && player.vy < -3.6) {
+      player.vy *= 0.86;
+    }
+
+    // Gravity
+    player.vy = Math.min(9.5, player.vy + 0.44);
+
+    // Move X & resolve solid block/hydrant collisions
+    player.x += player.vx;
+    player.x = Math.max(16, Math.min(levelWidth - 20, player.x));
+
+    const halfW = 11;
+    const bodyH = player.big ? 36 : 30;
+
+    platforms.forEach(function (p) {
+      if (p.kind === "bridge" && bridgeCollapsed) return;
+      if (player.x + halfW > p.x && player.x - halfW < p.x + p.w &&
+          player.y > p.y + 4 && player.y - bodyH < p.y + p.h) {
+        if (player.vx > 0) player.x = p.x - halfW;
+        else if (player.vx < 0) player.x = p.x + p.w + halfW;
+      }
+    });
+
+    blocks.forEach(function (b) {
+      if (player.x + halfW > b.x && player.x - halfW < b.x + b.w &&
+          player.y > b.y + 3 && player.y - bodyH < b.y + b.h - 3) {
+        if (player.vx > 0) player.x = b.x - halfW;
+        else if (player.vx < 0) player.x = b.x + b.w + halfW;
+      }
+    });
+
+    // Move Y & resolve landing / head-bonking ? blocks
+    const prevY = player.y;
+    player.y += player.vy;
+    player.grounded = false;
+
+    platforms.forEach(function (p) {
+      if (p.kind === "bridge" && bridgeCollapsed) return;
+      if (player.x + halfW > p.x && player.x - halfW < p.x + p.w) {
+        if (player.vy >= 0 && prevY <= p.y + 6 && player.y >= p.y) {
+          player.y = p.y;
+          player.vy = 0;
+          player.grounded = true;
+        }
+      }
+    });
+
+    blocks.forEach(function (b) {
+      if (player.x + halfW > b.x && player.x - halfW < b.x + b.w) {
+        // Landing on top of block
+        if (player.vy >= 0 && prevY <= b.y + 6 && player.y >= b.y) {
+          player.y = b.y;
+          player.vy = 0;
+          player.grounded = true;
+        }
+        // Bonking block from below!
+        else if (player.vy < 0 && prevY - bodyH >= b.y + b.h - 6 && player.y - bodyH <= b.y + b.h) {
+          player.y = b.y + b.h + bodyH;
+          player.vy = 1.4;
+          if (!b.hit) {
+            b.hit = true;
+            if (b.kind === "q") {
+              if (b.reward === "super") {
+                player.big = true;
+                playSfx("powerup");
+                addPopup("SUPER ROCKY!", b.x + 12 - cameraX, b.y - 12, "#fde047");
+              } else if (b.reward === "heart") {
+                if (lives < 3) lives++;
+                updateHUD();
+                playSfx("powerup");
+                addPopup("+1 HEART!", b.x + 12 - cameraX, b.y - 12, "#fb7185");
+              } else {
+                bones += 3;
+                updateHUD();
+                playSfx("bone");
+                addPopup("+3 BONES!", b.x + 12 - cameraX, b.y - 12, "#fde047");
+              }
+            } else {
+              playSfx("stomp");
+            }
+          }
+        }
+      }
+    });
+
+    // Pitfall check
+    if (player.y > canvas.height + 24) {
+      respawnFromPit();
+      return;
+    }
+
+    // Collect floating golden bones
+    collectibles.forEach(function (c) {
+      if (c.got) return;
+      if (Math.hypot(player.x - c.x, (player.y - 16) - c.y) < 22) {
+        c.got = true;
+        bones++;
+        updateHUD();
+        playSfx("bone");
+        addPopup("+1 Bone", c.x - cameraX, c.y - 10, "#fde047");
+      }
+    });
+
+    // Enemies & King Whiskers Boss interaction
+    enemies.forEach(function (en) {
+      if (en.dead) {
+        en.deadTimer--;
+        return;
+      }
+
+      en.x += en.vx;
+      if (en.x < en.minX || en.x > en.maxX) en.vx *= -1;
+
+      const hitDistX = en.kind === "boss" ? 22 : 17;
+      const hitDistY = en.kind === "boss" ? 36 : 20;
+
+      if (Math.abs(player.x - en.x) < hitDistX && Math.abs(player.y - en.y) < hitDistY) {
+        // Stomp check (landing from above on regular enemies)
+        if (en.kind !== "boss" && player.vy > 0 && prevY <= en.y - 10) {
+          en.dead = true;
+          en.deadTimer = 18;
+          player.vy = -6.8;
+          bones += 2;
+          updateHUD();
+          playSfx("stomp");
+          addPopup("BONK!", en.x - cameraX, en.y - 24, "#fde047");
+        } else {
+          hurtRocky(en.kind === "boss" ? "King Whiskers!" : "Ouch!");
+        }
+      }
+    });
+
+    // Smooth camera follow
+    const targetCam = Math.max(0, Math.min(levelWidth - canvas.width, player.x - 115));
+    cameraX += (targetCam - cameraX) * 0.16;
+
+    // Check Goal Flagpole (Worlds 1-1 & 1-2) or Bridge Switch (World 1-3)
+    if (player.x >= goalX) {
+      if (world < 3) {
+        stageGagActive = true;
+        stageGagTick = 0;
+        stagePooDropped = false;
+        player.vx = 0;
+        player.vy = 0;
+        playSfx("bonus");
+      } else {
+        finaleActive = true;
+        finaleTick = 0;
+        finalePooDropped = false;
+        bridgeCollapsed = true;
+        bossFallY = 0;
+        player.vx = 0;
+        player.vy = 0;
+        playSfx("bonus");
+      }
+    }
+  }
+  function drawWorldScene() {
+    // Sky / Atmosphere per World
+    if (world === 1) {
+      // Sunny High Street Sky
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for (let c = 0; c < 4; c++) {
+        const cx = ((c * 140 - cameraX * 0.25) % 420 + 420) % 420 - 40;
+        ctx.beginPath();
+        ctx.arc(cx, 52 + (c % 2) * 16, 15, 0, Math.PI * 2);
+        ctx.arc(cx + 15, 50 + (c % 2) * 16, 19, 0, Math.PI * 2);
+        ctx.arc(cx + 31, 53 + (c % 2) * 16, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (world === 2) {
+      // Underground Town Canal Sewers
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Sewer brick arches & canal water at bottom
+      ctx.fillStyle = "#1e293b";
+      for (let a = 0; a < 5; a++) {
+        const ax = ((a * 110 - cameraX * 0.35) % 440 + 440) % 440 - 40;
+        drawRoundedBox(ax, 54, 72, 220, 34);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, 298, canvas.width, 28);
+    } else {
+      // Sunset King Whiskers Castle Sky
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "#312e81");
+      grad.addColorStop(0.55, "#be123c");
+      grad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Lava/Water moat beneath bridge
+      ctx.fillStyle = "#0369a1";
+      ctx.fillRect(0, 302, canvas.width, 24);
+    }
+
+    ctx.save();
+    ctx.translate(-cameraX, 0);
+
+    // Draw Platforms
+    platforms.forEach(function (p) {
+      if (p.kind === "bridge" && bridgeCollapsed) return;
+
+      if (p.kind === "ground") {
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(p.x, p.y, p.w, 8);
+      } else if (p.kind === "stone" || p.kind === "castle") {
+        ctx.fillStyle = p.kind === "castle" ? "#475569" : "#334155";
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = p.kind === "castle" ? "#fbbf24" : "#64748b";
+        ctx.fillRect(p.x, p.y, p.w, 6);
+      } else if (p.kind === "hydrant") {
+        // Red fire-hydrant pipe
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.8;
+        drawRoundedBox(p.x + 3, p.y + 8, p.w - 6, p.h - 8, 4);
+        ctx.fill();
+        ctx.stroke();
+        drawRoundedBox(p.x, p.y, p.w, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.kind === "crate") {
+        ctx.fillStyle = "#b45309";
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 1.8;
+        drawRoundedBox(p.x, p.y, p.w, p.h, 5);
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.kind === "bridge") {
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      } else {
+        // Floating brick ledge
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 1.6;
+        drawRoundedBox(p.x, p.y, p.w, p.h, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+    });
+
+    // Draw Mario ? Blocks & Brick Blocks
+    blocks.forEach(function (b) {
+      ctx.fillStyle = b.hit ? "#94a3b8" : (b.kind === "q" ? "#facc15" : "#c2410c");
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.6;
+      drawRoundedBox(b.x, b.y, b.w, b.h, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      if (b.kind === "q" && !b.hit) {
+        ctx.fillStyle = "#78350f";
+        ctx.font = "800 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("?", b.x + b.w / 2, b.y + 17);
+      }
+    });
+
+    // Draw Floating Golden Bones
+    collectibles.forEach(function (c) {
+      if (c.got) return;
+      const bob = Math.sin(frameCount * 0.1 + c.x) * 3;
+      ctx.save();
+      ctx.translate(c.x, c.y + bob);
+      ctx.fillStyle = "#fef08a";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.4;
+      drawRoundedBox(-7, -3, 14, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-7, -3, 3, 0, Math.PI * 2);
+      ctx.arc(-7, 3, 3, 0, Math.PI * 2);
+      ctx.arc(7, -3, 3, 0, Math.PI * 2);
+      ctx.arc(7, 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Draw Goal Flagpole (Worlds 1-1 & 1-2) or Bridge Switch + Owner Cage (World 1-3)
+    if (world < 3) {
+      // Golden Hydrant Flagpole
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(goalX, 134, 5, 140);
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.moveTo(goalX + 5, 138);
+      ctx.lineTo(goalX + 38, 150);
+      ctx.lineTo(goalX + 5, 162);
+      ctx.closePath();
+      ctx.fill();
+
+      // Decoy Cat wearing fake cat-eye glasses beside a "Wrong Castle!" sign
+      const decoyX = goalX + 68;
+      drawKingWhiskers(decoyX, 274, frameCount, 0.72, true);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.4;
+      drawRoundedBox(decoyX - 36, 198, 76, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Wrong Castle!", decoyX + 2, 214);
+    } else {
+      // Golden Bridge Switch
+      ctx.fillStyle = bridgeCollapsed ? "#94a3b8" : "#facc15";
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(goalX - 8, 246, 18, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rocky's Owner waiting on the victory platform!
+      const ownerX = goalX + 86;
+      const isShocked = finaleActive && finaleTick >= 135;
+      drawOwner(ownerX, 274, isShocked, true);
+
+      // Cage bars disappear once bridge switch is hit!
+      if (!finaleActive) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(ownerX - 24, 198, 48, 76);
+        for (let bar = -14; bar <= 14; bar += 14) {
+          ctx.beginPath();
+          ctx.moveTo(ownerX + bar, 198);
+          ctx.lineTo(ownerX + bar, 274);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw Patrolling Enemies & King Whiskers Boss
+    enemies.forEach(function (en) {
+      if (en.dead && en.deadTimer <= 0) return;
+
+      if (en.kind === "boss") {
+        if (bridgeCollapsed) {
+          bossFallY += 4.5;
+        }
+        if (en.y + bossFallY < canvas.height + 60) {
+          drawKingWhiskers(en.x, en.y + bossFallY, frameCount, 1.15, false);
+        }
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(en.x, en.y);
+      if (en.dead) ctx.scale(1.2, 0.35);
+
+      if (en.kind === "hedgehog") {
+        ctx.fillStyle = "#78350f";
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Stray mini alley kitten
+        ctx.fillStyle = "#ea580c";
+        ctx.strokeStyle = "#431407";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, -10, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Pointy ears
+        ctx.beginPath();
+        ctx.moveTo(-8, -16);
+        ctx.lineTo(-10, -24);
+        ctx.lineTo(-2, -19);
+        ctx.moveTo(8, -16);
+        ctx.lineTo(10, -24);
+        ctx.lineTo(2, -19);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Draw Super Rocky (or his Stage-Clear / Grand-Finale Poo Gag poses!)
+    const rockyScale = player.big ? 1.08 : 0.92;
+    const blinkHide = player.invuln > 0 && Math.floor(player.invuln / 4) % 2 === 1;
+
+    if (!blinkHide) {
+      if (stageGagActive) {
+        if (stagePooDropped) {
+          drawPooEmoji(goalX + 26, 274, 0.95);
+        }
+        drawRocky(goalX - 2, 274, {
+          pose: stageGagTick >= 45 && stageGagTick < 95 ? "squat" : "front",
+          stare: stageGagTick < 95,
+          tongue: stageGagTick >= 95,
+          tick: stageGagTick,
+          scale: rockyScale,
+          cape: true
+        });
+      } else if (finaleActive) {
+        if (finalePooDropped) {
+          const popScale = Math.min(1.06, (finaleTick - 135) * 0.12);
+          drawPooEmoji(goalX + 36, 274, popScale);
+        }
+        drawRocky(goalX + 4, 274, {
+          pose: finaleTick >= 95 && finaleTick < 165 ? "squat" : "front",
+          stare: finaleTick >= 45 && finaleTick < 165,
+          tongue: finaleTick >= 165,
+          tick: finaleTick,
+          scale: 1.05,
+          cape: true
+        });
+      } else {
+        drawRocky(player.x, player.y, {
+          pose: "side",
+          stare: false,
+          tongue: false,
+          tick: Math.abs(player.vx) > 0.2 ? frameCount : 0,
+          scale: rockyScale,
+          facing: player.facing,
+          cape: true
+        });
+      }
+    }
+
+    ctx.restore();
+  }
+  // Stage-Clear Sequence (Worlds 1-1 & 1-2):
+  // Rocky faces the camera by the decoy cat, squats in his cape, drops a smiling poo emoji,
+  // and holds a quick blep before advancing to the next world!
+  function updateStageGag() {
+    stageGagTick++;
+    cameraX += ((goalX - 110) - cameraX) * 0.14;
+
+    if (!stagePooDropped && stageGagTick >= 65) {
+      stagePooDropped = true;
+      playSfx("plop");
+    }
+    if (stageGagTick === 95) {
+      playSfx("blep");
+    }
+
+    if (stageGagTick >= 165) {
+      stageGagActive = false;
+      running = false;
+      popups = [];
+
+      const nextW = world + 1;
+      document.getElementById("levelBadge").textContent = "World 1-" + world + " Clear";
+      document.getElementById("levelTitle").textContent = "Wrong Castle!";
+      document.getElementById("levelSub").textContent = world === 1
+        ? "That was just a decoy cat in fake glasses! Rocky left his calling card and heads into the Canal Sewers."
+        : "Another decoy cat! Rocky left his signature greeting and marches on to King Whiskers' Castle!";
+      document.getElementById("lvlBonesVal").textContent = bones;
+      document.getElementById("lvlLivesVal").textContent = lives;
+      nextLevelBtn.textContent = "Start World 1-" + nextW;
+      levelOverlay.classList.remove("hidden");
+    }
+  }
+
+  // Grand Finale Sequence (End of World 1-3):
+  // 0–95: Owner steps forward with dinner bowl & calls "My superhero, Rocky!"
+  // 95–165: Rocky turns to camera in his cape, squats & drops the smiling poo emoji
+  // 165–465 (FULL 5 SECONDS at 60fps): Freeze-frame with Rocky's tongue out & Owner in shock!
+  function updateGrandFinale() {
+    finaleTick++;
+    cameraX += ((goalX - 95) - cameraX) * 0.14;
+
+    // Owner speech bubble during the opening beat
+    if (finaleTick < 120) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(105, 145, 184, 30, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(212, 175);
+      ctx.lineTo(220, 185);
+      ctx.lineTo(226, 175);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("My superhero, Rocky!", 197, 164);
+      ctx.restore();
+    }
+
+    if (!finalePooDropped && finaleTick >= 135) {
+      finalePooDropped = true;
+      playSfx("plop");
+    }
+
+    if (finaleTick === 165) {
+      playSfx("blep");
+    }
+
+    // Hold the tongue-out + poo emoji + shocked owner scene for 5 full seconds (300 frames)
+    if (finaleTick >= 465) {
+      finaleActive = false;
+      running = false;
+      popups = [];
+      document.getElementById("endBadge").textContent = "The End";
+      document.getElementById("endTitle").textContent = "Super Boy Forever!";
+      document.getElementById("endSub").textContent = "Rocky defeated King Whiskers, saved his owner, and left his signature superhero greeting!";
+      document.getElementById("finalBonesVal").textContent = bones;
+      document.getElementById("finalWorldVal").textContent = "1-3";
+      endOverlay.classList.remove("hidden");
+    }
+  }
+  // Multi-Touch Mobile Button Bindings (supports holding Left/Right while tapping Jump)
+  const btnLeft = document.getElementById("btnLeft");
+  const btnRight = document.getElementById("btnRight");
+  const btnJump = document.getElementById("btnJump");
+
+  function bindHoldButton(el, keyName, onPress) {
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      el.setPointerCapture(e.pointerId);
+      keys[keyName] = true;
+      el.classList.add("pressed");
+      if (onPress) onPress();
+    });
+
+    function release(e) {
+      if (e) e.preventDefault();
+      keys[keyName] = false;
+      el.classList.remove("pressed");
+    }
+
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("lostpointercapture", release);
+  }
+
+  bindHoldButton(btnLeft, "left");
+  bindHoldButton(btnRight, "right");
+  bindHoldButton(btnJump, "jump", function () {
+    if (introActive) {
+      introActive = false;
+      startCurrentWorld();
+      return;
+    }
+    jumpBuffer = 8;
+  });
+
+  // Tap canvas to skip intro cutscene
+  canvas.addEventListener("pointerdown", function () {
+    if (introActive) {
+      introActive = false;
+      startCurrentWorld();
+    }
+  });
+
+  // Desktop Keyboard Support (Arrow Keys / WASD + Spacebar)
+  window.addEventListener("keydown", function (e) {
+    if (introActive && (e.code === "Space" || e.key === "Enter")) {
+      introActive = false;
+      startCurrentWorld();
+      return;
+    }
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      e.preventDefault();
+      if (!keys.jump) jumpBuffer = 8;
+      keys.jump = true;
+    }
+  });
+
+  window.addEventListener("keyup", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      keys.jump = false;
+    }
+  });
+
+  function startCurrentWorld() {
+    popups = [];
+    buildWorld(world);
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  function startNewGame() {
+    world = 1;
+    lives = 3;
+    bones = 0;
+    player.big = false;
+    popups = [];
+
+    introActive = true;
+    introTick = 0;
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener("click", startNewGame);
+  nextLevelBtn.addEventListener("click", function () {
+    world++;
+    startCurrentWorld();
+  });
+  restartBtn.addEventListener("click", startNewGame);
+
+  function loop() {
+    if (!running) return;
+    frameCount++;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (introActive) {
+      updateAndDrawIntro();
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (!stageGagActive && !finaleActive) {
+      updatePlatformerPhysics();
+    }
+
+    if (!running) return;
+
+    drawWorldScene();
+
+    if (stageGagActive) {
+      updateStageGag();
+      if (!running) return;
+    } else if (finaleActive) {
+      updateGrandFinale();
+      if (!running) return;
+    }
+
+    // Floating score & reaction popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 0.9;
+      p.alpha -= 0.022;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = "800 12px sans-serif";
+      ctx.fillStyle = p.color;
+      ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
+
