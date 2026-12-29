@@ -1002,8 +1002,8 @@ export default {
         <button type="button" class="modal-x" onclick="closeGame()">&times;</button>
         <div id="modalDayLabel" style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:2px;"></div>
         <h3 id="modalTitle" style="font-family:'Playfair Display', Georgia, serif; color:var(--primary); font-size:1.25rem; margin-bottom:8px;"></h3>
-        <div id="funFrameWrap" style="width:100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:4px; overflow:hidden;">
-          <iframe id="gameFrame" src="about:blank" scrolling="no" style="width:315px; height:435px; flex-shrink:0; border:none; border-radius:10px; display:block;"></iframe>
+         <div id="funFrameWrap" style="width:100%; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background:var(--bg-color); border:1.5px solid var(--soft); border-radius:16px; padding:2px; overflow:hidden;">
+          <iframe id="gameFrame" src="about:blank" scrolling="no" style="width:100%; height:100%; border:none; border-radius:10px; display:block;"></iframe>
         </div>
         <a href="/" style="display:inline-block; margin-top:8px; font-size:0.74rem; font-weight:600; color:var(--accent); text-decoration:none;">
           Built by the creator of MyLittleShopPage.com &rarr;
@@ -1042,17 +1042,7 @@ export default {
       );
       renderGames(currentFiltered);
     }
-    function fitFunGameFrame() {
-      const wrap = document.getElementById("funFrameWrap");
-      const frame = document.getElementById("gameFrame");
-      if (!wrap || !frame || document.getElementById("gameModal").style.display === "none") return;
-      const scale = Math.min((wrap.clientWidth - 8) / 315, (wrap.clientHeight - 8) / 435, 1.4);
-      frame.style.transform = 'scale(' + scale + ')';
-      frame.style.transformOrigin = "center center";
-    }
-    window.addEventListener("resize", fitFunGameFrame);
-
-    function openGameIdx(idx) {
+        function openGameIdx(idx) {
       const g = currentFiltered[idx];
       if (!g) return;
       document.getElementById("modalDayLabel").textContent = g.day || "";
@@ -1060,10 +1050,7 @@ export default {
       const frame = document.getElementById("gameFrame");
       frame.src = g.file.startsWith("/") ? g.file : "/" + g.file;
       document.getElementById("gameModal").style.display = "flex";
-      requestAnimationFrame(() => {
-        fitFunGameFrame();
-        try { frame.focus(); } catch (e) {}
-      });
+      try { frame.focus(); } catch (e) {}
     }
     function closeGame() {
       document.getElementById("gameModal").style.display = "none";
