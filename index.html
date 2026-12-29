@@ -1392,8 +1392,8 @@
                             <button type="button" onclick="closeGamesModal()" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: var(--card-bg); border: 1.5px solid var(--rose-gold); font-size: 1.25rem; line-height: 1; color: var(--primary-pink); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); flex-shrink: 0;">&times;</button>
                         </div>
 
-                        <div id="switchGameLabelRow" style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-align: left; margin: 0 0 4px 4px;">
-                            Switch Game (<span id="activeGamesCountLabel">2</span> available):
+                         <div id="switchGameLabelRow" style="display: none;">
+                            <span id="activeGamesCountLabel">2</span>
                         </div>
                         <div id="customGameProgressWrap" style="display: none; margin: 0 0 5px 0; text-align: left;">
                             <div id="cgProgressLabel" style="font-size: 0.72rem; font-weight: 700; color: var(--primary-pink); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Beat Level 1 to unlock your prize!</div>
@@ -1407,9 +1407,9 @@
                     </div>
 
                   <!-- Large Responsive Game Screen -->
-                    <div style="padding: 8px 8px 6px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
+                    <div style="padding: 6px 6px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column;">
                         <div id="gameFrameWrap" style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; flex: 1; min-height: 0; background: var(--bg-color); border: 1.5px solid var(--soft-pink); border-radius: 16px; padding: 4px; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.06); box-sizing: border-box; overflow: hidden;">
-                            <iframe id="activeGameFrame" src="" scrolling="no" style="width: 100%; height: 100%; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
+                            <iframe id="activeGameFrame" src="" scrolling="no" style="width: 315px; height: 435px; flex-shrink: 0; border: none; border-radius: 12px; display: block; overflow: hidden;"></iframe>
 
                             <!-- Unlocked Discount / Digital Prize Overlay Card -->
                             <div id="customGamePromoBanner" style="display: none; position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25; background: var(--card-bg); border: 2px solid var(--primary-pink); border-radius: 16px; padding: 12px 12px 10px; text-align: center; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);">
@@ -1652,6 +1652,24 @@
                 }
             });
 
+                                let currentGameBaseW = 315;
+                let currentGameBaseH = 435;
+
+                function fitStoreGameFrame() {
+                    const wrap = document.getElementById('gameFrameWrap');
+                    const frame = document.getElementById('activeGameFrame');
+                    if (!wrap || !frame || document.getElementById('gamesModal').style.display === 'none') return;
+                    const availW = Math.max(200, wrap.clientWidth - 8);
+                    const availH = Math.max(200, wrap.clientHeight - 8);
+                    const scale = Math.min(availW / currentGameBaseW, availH / currentGameBaseH, 1.4);
+                    frame.style.width = currentGameBaseW + 'px';
+                    frame.style.height = currentGameBaseH + 'px';
+                    frame.style.transform = `scale(${scale})`;
+                    frame.style.transformOrigin = 'center center';
+                }
+
+                window.addEventListener('resize', fitStoreGameFrame);
+
                 function openGamesModal() {
                 renderStorefrontGames();
                 const activeGames = getActiveMiniGames();
@@ -1673,12 +1691,18 @@
 
              function loadGame(file, w, h, isCustom = false, gameId = '') {
                 cgHighestLevel = 0;
+                currentGameBaseW = Number(w) || 315;
+                currentGameBaseH = Number(h) || 435;
                 activeCustomGameId = isCustom ? gameId : '';
                 const reward = isCustom ? getCustomRewardForId(gameId) : null;
                 activeCustomReward = reward || null;
 
                 const frame = document.getElementById('activeGameFrame');
                 frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
+                requestAnimationFrame(() => {
+                    fitStoreGameFrame();
+                    try { frame.focus(); } catch (e) {}
+                });
 
                 const switchRow = document.getElementById('switchGameLabelRow');
                 const progWrap = document.getElementById('customGameProgressWrap');
@@ -1686,7 +1710,7 @@
                 const barEl = document.getElementById('cgProgressBar');
                 const labelEl = document.getElementById('cgProgressLabel');
 
-                if (switchRow) switchRow.style.display = activeCustomReward ? 'none' : 'block';
+                if (switchRow) switchRow.style.display = 'none';
                 if (banner) banner.style.display = 'none';
                 if (progWrap) {
                     if (activeCustomReward) {
