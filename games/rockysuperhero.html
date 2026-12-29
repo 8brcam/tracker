@@ -2249,6 +2249,15 @@
     }
   });
 
+    let loopRunning = false;
+
+  function ensureLoop() {
+    if (!loopRunning) {
+      loopRunning = true;
+      requestAnimationFrame(loop);
+    }
+  }
+
   function startCurrentWorld() {
     popups = [];
     buildWorld(world);
@@ -2258,7 +2267,7 @@
     endOverlay.classList.add("hidden");
     updateHUD();
     startMusic();
-    requestAnimationFrame(loop);
+    ensureLoop();
   }
 
   function startNewGame() {
@@ -2276,8 +2285,9 @@
     endOverlay.classList.add("hidden");
     updateHUD();
     startMusic();
-    requestAnimationFrame(loop);
+    ensureLoop();
   }
+
 
   startBtn.addEventListener("click", startNewGame);
   nextLevelBtn.addEventListener("click", function () {
@@ -2286,9 +2296,13 @@
   });
   restartBtn.addEventListener("click", startNewGame);
 
-  function loop() {
-    if (!running) return;
+    function loop() {
+    if (!running) {
+      loopRunning = false;
+      return;
+    }
     frameCount++;
+
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
