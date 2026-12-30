@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Super Rocky &amp; Michal: Treat Rescue</title>
+<style>
+  :root {
+    --bg-sky-top: #0284c7;
+    --bg-sky-bot: #bae6fd;
+    --card-white: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #e11d48;
+    --accent-dark: #9f1239;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --border: #fda4af;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+    touch-action: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .game-wrap.hurt {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.55), 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+  .hud {
+    height: 44px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #fecdd3;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill {
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 999px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 2px 6px rgba(159, 18, 57, 0.08);
+    white-space: nowrap;
+  }
+
+  .pill span.val {
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sound-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #fecdd3;
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .control-bar {
+    height: 44px;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #fecdd3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 6;
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .hint-pill {
+    background: #fff1f2;
+    border: 1px solid #fda4af;
+    color: #9f1239;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 241, 242, 0.97) 0%, rgba(255, 228, 230, 0.97) 100%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fb7185;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+  }
+
+  .title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin-bottom: 9px;
+    max-width: 268px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 7px 9px;
+    margin-bottom: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 4px 14px rgba(159, 18, 57, 0.08);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    background: #ffe4e6;
+    border: 1px solid #fb7185;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #9f1239;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+
+  .stat-lbl {
+    font-size: 8.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(159, 18, 57, 0.32);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" src="mario.mp3" loop preload="auto"></audio>
+
+<div class="game-wrap" id="gameWrap">
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">STAGE <span class="val" id="hudWorld">1-1</span></div>
+      <div class="pill">TREATS <span class="val" id="hudScore">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="hudShots">SHOTS <span class="val" id="hudShotsVal">4</span></div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <!-- Game Stage (342px tall canvas) -->
+  <div class="stage" id="stage">
+    <canvas id="game" width="310" height="342"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">The Great Treat Heist!</div>
+      <div class="title">Rocky &amp; Michal</div>
+      <div class="subtitle">King Whiskers swiped Michal's freshly baked cookie jar! Team up at the Southsea slingshot to knock down the cat forts!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">1</div>
+          <div><b>1-1 Cardboard Pier:</b> Drag to aim &amp; tap mid-air for Michal's treat boost!</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">2</div>
+          <div><b>1-2 Windy Seafront:</b> Bank Rocky off bouncy life-rings &amp; umbrellas</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">3</div>
+          <div><b>1-3 Cookie Fortress:</b> Hit the hydrant barrel to topple King Whiskers!</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Watch Intro &amp; Start</button>
+    </div>
+
+    <!-- Stage Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Stage 1-1 Clear</div>
+      <div class="title" id="levelTitle">Decoy Jar!</div>
+      <div class="subtitle" id="levelSub">Just an empty tin! Rocky left his calling card while Michal cheers him on!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlScoreVal">0</div>
+          <div class="stat-lbl">Treat Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlShotsVal">3</div>
+          <div class="stat-lbl">Shots Left</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn" type="button">Next Stage</button>
+    </div>
+
+    <!-- The End Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">The End</div>
+      <div class="title" id="endTitle">Super Boy Forever!</div>
+      <div class="subtitle" id="endSub">Rocky &amp; Michal rescued the cookie jar, defeated King Whiskers, and left a signature greeting!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalScoreVal">0</div>
+          <div class="stat-lbl">Treat Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalWorldVal">1-3</div>
+          <div class="stat-lbl">Stages Clear</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Bottom Action Status Bar (44px) -->
+  <div class="control-bar">
+    <span id="controlStatus">Drag anywhere to aim slingshot</span>
+    <span class="hint-pill" id="boostBadge">BOOST READY</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  const wrap = document.getElementById("gameWrap");
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const hudWorld = document.getElementById("hudWorld");
+  const hudScore = document.getElementById("hudScore");
+  const hudShotsVal = document.getElementById("hudShotsVal");
+  const controlStatus = document.getElementById("controlStatus");
+  const boostBadge = document.getElementById("boostBadge");
+  const soundBtn = document.getElementById("soundBtn");
+  const bgMusic = document.getElementById("bgMusic");
+  bgMusic.volume = 0.15;
+
+  const startOverlay = document.getElementById("startOverlay");
+  const levelOverlay = document.getElementById("levelOverlay");
+  const endOverlay = document.getElementById("endOverlay");
+
+  const startBtn = document.getElementById("startBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    if (ww > 0 && wh > 0) {
+      const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.transform = "scale(" + scale + ")";
+    } else {
+      wrap.style.transform = "";
+    }
+  }
+  window.addEventListener("resize", fitFrame);
+  fitFrame();
+
+  let running = false;
+  let world = 1; // 1 = Cardboard Pier, 2 = Windy Seafront Arcade, 3 = King Whiskers' Cookie Fortress
+  let shotsLeft = 4;
+  let score = 0;
+  let frameCount = 0;
+  let popups = [];
+  let particles = [];
+
+  // Cutscene & Gag States
+  let introActive = false;
+  let introTick = 0;
+
+  let stageGagActive = false;
+  let stageGagTick = 0;
+  let stagePooDropped = false;
+
+  let finaleActive = false;
+  let finaleTick = 0;
+  let finalePooDropped = false;
+  let michalRunX = 52;
+
+  // Michal reaction speech bubble during active gameplay
+  let michalBubble = "";
+  let michalBubbleTimer = 0;
+  let michalJumpTimer = 0;
+
+  // Slingshot & Projectile State
+  const sling = { x: 64, y: 244 };
+  const proj = {
+    x: 64,
+    y: 244,
+    vx: 0,
+    vy: 0,
+    r: 13,
+    state: "ready", // "ready", "aiming", "flying", "settling"
+    boostUsed: false,
+    settleTimer: 0,
+    trail: []
+  };
+
+  let dragStart = null;
+  let dragCurrent = null;
+  let tossedTreat = null; // Visual biscuit Michal throws when player taps mid-air!
+
+  // Level Entities
+  let blocks = [];
+  let cats = [];
+  let bumpers = [];
+  let barrel = null;
+  let cookieJar = { x: 255, y: 270, rescued: false };
+  const groundY = 286;
+
+  // Audio Engine
+  let audioCtx = null;
+  let soundOn = true;
+
+  function initAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {}
+  }
+
+  function startMusic() {
+    if (soundOn && bgMusic) {
+      bgMusic.play().catch(function () {});
+    }
+  }
+
+  function stopMusic() {
+    if (bgMusic) {
+      bgMusic.pause();
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    if (kind === "launch") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.16);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    } else if (kind === "boost") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.15);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.17);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } else if (kind === "smash" || kind === "cat") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(kind === "cat" ? 540 : 190, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === "cat" ? 860 : 85, now + 0.13);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "boom") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.34);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.37);
+    } else if (kind === "bonus") {
+      [392.00, 493.88, 587.33, 783.99].forEach(function (f, i) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + i * 0.06;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } else if (kind === "plop") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.12);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "blep") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(783.99, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
+  soundBtn.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.style.opacity = soundOn ? "1" : "0.45";
+    if (soundOn && running) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+
+  function updateHUD() {
+    hudWorld.textContent = "1-" + world;
+    hudScore.textContent = score;
+    hudShotsVal.textContent = Math.max(0, shotsLeft);
+
+    if (proj.state === "flying" && !proj.boostUsed) {
+      controlStatus.textContent = "Tap screen for Michal's Treat Boost!";
+      boostBadge.textContent = "TAP BOOST!";
+      boostBadge.style.background = "#fef08a";
+      boostBadge.style.borderColor = "#f59e0b";
+      boostBadge.style.color = "#78350f";
+    } else if (proj.state === "flying" && proj.boostUsed) {
+      controlStatus.textContent = "Super Rocky incoming!";
+      boostBadge.textContent = "BOOSTED";
+      boostBadge.style.background = "#e2e8f0";
+      boostBadge.style.borderColor = "#cbd5e1";
+      boostBadge.style.color = "#475569";
+    } else {
+      controlStatus.textContent = "Drag anywhere to aim slingshot";
+      boostBadge.textContent = "BOOST READY";
+      boostBadge.style.background = "#fff1f2";
+      boostBadge.style.borderColor = "#fda4af";
+      boostBadge.style.color = "#9f1239";
+    }
+  }
+
+  function sayMichal(text, jump) {
+    michalBubble = text;
+    michalBubbleTimer = 95;
+    if (jump) michalJumpTimer = 26;
+  }
+
+  function addPopup(text, x, y, color) {
+    popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
+  }
+
+  function spawnDebris(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 5.2,
+        vy: -Math.random() * 4.5 - 1,
+        size: 3 + Math.random() * 3.5,
+        color: color,
+        life: 28 + Math.floor(Math.random() * 14)
+      });
+    }
+  }
+
+  function drawRoundedBox(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+
+  // Custom Rottweiler Renderer (Exact match to Rocky + Crimson Superhero Cape)
+  function drawRocky(x, y, options) {
+    const opts = options || {};
+    const pose = opts.pose || "front"; // "front", "squat", "side"
+    const stare = !!opts.stare;
+    const tongue = !!opts.tongue;
+    const tick = opts.tick || 0;
+    const scale = opts.scale || 1;
+    const facing = opts.facing || 1;
+    const cape = opts.cape !== false;
+    const angle = opts.angle || 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (angle) ctx.rotate(angle);
+    ctx.scale(scale * facing, scale);
+
+    const black = "#18181b";
+    const blackHi = "#27272a";
+    const tan = "#c27038";
+    const tanLight = "#d98a4e";
+    const wag = Math.sin(tick * 0.25) * 3.5;
+    const capeWave = Math.sin(tick * 0.28) * 3.5;
+
+    if (pose === "side") {
+      // Billowing Crimson Superhero Cape
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(4, -27);
+        ctx.quadraticCurveTo(-14, -31 + capeWave * 0.5, -28, -23 + capeWave);
+        ctx.lineTo(-24, -13 + capeWave * 0.7);
+        ctx.quadraticCurveTo(-10, -17, 4, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Short docked Rottie tail
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(-16, -22 + wag * 0.4, 5, 3.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky black body
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(-15, -28, 30, 18, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden cape collar clasp
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(8, -24, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rust-tan chest & running/flying legs
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.arc(11, -18, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const stride = Math.sin(tick * 0.35) * 3.5;
+      [[-9 - stride, -11], [9 + stride, -11]].forEach(function (leg) {
+        ctx.fillStyle = black;
+        drawRoundedBox(leg[0] - 3.5, leg[1], 7, 11, 3);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(leg[0] - 3.5, leg[1] + 6, 7.5, 5, 2.5);
+        ctx.fill();
+      });
+
+      // Broad Rottie Head (side-three-quarter)
+      ctx.save();
+      ctx.translate(13, -31);
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan muzzle & cheek
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(9, 3, 7.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(2, 4.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(15.5, 1, 2.8, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tan eyebrow dot & warm brown eye
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(5, -6.5, 2.2, 1.4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.arc(6.5, -3, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(7.1, -3.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Floppy triangular Rottie ear
+      ctx.fillStyle = blackHi;
+      ctx.beginPath();
+      ctx.moveTo(-4, -8);
+      ctx.lineTo(-11, 4);
+      ctx.lineTo(-2, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Front-facing Rottie (staring, squatting & finale pose)
+      const squatOffset = pose === "squat" ? 7 : 0;
+
+      // Crimson superhero cape draped over shoulders behind torso
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-12, -25 + squatOffset * 0.6);
+        ctx.lineTo(-20 - capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.quadraticCurveTo(0, -3 + squatOffset * 0.4, 20 + capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.lineTo(12, -25 + squatOffset * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Little wagging tail peeking behind
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(13 + wag * 0.4, -14 + squatOffset, 4.5, 3, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stocky seated/standing torso
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 15.5, 15 - squatOffset * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan chest patches
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -20 + squatOffset * 0.7, 5, 4.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(6.5, -20 + squatOffset * 0.7, 5, 4.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rocky's signature white chest patch
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 3.4, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden cape clasp at neck
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, -23 + squatOffset * 0.7, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Front legs & tan paws
+      [-8.5, 8.5].forEach(function (lx) {
+        ctx.fillStyle = black;
+        drawRoundedBox(lx - 3.6, -13 + squatOffset * 0.5, 7.2, 13 - squatOffset * 0.5, 3.2);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(lx - 3.8, -5.5, 7.6, 5.5, 2.8);
+        ctx.fill();
+      });
+
+      // Broad Blocky Rottie Head
+      ctx.save();
+      ctx.translate(0, -34 + squatOffset);
+
+      // Floppy triangular ears on both sides
+      ctx.fillStyle = blackHi;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-11, -9);
+      ctx.lineTo(-19, 3);
+      ctx.lineTo(-10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(11, -9);
+      ctx.lineTo(19, 3);
+      ctx.lineTo(10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Main head cranium
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rust-tan cheeks & broad muzzle
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5.5, 8.2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chin tan spot
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(0, 10.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iconic Rottweiler tan eyebrow dots
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -5.8, 2.5, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(5.5, -5.8, 2.5, 1.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      const eyeR = stare ? 2.9 : 2.2;
+      [-5.5, 5.5].forEach(function (ex) {
+        if (stare) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex, -2, eyeR + 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#5c2808";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.7, -2.7, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Broad black nose
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(0, 2.8, 3.8, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth & Happy Pink Tongue Pop-Out!
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 7.2);
+      ctx.quadraticCurveTo(0, tongue ? 10.5 : 8.5, 4.5, 7.2);
+      ctx.stroke();
+
+      if (tongue) {
+        const blep = Math.sin(tick * 0.35) * 0.8;
+        ctx.fillStyle = "#fb7185";
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-2.8, 8.2);
+        ctx.lineTo(-2.8, 13.5 + blep);
+        ctx.arc(0, 13.5 + blep, 2.8, Math.PI, 0, true);
+        ctx.lineTo(2.8, 8.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, 8.6);
+        ctx.lineTo(0, 13 + blep);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+  // Glossy smiling poo emoji
+  function drawPooEmoji(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const brownMid = "#7c3f16";
+    const brownHi = "#9a5221";
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.6;
+
+    // Bottom tier
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Middle tier
+    ctx.fillStyle = brownHi;
+    ctx.beginPath();
+    ctx.ellipse(0, -10.5, 9.8, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Top swirl tip
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.moveTo(-6, -14);
+    ctx.quadraticCurveTo(-5, -21, 2, -23.5);
+    ctx.quadraticCurveTo(1, -19, 6, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute cartoon eyes & happy smile
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -6.2, 3.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+          // Michal (2 clearly visible arms, shorter skirt, cute heeled shoes, straight hair with ponytails & round glasses)
+  function drawMichal(x, y, options) {
+    const opts = options || {};
+    const shocked = !!opts.shocked;
+    const holdingJar = !!opts.holdingJar;
+    const facing = opts.facing || 1;
+    const scale = opts.scale || 0.92;
+    const isAiming = !!opts.isAiming;
+    const pouchWorldX = opts.pouchX !== undefined ? opts.pouchX : x + 22;
+    const pouchWorldY = opts.pouchY !== undefined ? opts.pouchY : y - 40;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+
+    const hairDark = "#3b1d0e";
+    const hairMid = "#5c2d16";
+    const hairHi = "#7c3f1d";
+    const skin = "#fed7aa";
+    const dress = "#e11d48";
+    const dressDark = "#881337";
+    const belt = "#0f172a";
+
+    // Sleek straight high ponytails sweeping down behind her shoulders
+    [-1, 1].forEach(function (side) {
+      ctx.fillStyle = hairDark;
+      ctx.strokeStyle = "#1f0e06";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(side * 9, -63);
+      ctx.quadraticCurveTo(side * 22, -62, side * 19, -36);
+      ctx.lineTo(side * 14, -37);
+      ctx.quadraticCurveTo(side * 15, -55, side * 8, -59);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.arc(side * 10, -62, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+        // Shorter, natural-proportion legs & cute crimson heeled shoes
+    [-4.4, 4.4].forEach(function (lx) {
+      ctx.fillStyle = skin;
+      drawRoundedBox(lx - 2.6, -21, 5.2, 16, 2.3);
+      ctx.fill();
+
+      // Cute heeled shoes with ankle strap
+      ctx.fillStyle = "#be123c";
+      ctx.strokeStyle = "#881337";
+      ctx.lineWidth = 1.1;
+      drawRoundedBox(lx - 2.9, -6.0, 7.2, 6.0, 2.2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ankle strap
+      ctx.strokeStyle = "#881337";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(lx - 2.6, -7.2);
+      ctx.lineTo(lx + 2.6, -7.2);
+      ctx.stroke();
+    });
+
+    // Off-the-shoulder top & flared skirt (shifted down slightly to match shorter legs)
+    ctx.fillStyle = dress;
+    ctx.strokeStyle = dressDark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-11.5, -42);
+    ctx.quadraticCurveTo(0, -39, 11.5, -42);
+    ctx.quadraticCurveTo(10.5, -35, 6.2, -31);
+    ctx.quadraticCurveTo(12.5, -25, 11.5, -20);
+    ctx.lineTo(-11.5, -20);
+    ctx.quadraticCurveTo(-12.5, -25, -6.2, -31);
+    ctx.quadraticCurveTo(-10.5, -35, -11.5, -42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Off-shoulder sleeves
+    ctx.fillStyle = dress;
+    ctx.beginPath();
+    ctx.ellipse(-10.5, -43, 3.6, 2.4, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(10.5, -43, 3.6, 2.4, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Waist belt with gold buckle
+    ctx.fillStyle = belt;
+    ctx.fillRect(-6.5, -36.5, 13, 3);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(-2, -37, 4, 4);
+
+    // BOTH ARMS CLEARLY VISIBLE IN EVERY POSE!
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = "round";
+
+    if (isAiming) {
+      const localPouchX = (pouchWorldX - x) / (scale * facing);
+      const localPouchY = (pouchWorldY - y) / scale;
+
+      // Right arm (forward shoulder) reaching to pouch
+      ctx.beginPath();
+      ctx.moveTo(9, -42);
+      ctx.lineTo(localPouchX + 2, localPouchY - 1);
+      ctx.stroke();
+
+      // Left arm (back shoulder) pulling pouch back with bent elbow
+      const elbowX = (-9 + localPouchX) * 0.45 - 4;
+      const elbowY = (-42 + localPouchY) * 0.5 + 4;
+      ctx.beginPath();
+      ctx.moveTo(-9, -42);
+      ctx.quadraticCurveTo(elbowX, elbowY, localPouchX, localPouchY);
+      ctx.stroke();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(localPouchX, localPouchY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (holdingJar) {
+      // Both arms cradling the rescued cookie jar
+      ctx.beginPath();
+      ctx.moveTo(9, -42);
+      ctx.quadraticCurveTo(14, -36, 18, -34);
+      ctx.moveTo(-9, -42);
+      ctx.quadraticCurveTo(-2, -34, 15, -34);
+      ctx.stroke();
+      drawCookieJar(21, -34, 0.72);
+    } else {
+      // Left arm on hip + Right arm waving/cheering beside slingshot!
+      ctx.beginPath();
+      ctx.moveTo(-9, -42);
+      ctx.quadraticCurveTo(-15, -37, -8, -34);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(9, -42);
+      ctx.quadraticCurveTo(15, -38, 17, -44);
+      ctx.stroke();
+
+      // Cute hands on both arms
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(-8, -34, 2.2, 0, Math.PI * 2);
+      ctx.arc(17, -44, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Neck & Head
+    ctx.fillStyle = skin;
+    ctx.fillRect(-2.6, -48, 5.2, 4);
+
+    ctx.save();
+    ctx.translate(0, -56);
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sleek straight brunette crown, side-swept bangs & slim face-framing strands
+    ctx.fillStyle = hairMid;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 11.6, Math.PI, 0, false);
+    ctx.quadraticCurveTo(3, -5.5, -1, -2.5);
+    ctx.quadraticCurveTo(-6, -4.5, -11.6, -1.5);
+    ctx.fill();
+
+    [-1, 1].forEach(function (side) {
+      ctx.beginPath();
+      ctx.moveTo(side * 10.2, -3);
+      ctx.lineTo(side * 11.4, 8);
+      ctx.lineTo(side * 9.2, 7.5);
+      ctx.lineTo(side * 8.6, -2);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    ctx.strokeStyle = hairHi;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, -3, 9.2, Math.PI + 0.45, -0.45);
+    ctx.stroke();
+
+    // Rosy cheek blush
+    ctx.fillStyle = "rgba(244, 63, 94, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(-6.2, 2.6, 2.4, 1.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(6.2, 2.6, 2.4, 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+        // Expressive Emerald Green Eyes
+    const eyeR = shocked ? 2.4 : 1.85;
+    [-4.3, 4.3].forEach(function (ex) {
+      if (shocked) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, -1.0, eyeR + 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Green iris
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.arc(ex, -1.0, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark pupil
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.arc(ex, -1.0, eyeR * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye sparkle
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex - 0.55, -1.55, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+            // Slim Gold Wire-Frame Round Glasses (high-contrast metallic gold so thin frames pop!)
+    ctx.fillStyle = "rgba(224, 242, 254, 0.25)";
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 1.15;
+
+    ctx.beginPath();
+    ctx.arc(-4.5, -1.0, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(4.5, -1.0, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold nose bridge & side arms
+    ctx.beginPath();
+    ctx.moveTo(-0.4, -1.2);
+    ctx.lineTo(0.4, -1.2);
+    ctx.moveTo(-8.6, -1.2);
+    ctx.lineTo(-10.4, -1.8);
+    ctx.moveTo(8.6, -1.2);
+    ctx.lineTo(10.4, -1.8);
+    ctx.stroke();
+
+
+
+    // Cute subtle nose
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0.8);
+    ctx.quadraticCurveTo(1.2, 2.5, -0.4, 2.9);
+    ctx.stroke();
+
+        // Natural, cute lips with a brighter upturned smile
+    if (shocked) {
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.ellipse(0, 7.2, 2.0, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Soft tinted lip shape curving upward at the corners
+      ctx.fillStyle = "#f43f5e";
+      ctx.beginPath();
+      ctx.moveTo(-3.8, 5.8);
+      ctx.quadraticCurveTo(0, 6.8, 3.8, 5.8);
+      ctx.quadraticCurveTo(0, 9.2, -3.8, 5.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Happy upturned smile line & tiny cheek dimples
+      ctx.strokeStyle = "#9f1239";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-4.0, 5.6);
+      ctx.quadraticCurveTo(0, 8.2, 4.0, 5.6);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+
+
+  // Michal's Stolen Cookie Jar (Glass jar filled with golden peanut-butter dog biscuits & red lid)
+  function drawCookieJar(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    // Glass body
+    ctx.fillStyle = "rgba(224, 242, 254, 0.85)";
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 1.6;
+    drawRoundedBox(-10, -22, 20, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden biscuits inside
+    ctx.fillStyle = "#d97706";
+    [[-4, -6], [4, -6], [0, -11], [-4, -15], [4, -15]].forEach(function (b) {
+      ctx.beginPath();
+      ctx.arc(b[0], b[1], 3.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Crimson lid
+    ctx.fillStyle = "#e11d48";
+    ctx.strokeStyle = "#881337";
+    drawRoundedBox(-11, -26, 22, 5, 2.5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Villain: King Whiskers & Alley Kittens
+  function drawKingWhiskers(x, y, tick, scale, isBoss) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const ginger = "#ea580c";
+    const gingerLight = "#fdba74";
+    const tailWag = Math.sin(tick * 0.18) * 5;
+
+    // Swishing striped cat tail
+    ctx.strokeStyle = ginger;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(13, -14);
+    ctx.quadraticCurveTo(25, -24 + tailWag, 21, -38 + tailWag);
+    ctx.stroke();
+
+    // Royal purple cape on King Whiskers
+    if (isBoss) {
+      ctx.fillStyle = "#6b21a8";
+      ctx.strokeStyle = "#3b0764";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -34);
+      ctx.lineTo(-22, -6);
+      ctx.lineTo(22, -6);
+      ctx.lineTo(14, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Cat body
+    ctx.fillStyle = ginger;
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 16, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream belly patch
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, -17, 9.5, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Paws
+    [-7.5, 7.5].forEach(function (px) {
+      ctx.fillStyle = gingerLight;
+      drawRoundedBox(px - 4, -6, 8, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Head
+    ctx.save();
+    ctx.translate(0, -38);
+
+    // Pointy Cat Ears
+    ctx.fillStyle = ginger;
+    ctx.beginPath();
+    ctx.moveTo(-13, -6);
+    ctx.lineTo(-16, -20);
+    ctx.lineTo(-4, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(13, -6);
+    ctx.lineTo(16, -20);
+    ctx.lineTo(4, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 15, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Muzzle & whiskers
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.2;
+    [-1, 1].forEach(function (dir) {
+      ctx.beginPath();
+      ctx.moveTo(dir * 6.5, 3);
+      ctx.lineTo(dir * 16, 1);
+      ctx.moveTo(dir * 6.5, 5.5);
+      ctx.lineTo(dir * 16, 6.5);
+      ctx.stroke();
+    });
+
+    // Pink triangle nose
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath();
+    ctx.moveTo(-2.5, 1.5);
+    ctx.lineTo(2.5, 1.5);
+    ctx.lineTo(0, 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Grumpy yellow eyes
+    [-5.5, 5.5].forEach(function (ex) {
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(ex, -3, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(ex, -3, 1, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Crooked Gold Crown on King Whiskers
+    if (isBoss) {
+      ctx.save();
+      ctx.translate(2, -14);
+      ctx.rotate(0.14);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#a16207";
+      ctx.lineWidth = 1.4;
+ctx.beginPath();
+ctx.moveTo(-7, 2);
+ctx.lineTo(-8, -7);
+ctx.lineTo(-3, -2);
+ctx.lineTo(0, -9);
+ctx.lineTo(3, -2);
+ctx.lineTo(8, -7);
+ctx.lineTo(7, 2);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.restore();
+}
+ctx.restore();
+ctx.restore();
+}
+  // Animated Intro Cutscene (Before Stage 1-1):
+  // Michal is holding her freshly baked cookie jar when King Whiskers swipes it!
+  // Super Rocky puts on his red cape and Michal wheels out the giant wooden slingshot.
+  function updateAndDrawIntro() {
+    introTick++;
+
+    // Sunny Southsea seafront sky & promenade
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Clouds
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(65, 58, 16, 0, Math.PI * 2);
+    ctx.arc(82, 55, 20, 0, Math.PI * 2);
+    ctx.arc(100, 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Seafront grass & promenade paving
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(0, 248, canvas.width, 94);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 266, canvas.width, 34);
+
+    // King Whiskers dashes in at frame 55, snatches the cookie jar at frame 115, and flees right
+    let catX = 345;
+    let jarTaken = introTick >= 115;
+
+    if (introTick >= 55 && introTick < 115) {
+      catX = Math.max(185, 345 - (introTick - 55) * 2.8);
+    } else if (introTick >= 115) {
+      catX = 185 + (introTick - 115) * 3.1;
+    }
+
+    // Michal stands on left-center holding the cookie jar until King Whiskers grabs it
+    drawMichal(146, 286, {
+      shocked: introTick >= 95 && introTick < 200,
+      holdingJar: !jarTaken,
+      facing: 1,
+      scale: 0.96
+    });
+
+    if (introTick >= 55 && catX < 365) {
+      drawKingWhiskers(catX, 286, introTick, 0.95, true);
+      if (jarTaken) {
+        drawCookieJar(catX - 18, 258, 0.78);
+      }
+    }
+
+    // Super Rocky gears up in his crimson cape at frame 180
+    const hasCape = introTick >= 180;
+    drawRocky(78, 286, {
+      pose: hasCape ? "side" : "front",
+      stare: introTick >= 95 && !hasCape,
+      tongue: false,
+      tick: introTick,
+      scale: 0.95,
+      facing: 1,
+      cape: hasCape
+    });
+
+    // Dramatic sparkle burst when cape appears
+    if (introTick >= 180 && introTick < 210) {
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(78, 264, (introTick - 180) * 1.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Story banner at top
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    drawRoundedBox(14, 16, 282, 54, 12);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 10.5px sans-serif";
+    ctx.textAlign = "center";
+
+        if (introTick < 180) {
+      ctx.fillText("King Whiskers swiped Michal's", 155, 38);
+      ctx.fillText("freshly baked biscuit jar!", 155, 55);
+    } else {
+      ctx.fillText("Michal & Super Rocky team up!", 155, 38);
+      ctx.fillText("Pull the slingshot & take it back!", 155, 55);
+    }
+
+    // Floating name tags above Michal & Rocky during the intro cutscene
+    ctx.font = "800 8.5px sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.75)";
+    ctx.lineWidth = 2.5;
+    ctx.strokeText("MICHAL", 146, 206);
+    ctx.fillText("MICHAL", 146, 206);
+
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "700 9.5px sans-serif";
+    ctx.fillText("Tap anywhere to skip", 155, 326);
+
+    if (introTick >= 320) {
+      introActive = false;
+      startCurrentWorld();
+    }
+  }
+  // Reset Rocky onto the Slingshot Pouch
+  function resetProjectile() {
+    proj.x = sling.x;
+    proj.y = sling.y;
+    proj.vx = 0;
+    proj.vy = 0;
+    proj.state = "ready";
+    proj.boostUsed = false;
+    proj.settleTimer = 0;
+    proj.trail = [];
+    tossedTreat = null;
+    updateHUD();
+  }
+
+  // Build Destructible Forts, Bouncy Bumpers & Cats for Stages 1-1, 1-2, and 1-3
+  function buildWorld(w) {
+    blocks = [];
+    cats = [];
+    bumpers = [];
+    barrel = null;
+    cookieJar = { x: 256, y: groundY, rescued: false };
+
+    stageGagActive = false;
+    stageGagTick = 0;
+    stagePooDropped = false;
+
+    finaleActive = false;
+    finaleTick = 0;
+    finalePooDropped = false;
+    michalRunX = 32;
+    michalBubble = "";
+    michalBubbleTimer = 0;
+    michalJumpTimer = 0;
+
+    if (w === 1) {
+      // STAGE 1-1: CARDBOARD PIER (Classic Slingshot + Michal's Mid-Air Treat Boost)
+      shotsLeft = 4;
+
+      // Two cardboard & glass shipping-box towers on the wooden pier
+      blocks.push({ x: 175, y: 244, w: 22, h: 42, mat: "wood", hp: 2 });
+      blocks.push({ x: 215, y: 244, w: 22, h: 42, mat: "wood", hp: 2 });
+      blocks.push({ x: 170, y: 230, w: 72, h: 14, mat: "cardboard", hp: 1 });
+      blocks.push({ x: 194, y: 194, w: 24, h: 36, mat: "glass", hp: 1 });
+
+      blocks.push({ x: 248, y: 236, w: 22, h: 50, mat: "cardboard", hp: 1 });
+      blocks.push({ x: 278, y: 236, w: 22, h: 50, mat: "cardboard", hp: 1 });
+      blocks.push({ x: 244, y: 222, w: 60, h: 14, mat: "wood", hp: 2 });
+
+      // Stray Alley Kittens hiding in the fort
+      cats.push({ x: 206, y: groundY, r: 13, dead: false, isBoss: false });
+      cats.push({ x: 274, y: 222, r: 13, dead: false, isBoss: false });
+
+      sayMichal("Drag to aim, Rocky!", false);
+
+    } else if (w === 2) {
+      // STAGE 1-2: WINDY SEAFRONT ARCADE (Bouncy Life-Rings & Moving Seagull)
+      shotsLeft = 5;
+
+      // Bouncy red-and-white life-rings + patrolling seagull obstacle
+      bumpers.push({ kind: "ring", x: 158, y: 128, r: 18, vx: 0, vy: 0, minY: 128, maxY: 128 });
+      bumpers.push({ kind: "seagull", x: 155, y: 205, r: 16, vx: 0, vy: 1.25, minY: 168, maxY: 254 });
+
+      // Raised stone seafront wall & wooden fort
+      blocks.push({ x: 205, y: 240, w: 22, h: 46, mat: "stone", hp: 3 });
+      blocks.push({ x: 258, y: 240, w: 22, h: 46, mat: "stone", hp: 3 });
+      blocks.push({ x: 200, y: 226, w: 86, h: 14, mat: "wood", hp: 2 });
+      blocks.push({ x: 214, y: 188, w: 18, h: 38, mat: "glass", hp: 1 });
+      blocks.push({ x: 254, y: 188, w: 18, h: 38, mat: "glass", hp: 1 });
+      blocks.push({ x: 210, y: 174, w: 66, h: 14, mat: "cardboard", hp: 1 });
+
+      cats.push({ x: 242, y: groundY, r: 13, dead: false, isBoss: false });
+      cats.push({ x: 242, y: 174, r: 13, dead: false, isBoss: false });
+
+      sayMichal("Bounce off the life-ring!", false);
+
+    } else {
+      // STAGE 1-3: KING WHISKERS' COOKIE FORTRESS (Red Hydrant TNT Barrel + Boss)
+      shotsLeft = 5;
+
+      // Protective outer glass & wood wall
+      blocks.push({ x: 168, y: 242, w: 18, h: 44, mat: "glass", hp: 1 });
+      blocks.push({ x: 168, y: 198, w: 18, h: 44, mat: "wood", hp: 2 });
+
+      // Fortress pillars around the Explosive Red Fire-Hydrant Barrel
+      blocks.push({ x: 204, y: 236, w: 20, h: 50, mat: "stone", hp: 3 });
+      blocks.push({ x: 268, y: 236, w: 20, h: 50, mat: "stone", hp: 3 });
+      blocks.push({ x: 198, y: 222, w: 96, h: 14, mat: "wood", hp: 2 });
+
+      // Explosive Red Hydrant Barrel inside the lower chamber!
+      barrel = { x: 246, y: 266, r: 14, exploded: false };
+
+      // Extra rooftop stone shield in front of King Whiskers
+      blocks.push({ x: 236, y: 184, w: 14, h: 38, mat: "stone", hp: 3 });
+
+     // Stolen Cookie Jar, Bodyguard Kitten & Moving 3-HP King Whiskers Boss!
+      cookieJar = { x: 204, y: 222, rescued: false };
+      cats.push({ x: 184, y: groundY, r: 13, hp: 1, maxHp: 1, dead: false, isBoss: false });
+      cats.push({
+        x: 274,
+        y: 222,
+        baseY: 222,
+        minX: 244,
+        maxX: 288,
+        vx: -0.85,
+        r: 17,
+        hp: 3,
+        maxHp: 3,
+        dead: false,
+        isBoss: true
+      });
+
+      sayMichal("Whiskers is on the move! Time your shot!", false);
+
+    }
+
+    resetProjectile();
+  }
+  // Trigger Explosive Red Hydrant Barrel in Stage 1-3
+  function detonateBarrel() {
+    if (!barrel || barrel.exploded) return;
+    barrel.exploded = true;
+    playSfx("boom");
+    score += 250;
+    updateHUD();
+    spawnDebris(barrel.x, barrel.y, "#ef4444", 18);
+    spawnDebris(barrel.x, barrel.y, "#fde047", 14);
+    addPopup("KABOOM! +250", barrel.x, barrel.y - 24, "#fde047");
+    sayMichal("BOOM! Way to go, Rocky!", true);
+
+    wrap.classList.add("hurt");
+    setTimeout(function () { wrap.classList.remove("hurt"); }, 220);
+
+    // Blast destroys nearby blocks & sends King Whiskers flying!
+    blocks.forEach(function (b) {
+      if (b.hp <= 0) return;
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      if (Math.hypot(cx - barrel.x, cy - barrel.y) < 95) {
+        b.hp = 0;
+        spawnDebris(cx, cy, "#d97706", 6);
+      }
+    });
+
+       cats.forEach(function (c) {
+      if (c.dead) return;
+      if (Math.hypot(c.x - barrel.x, (c.y - 16) - barrel.y) < 105) {
+        c.hp = (c.hp || 1) - 2; // TNT deals 2 massive damage to King Whiskers!
+        spawnDebris(c.x, c.y - 16, "#ea580c", 12);
+        if (c.hp <= 0) {
+          c.dead = true;
+          score += c.isBoss ? 500 : 150;
+          addPopup(c.isBoss ? "KING WHISKERS DOWN!" : "MEOW! +150", c.x, c.y - 34, "#fde047");
+        } else {
+          score += 200;
+          addPopup("DIRECT HIT! -2 HP", c.x, c.y - 38, "#fde047");
+        }
+      }
+    });
+    updateHUD();
+  }
+
+  // Circle-vs-Rectangle Collision Helper
+  function circleRectHit(cx, cy, cr, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(cx, rx + rw));
+    const closestY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return (dx * dx + dy * dy) < (cr * cr);
+  }
+
+  function updateSlingshotPhysics() {
+    if (michalBubbleTimer > 0) michalBubbleTimer--;
+    if (michalJumpTimer > 0) michalJumpTimer--;
+
+        // Animate moving bumpers (e.g., patrolling seagull in Stage 1-2)
+    bumpers.forEach(function (bmp) {
+      if (bmp.vy !== 0) {
+        bmp.y += bmp.vy;
+        if (bmp.y < bmp.minY || bmp.y > bmp.maxY) bmp.vy *= -1;
+      }
+    });
+
+    // Animate King Whiskers pacing & hopping along the rooftop in Stage 1-3
+    cats.forEach(function (c) {
+      if (c.dead || !c.isBoss || !c.vx) return;
+      c.x += c.vx;
+      if (c.x <= c.minX || c.x >= c.maxX) {
+        c.vx *= -1;
+      }
+      // Subtle menacing hop while pacing (stays on ground if rooftop collapsed)
+      const roofAlive = blocks.some(function (b) { return b.hp > 0 && b.y === 222; });
+      const groundLevel = roofAlive ? (c.baseY || 222) : groundY;
+      c.y = groundLevel - Math.abs(Math.sin(frameCount * 0.12)) * 6;
+    });
+
+
+    // Animate Michal's tossed golden biscuit when player taps mid-air
+    if (tossedTreat) {
+      tossedTreat.x += tossedTreat.vx;
+      tossedTreat.y += tossedTreat.vy;
+      tossedTreat.life--;
+      if (tossedTreat.life <= 0) tossedTreat = null;
+    }
+
+    // Gravity collapse for floating blocks after lower supports break
+    blocks.forEach(function (b) {
+      if (b.hp <= 0) return;
+      let supported = b.y + b.h >= groundY - 1;
+      if (!supported) {
+        blocks.forEach(function (other) {
+          if (other === b || other.hp <= 0) return;
+          const overlapX = b.x + b.w > other.x + 2 && b.x < other.x + other.w - 2;
+          if (overlapX && Math.abs((b.y + b.h) - other.y) < 5) {
+            supported = true;
+          }
+        });
+      }
+      if (!supported) {
+        b.y = Math.min(groundY - b.h, b.y + 3.2);
+        // Falling blocks squish cats underneath!
+        cats.forEach(function (c) {
+          if (c.dead) return;
+          if (c.x > b.x - 6 && c.x < b.x + b.w + 6 && Math.abs((b.y + b.h) - (c.y - 14)) < 14) {
+            c.dead = true;
+            score += c.isBoss ? 500 : 150;
+            updateHUD();
+            playSfx("cat");
+            spawnDebris(c.x, c.y - 16, "#ea580c", 10);
+            addPopup("BONK! +150", c.x, c.y - 32, "#fde047");
+          }
+        });
+      }
+    });
+
+    if (proj.state === "flying") {
+      proj.trail.push({ x: proj.x, y: proj.y });
+      if (proj.trail.length > 14) proj.trail.shift();
+
+      proj.vy += 0.28; // Gravity arc
+      proj.x += proj.vx;
+      proj.y += proj.vy;
+
+      // Bouncy Life-Ring & Seagull Collisions (Stage 1-2)
+      bumpers.forEach(function (bmp) {
+        const dx = proj.x - bmp.x;
+        const dy = proj.y - bmp.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < proj.r + bmp.r && dist > 0.01) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          proj.x = bmp.x + nx * (proj.r + bmp.r + 1);
+          proj.y = bmp.y + ny * (proj.r + bmp.r + 1);
+          const speed = Math.hypot(proj.vx, proj.vy);
+          const bounceMult = bmp.kind === "ring" ? 1.15 : 0.72;
+          proj.vx = nx * speed * bounceMult;
+          proj.vy = ny * speed * bounceMult;
+          playSfx("boost");
+          if (bmp.kind === "ring") {
+            addPopup("BOING!", bmp.x, bmp.y - 18, "#fde047");
+            sayMichal("Nice bank shot!", true);
+          } else {
+            addPopup("SQUAWK!", bmp.x, bmp.y - 18, "#ffffff");
+          }
+        }
+      });
+
+      // Explosive Barrel Collision (Stage 1-3)
+      if (barrel && !barrel.exploded) {
+        if (Math.hypot(proj.x - barrel.x, proj.y - barrel.y) < proj.r + barrel.r) {
+          detonateBarrel();
+          proj.vx *= 0.4;
+          proj.vy = -3.5;
+        }
+      }
+
+      // Block Collisions
+      blocks.forEach(function (b) {
+        if (b.hp <= 0) return;
+        if (circleRectHit(proj.x, proj.y, proj.r, b.x, b.y, b.w, b.h)) {
+          const speed = Math.hypot(proj.vx, proj.vy);
+          const dmg = proj.boostUsed ? 3 : (speed > 6.5 ? 2 : 1);
+          b.hp -= dmg;
+          playSfx("smash");
+
+          if (b.hp <= 0) {
+            score += 50;
+            updateHUD();
+            const matColor = b.mat === "glass" ? "#bae6fd" : (b.mat === "stone" ? "#94a3b8" : "#d97706");
+            spawnDebris(b.x + b.w / 2, b.y + b.h / 2, matColor, 8);
+            addPopup("+50", b.x + b.w / 2, b.y - 6, "#ffffff");
+            // Boosted Rocky smashes right through weak blocks without losing much speed!
+            proj.vx *= proj.boostUsed ? 0.84 : 0.56;
+            proj.vy *= 0.72;
+          } else {
+            // Deflect off sturdy stone/wood block
+            proj.vx *= -0.45;
+            proj.vy *= 0.65;
+            addPopup("CRACK!", b.x + b.w / 2, b.y - 6, "#fde047");
+          }
+        }
+      });
+
+            // Stray Cats & 3-HP King Whiskers Boss Collisions
+      cats.forEach(function (c) {
+        if (c.dead) return;
+        if (Math.hypot(proj.x - c.x, proj.y - (c.y - 16)) < proj.r + c.r) {
+          const dmg = proj.boostUsed ? 2 : 1;
+          c.hp = (c.hp || 1) - dmg;
+          playSfx("cat");
+          spawnDebris(c.x, c.y - 16, "#ea580c", 10);
+
+          if (c.hp <= 0) {
+            c.dead = true;
+            score += c.isBoss ? 500 : 150;
+            addPopup(c.isBoss ? "KING WHISKERS DOWN!" : "GOTCHA! +150", c.x, c.y - 34, "#fde047");
+            sayMichal("Get 'em, Rocky!", true);
+            proj.vx *= 0.65;
+          } else {
+            score += 100;
+            addPopup("BOSS -" + dmg + " HP!", c.x, c.y - 38, "#fde047");
+            sayMichal("He's still standing! Hit him again!", true);
+            // Bounce Rocky back so he can't multi-hit on the same frame
+            proj.vx = -Math.abs(proj.vx) * 0.55;
+            proj.vy = -4.2;
+          }
+          updateHUD();
+        }
+      });
+
+      // Ground bounce & off-screen bounds
+      if (proj.y + proj.r >= groundY) {
+        proj.y = groundY - proj.r;
+        proj.vy *= -0.42;
+        proj.vx *= 0.72;
+        if (Math.abs(proj.vy) < 1.1 && Math.abs(proj.vx) < 0.8) {
+          proj.state = "settling";
+          proj.settleTimer = 36;
+        }
+      }
+
+      if (proj.x > canvas.width + 24 || proj.x < -24) {
+        proj.state = "settling";
+        proj.settleTimer = 24;
+      }
+    } else if (proj.state === "settling") {
+      proj.settleTimer--;
+      if (proj.settleTimer <= 0) {
+        evaluateTurnEnd();
+      }
+    }
+  }
+
+  function evaluateTurnEnd() {
+    const remainingCats = cats.filter(function (c) { return !c.dead; }).length;
+
+    if (remainingCats === 0) {
+      // Bonus points for unused shots!
+      score += shotsLeft * 100;
+      updateHUD();
+
+      if (world < 3) {
+        stageGagActive = true;
+        stageGagTick = 0;
+        stagePooDropped = false;
+        playSfx("bonus");
+      } else {
+        cookieJar.rescued = true;
+        finaleActive = true;
+        finaleTick = 0;
+        finalePooDropped = false;
+        michalRunX = 34;
+        playSfx("bonus");
+      }
+      return;
+    }
+
+    if (shotsLeft > 0) {
+      sayMichal("Try another angle, boy!", false);
+      resetProjectile();
+    } else {
+      // Out of shots with cats remaining -> Retry screen
+      running = false;
+      stopMusic();
+      document.getElementById("endBadge").textContent = "Out of Launches!";
+      document.getElementById("endTitle").textContent = "Try Again, Team!";
+      document.getElementById("endSub").textContent = "King Whiskers' gang is still holding onto Michal's cookie jar! Aim for weak supports and tap mid-air to boost.";
+      document.getElementById("finalScoreVal").textContent = score;
+      document.getElementById("finalWorldVal").textContent = "1-" + world;
+      endOverlay.classList.remove("hidden");
+    }
+  }
+  // Draw Southsea Seafront Scene, Slingshot, Michal, Forts & Super Rocky
+  function drawWorldScene() {
+    // Stage-specific Southsea sky & backdrop
+    if (world === 1) {
+      // Sunny Southsea Pier Sky
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Solent sea horizon
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, 240, canvas.width, 46);
+
+      // Fluffy clouds
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath();
+      ctx.arc(68, 48, 15, 0, Math.PI * 2);
+      ctx.arc(84, 45, 19, 0, Math.PI * 2);
+      ctx.arc(102, 48, 14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (world === 2) {
+      // Breezy Golden-Hour Seafront Arcade
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "#0ea5e9");
+      grad.addColorStop(0.65, "#bae6fd");
+      grad.addColorStop(1, "#fef08a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0369a1";
+      ctx.fillRect(0, 246, canvas.width, 40);
+    } else {
+      // Sunset King Whiskers' Cookie Fortress
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "#312e81");
+      grad.addColorStop(0.55, "#be123c");
+      grad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Wooden Pier / Stone Promenade Ground
+    ctx.fillStyle = world === 1 ? "#92400e" : "#475569";
+    ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+    ctx.fillStyle = world === 1 ? "#b45309" : "#94a3b8";
+    ctx.fillRect(0, groundY, canvas.width, 7);
+
+    // Back fork of the Wooden Slingshot
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sling.x + 5, groundY);
+    ctx.lineTo(sling.x + 5, sling.y + 14);
+    ctx.lineTo(sling.x + 12, sling.y - 4);
+    ctx.stroke();
+
+    // Elastic Slingshot Band (back strand) & Dotted Aiming Trajectory Arc
+    if (proj.state === "aiming" && dragStart && dragCurrent) {
+      ctx.strokeStyle = "#e11d48";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sling.x + 12, sling.y - 2);
+      ctx.lineTo(proj.x, proj.y);
+      ctx.stroke();
+
+     // Dotted trajectory preview dots (uses true aim vector so high arcs work!)
+      const simVx = (proj.aimVx !== undefined ? proj.aimVx : (sling.x - proj.x) * 0.24);
+      const simVy = (proj.aimVy !== undefined ? proj.aimVy : (sling.y - proj.y) * 0.24);
+
+      ctx.fillStyle = "#ffffff";
+      for (let step = 1; step <= 11; step++) {
+        const t = step * 3;
+        const dotX = proj.x + simVx * t;
+        const dotY = proj.y + simVy * t + 0.5 * 0.28 * t * t;
+        if (dotY > groundY) break;
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, Math.max(1.5, 3.2 - step * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+       // Draw Michal standing beside the slingshot & physically pulling the pouch back!
+    if (!finaleActive) {
+      const jumpOffset = michalJumpTimer > 0 ? -Math.sin((michalJumpTimer / 26) * Math.PI) * 10 : 0;
+      drawMichal(28, groundY + jumpOffset, {
+        shocked: shotsLeft === 0 && proj.state === "ready",
+        holdingJar: false,
+        facing: 1,
+        scale: 0.92,
+        isAiming: proj.state === "aiming",
+        pouchX: proj.x - 6,
+        pouchY: proj.y
+      });
+
+      // Crisp floating "MICHAL" label above her head (hides briefly when her speech bubble pops up)
+      if (michalBubbleTimer <= 0) {
+        ctx.save();
+        ctx.font = "800 8px sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.8)";
+        ctx.lineWidth = 2.5;
+        ctx.strokeText("MICHAL", 28, groundY + jumpOffset - 71);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("MICHAL", 28, groundY + jumpOffset - 71);
+        ctx.restore();
+      }
+
+
+
+      // Michal's Speech Bubble Callout
+      if (michalBubbleTimer > 0 && michalBubble) {
+        ctx.save();
+        ctx.font = "800 9px sans-serif";
+        const textW = ctx.measureText(michalBubble).width;
+        const boxW = Math.max(82, textW + 16);
+        const bx = 8;
+        const by = 176;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        drawRoundedBox(bx, by, boxW, 24, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(26, by + 24);
+        ctx.lineTo(31, by + 31);
+        ctx.lineTo(36, by + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.fillText(michalBubble, bx + boxW / 2, by + 15);
+        ctx.restore();
+      }
+    }
+
+    // Draw Bouncy Life-Rings & Patrolling Seagulls (Stage 1-2)
+    bumpers.forEach(function (bmp) {
+      ctx.save();
+      ctx.translate(bmp.x, bmp.y);
+      if (bmp.kind === "ring") {
+        // Red & white striped life-ring
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, bmp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e11d48";
+        for (let q = 0; q < 4; q++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, bmp.r, q * Math.PI / 2 - 0.35, q * Math.PI / 2 + 0.35);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(0, 0, bmp.r * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Flapping Southsea Seagull
+        const flap = Math.sin(frameCount * 0.25) * 6;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Wings
+        ctx.beginPath();
+        ctx.moveTo(-4, -2);
+        ctx.quadraticCurveTo(-12, -14 + flap, -18, -4 + flap);
+        ctx.moveTo(4, -2);
+        ctx.quadraticCurveTo(12, -14 + flap, 18, -4 + flap);
+        ctx.stroke();
+
+        // Yellow beak
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(-12, -1);
+        ctx.lineTo(-18, 1);
+        ctx.lineTo(-12, 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Draw Destructible Fort Blocks
+    blocks.forEach(function (b) {
+      if (b.hp <= 0) return;
+      if (b.mat === "glass") {
+        ctx.fillStyle = "rgba(186, 230, 253, 0.78)";
+        ctx.strokeStyle = "#0284c7";
+      } else if (b.mat === "stone") {
+        ctx.fillStyle = b.hp >= 3 ? "#64748b" : "#94a3b8";
+        ctx.strokeStyle = "#1e293b";
+      } else if (b.mat === "wood") {
+        ctx.fillStyle = b.hp >= 2 ? "#b45309" : "#d97706";
+        ctx.strokeStyle = "#451a03";
+      } else {
+        ctx.fillStyle = "#d97706";
+        ctx.strokeStyle = "#78350f";
+      }
+      ctx.lineWidth = 1.6;
+      drawRoundedBox(b.x, b.y, b.w, b.h, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Draw Explosive Red Fire-Hydrant Barrel (Stage 1-3)
+    if (barrel && !barrel.exploded) {
+      ctx.save();
+      ctx.translate(barrel.x, barrel.y);
+      ctx.fillStyle = "#e11d48";
+      ctx.strokeStyle = "#881337";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(-11, -14, 22, 28, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fde047";
+      ctx.font = "800 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TNT", 0, 3);
+      ctx.restore();
+    }
+
+    // Draw Stolen Cookie Jar on King Whiskers' Fortress (Stage 1-3)
+    if (world === 3 && !cookieJar.rescued) {
+      drawCookieJar(cookieJar.x, cookieJar.y, 0.92);
+    }
+
+       // Draw Stray Kittens & King Whiskers Boss (with floating Boss HP bar!)
+    cats.forEach(function (c) {
+      if (c.dead) return;
+      drawKingWhiskers(c.x, c.y, frameCount, c.isBoss ? 0.92 : 0.62, c.isBoss);
+
+      if (c.isBoss) {
+        const maxHp = c.maxHp || 3;
+        const curHp = Math.max(0, c.hp || 1);
+        const barW = 36;
+        const barH = 5;
+        const bx = c.x - barW / 2;
+        const by = c.y - 62;
+
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(bx, by, barW * (curHp / maxHp), barH);
+      }
+    });
+    
+
+    // Draw Michal's Tossed Golden Biscuit (when player taps mid-air)
+    if (tossedTreat) {
+      ctx.save();
+      ctx.translate(tossedTreat.x, tossedTreat.y);
+      ctx.rotate(frameCount * 0.3);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 1.4;
+      drawRoundedBox(-6, -3, 12, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Flight trail dots behind Super Rocky
+    proj.trail.forEach(function (pt, idx) {
+      ctx.fillStyle = proj.boostUsed ? "rgba(253, 224, 71, 0.75)" : "rgba(255, 255, 255, 0.65)";
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, (idx / proj.trail.length) * 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw Super Rocky (in Slingshot / Mid-Air / Stage-Clear Gag / Grand Finale)
+    if (stageGagActive) {
+      if (stagePooDropped) {
+        drawPooEmoji(238, groundY, 0.95);
+      }
+      drawRocky(206, groundY, {
+        pose: stageGagTick >= 45 && stageGagTick < 95 ? "squat" : "front",
+        stare: stageGagTick < 95,
+        tongue: stageGagTick >= 95,
+        tick: stageGagTick,
+        scale: 0.96,
+        cape: true
+      });
+    } else if (finaleActive) {
+      if (finalePooDropped) {
+        const popScale = Math.min(1.06, (finaleTick - 135) * 0.12);
+        drawPooEmoji(218, groundY, popScale);
+      }
+      drawRocky(184, groundY, {
+        pose: finaleTick >= 95 && finaleTick < 165 ? "squat" : "front",
+        stare: finaleTick >= 45 && finaleTick < 165,
+        tongue: finaleTick >= 165,
+        tick: finaleTick,
+        scale: 1.04,
+        cape: true
+      });
+    } else {
+      const flightAngle = proj.state === "flying" ? Math.atan2(proj.vy, proj.vx) * 0.45 : 0;
+      drawRocky(proj.x, proj.y + 13, {
+        pose: "side",
+        stare: false,
+        tongue: false,
+        tick: proj.state === "flying" ? frameCount : 0,
+        scale: proj.boostUsed ? 0.96 : 0.84,
+        facing: 1,
+        cape: true,
+        angle: flightAngle
+      });
+    }
+
+    // Front fork of Wooden Slingshot + Front Elastic Band
+    if (proj.state === "aiming") {
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sling.x - 8, sling.y - 2);
+      ctx.lineTo(proj.x, proj.y);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sling.x, groundY);
+ctx.lineTo(sling.x, sling.y + 14);
+ctx.lineTo(sling.x - 9, sling.y - 4);
+ctx.stroke();
+}
+  // Stage-Clear Sequence (Stages 1-1 & 1-2):
+  // Rocky faces the camera in the rubble, squats in his cape, drops a smiling poo emoji,
+  // and holds a quick blep while Michal cheers from the slingshot!
+  function updateStageGag() {
+    stageGagTick++;
+
+    if (!stagePooDropped && stageGagTick >= 65) {
+      stagePooDropped = true;
+      playSfx("plop");
+    }
+    if (stageGagTick === 95) {
+      playSfx("blep");
+    }
+
+    if (stageGagTick >= 165) {
+      stageGagActive = false;
+      running = false;
+      popups = [];
+
+      const nextW = world + 1;
+      document.getElementById("levelBadge").textContent = "Stage 1-" + world + " Clear";
+      document.getElementById("levelTitle").textContent = "Decoy Tin!";
+      document.getElementById("levelSub").textContent = world === 1
+        ? "Only an empty biscuit tin! Rocky left his calling card while Michal wheels the slingshot to the Windy Seafront."
+        : "Another decoy! Rocky left his signature greeting and marches on to King Whiskers' Cookie Fortress!";
+      document.getElementById("lvlScoreVal").textContent = score;
+      document.getElementById("lvlShotsVal").textContent = shotsLeft;
+      nextLevelBtn.textContent = "Start Stage 1-" + nextW;
+      levelOverlay.classList.remove("hidden");
+    }
+  }
+
+  // Grand Finale Sequence (End of Stage 1-3):
+  // 0–95: Michal runs across the pier holding her rescued cookie jar & calls "My superhero, Rocky!"
+  // 95–165: Rocky turns to camera in his cape, squats & drops the smiling poo emoji
+  // 165–465 (FULL 5 SECONDS at 60fps): Freeze-frame with Rocky's tongue out & Michal in shock!
+  function updateGrandFinale() {
+    finaleTick++;
+
+    // Michal runs forward from the slingshot to join Rocky with her cookie jar
+    if (michalRunX < 262) {
+      michalRunX = Math.min(262, michalRunX + 2.8);
+    }
+
+    const isShocked = finaleTick >= 135;
+    drawMichal(michalRunX, groundY, {
+      shocked: isShocked,
+      holdingJar: true,
+      facing: -1,
+      scale: 0.96
+    });
+
+    // Michal's speech bubble during the opening beat
+    if (finaleTick < 120) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(112, 152, 184, 30, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(246, 182);
+      ctx.lineTo(254, 192);
+      ctx.lineTo(260, 182);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("My superhero, Rocky!", 204, 171);
+      ctx.restore();
+    }
+
+    if (!finalePooDropped && finaleTick >= 135) {
+      finalePooDropped = true;
+      playSfx("plop");
+    }
+
+    if (finaleTick === 165) {
+      playSfx("blep");
+    }
+
+    // Hold the tongue-out + poo emoji + shocked Michal scene for 5 full seconds (300 frames)
+    if (finaleTick >= 465) {
+      finaleActive = false;
+      running = false;
+      popups = [];
+      document.getElementById("endBadge").textContent = "The End";
+      document.getElementById("endTitle").textContent = "Super Boy Forever!";
+      document.getElementById("endSub").textContent = "Rocky & Michal defeated King Whiskers, saved the cookie jar, and left a signature superhero greeting!";
+      document.getElementById("finalScoreVal").textContent = score;
+      document.getElementById("finalWorldVal").textContent = "1-3";
+      endOverlay.classList.remove("hidden");
+    }
+  }
+  // Pointer Coordinate Helper (accounts for responsive CSS scaling)
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  // 1-Finger Drag-to-Aim + Tap-Mid-Air-for-Michal's-Treat-Boost Controls
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (introActive) {
+      introActive = false;
+      startCurrentWorld();
+      return;
+    }
+    if (!running || stageGagActive || finaleActive) return;
+
+    // Mid-air tap triggers Michal's Golden Biscuit Speed Boost!
+    if (proj.state === "flying" && !proj.boostUsed) {
+      proj.boostUsed = true;
+      proj.vx *= 1.48;
+      proj.vy -= 1.8;
+      tossedTreat = { x: 42, y: 230, vx: (proj.x - 42) / 10, vy: (proj.y - 230) / 10, life: 10 };
+      playSfx("boost");
+      addPopup("TREAT BOOST!", proj.x, proj.y - 20, "#fde047");
+      sayMichal("Catch the treat, boy!", true);
+      updateHUD();
+      return;
+    }
+
+    if (proj.state === "ready" && shotsLeft > 0) {
+      const pt = getCanvasCoords(e);
+      dragStart = pt;
+      dragCurrent = pt;
+      proj.state = "aiming";
+      canvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+      canvas.addEventListener("pointermove", function (e) {
+    if (proj.state !== "aiming" || !dragStart) return;
+    e.preventDefault();
+    const pt = getCanvasCoords(e);
+    dragCurrent = pt;
+
+    let dx = pt.x - dragStart.x;
+    let dy = pt.y - dragStart.y;
+
+    // Prevent pulling forward past the slingshot post
+    if (dx > -6) dx = -6;
+
+    const dist = Math.hypot(dx, dy);
+    const maxPull = 72;
+    if (dist > maxPull) {
+      dx = (dx / dist) * maxPull;
+      dy = (dy / dist) * maxPull;
+    }
+
+    // Store true aim velocity from full drag (allows steep high-arc shots!)
+    proj.aimVx = -dx * 0.24;
+    proj.aimVy = -dy * 0.24;
+
+    // Visually clamp Rocky's pouch height above the pier floor
+    proj.x = sling.x + dx;
+    proj.y = Math.min(groundY - proj.r - 14, sling.y + dy);
+  });
+
+  function releaseSlingshot(e) {
+    if (proj.state !== "aiming") return;
+    if (e) e.preventDefault();
+
+    const simVx = proj.aimVx || 0;
+    const simVy = proj.aimVy || 0;
+    const launchSpeed = Math.hypot(simVx, simVy);
+
+    if (launchSpeed < 2.6) {
+      resetProjectile();
+      dragStart = null;
+      dragCurrent = null;
+      return;
+    }
+
+    proj.y = Math.min(proj.y, groundY - proj.r - 14);
+    proj.vx = simVx;
+    proj.vy = simVy;
+    proj.state = "flying";
+    shotsLeft--;
+    dragStart = null;
+    dragCurrent = null;
+    playSfx("launch");
+    updateHUD();
+  }
+
+
+
+  canvas.addEventListener("pointerup", releaseSlingshot);
+  canvas.addEventListener("pointercancel", releaseSlingshot);
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  let loopRunning = false;
+
+  function ensureLoop() {
+    if (!loopRunning) {
+      loopRunning = true;
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function startCurrentWorld() {
+    popups = [];
+    particles = [];
+    buildWorld(world);
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    ensureLoop();
+  }
+
+  function startNewGame() {
+    world = 1;
+    score = 0;
+    popups = [];
+    particles = [];
+
+    introActive = true;
+    introTick = 0;
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    ensureLoop();
+  }
+
+  startBtn.addEventListener("click", startNewGame);
+  nextLevelBtn.addEventListener("click", function () {
+    world++;
+    startCurrentWorld();
+  });
+  restartBtn.addEventListener("click", startNewGame);
+
+  function loop() {
+    if (!running) {
+      loopRunning = false;
+      return;
+    }
+    frameCount++;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (introActive) {
+      updateAndDrawIntro();
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (!stageGagActive && !finaleActive) {
+      updateSlingshotPhysics();
+    }
+
+    if (!running) {
+      loopRunning = false;
+      return;
+    }
+
+    drawWorldScene();
+
+    if (stageGagActive) {
+      updateStageGag();
+      if (!running) {
+        loopRunning = false;
+        return;
+      }
+    } else if (finaleActive) {
+      updateGrandFinale();
+      if (!running) {
+        loopRunning = false;
+        return;
+      }
+    }
+
+    // Destruction debris particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.25;
+      pt.life--;
+      if (pt.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+
+    // Floating score & reaction popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 0.9;
+      p.alpha -= 0.022;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = "800 12px sans-serif";
+      ctx.fillStyle = p.color;
+      ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
+
+
