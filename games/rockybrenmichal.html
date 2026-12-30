@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Super Rocky, Michal &amp; Bren: Southsea Rescue</title>
+<style>
+  :root {
+    --bg-sky-top: #0284c7;
+    --bg-sky-bot: #bae6fd;
+    --card-white: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #e11d48;
+    --accent-dark: #9f1239;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --border: #fda4af;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+  }
+
+  .game-wrap {
+    width: 310px;
+    height: 430px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bot) 100%);
+    border: 2px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform-origin: center center;
+    touch-action: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .game-wrap.hurt {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.55), 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .hud {
+    height: 44px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #fecdd3;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pill {
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 999px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 2px 6px rgba(159, 18, 57, 0.08);
+    white-space: nowrap;
+  }
+
+  .pill span.val {
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sound-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #fecdd3;
+    background: var(--card-white);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+  }
+
+  .sound-btn:active {
+    transform: scale(0.92);
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .control-bar {
+    height: 48px;
+    padding: 0 8px;
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #fecdd3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 6;
+    flex-shrink: 0;
+  }
+
+  .act-btn {
+    flex: 1;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid #fda4af;
+    background: #fff1f2;
+    color: #9f1239;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+
+  .act-btn:active {
+    transform: scale(0.94);
+    background: #ffe4e6;
+  }
+
+  .act-btn.primary {
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    border: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 241, 242, 0.97) 0%, rgba(255, 228, 230, 0.97) 100%);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .badge {
+    background: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fb7185;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+  }
+
+  .title {
+    font-size: 17.5px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin-bottom: 9px;
+    max-width: 268px;
+  }
+
+  .rules-card {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 7px 9px;
+    margin-bottom: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 4px 14px rgba(159, 18, 57, 0.08);
+  }
+
+  .rule-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rule-icon {
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    background: #ffe4e6;
+    border: 1px solid #fb7185;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #9f1239;
+    flex-shrink: 0;
+  }
+
+  .stats-box {
+    width: 100%;
+    background: var(--card-white);
+    border: 1px solid #fecdd3;
+    border-radius: 13px;
+    padding: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-num {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+
+  .stat-lbl {
+    font-size: 8.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(159, 18, 57, 0.32);
+    transition: transform 0.12s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" src="rockybrenandmichal.mp3" loop preload="auto"></audio>
+
+<div class="game-wrap" id="gameWrap">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">STAGE <span class="val" id="hudWorld">1-1</span></div>
+      <div class="pill">SCORE <span class="val" id="hudScore">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill">HEARTS <span class="val" id="hudHearts">&#9829;&#9829;&#9829;</span></div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game" width="310" height="338"></canvas>
+
+    <!-- Start Screen Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="badge">Southsea Action Rescue</div>
+      <div class="title">Bren, Michal &amp; Rocky</div>
+      <div class="subtitle">King Whiskers' gang ambushed Michal on Southsea Seafront! Sprint as Bren &amp; Super Rocky to fight past the cats and rescue her!</div>
+      <div class="rules-card">
+        <div class="rule-row">
+          <div class="rule-icon">&#8593;</div>
+          <div><b>JUMP (Swipe Up):</b> Leap over pier gaps, barrels &amp; gulls</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">&#9733;</div>
+          <div><b>ROCKY CHARGE (Swipe Down):</b> Smash through wooden barricades</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-icon">&#9889;</div>
+          <div><b>BREN PUNCH (Tap):</b> Knock out alley cats &amp; King Whiskers!</div>
+        </div>
+      </div>
+      <button class="btn" id="startBtn" type="button">Watch Intro &amp; Sprint</button>
+    </div>
+
+    <!-- Stage Clear Overlay -->
+    <div class="overlay hidden" id="levelOverlay">
+      <div class="badge" id="levelBadge">Stage 1-1 Clear</div>
+      <div class="title" id="levelTitle">Path Cleared!</div>
+      <div class="subtitle" id="levelSub">King Whiskers fled toward Clarence Pier! Rocky left his calling card before chasing after him.</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="lvlScoreVal">0</div>
+          <div class="stat-lbl">Rescue Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="lvlDistVal">100%</div>
+          <div class="stat-lbl">Stage Progress</div>
+        </div>
+      </div>
+      <button class="btn" id="nextLevelBtn" type="button">Next Stage</button>
+    </div>
+
+    <!-- The End Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="badge" id="endBadge">The End</div>
+      <div class="title" id="endTitle">True Love &amp; Super Boy!</div>
+      <div class="subtitle" id="endSub">Bren saved Michal, shared a romantic kiss on Southsea Pier, and Rocky left his signature superhero greeting!</div>
+      <div class="stats-box">
+        <div class="stat-item">
+          <div class="stat-num" id="finalScoreVal">0</div>
+          <div class="stat-lbl">Rescue Points</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="finalWorldVal">1-3</div>
+          <div class="stat-lbl">Stages Clear</div>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <div class="control-bar">
+    <button class="act-btn" id="btnJump" type="button">&#8593; JUMP</button>
+    <button class="act-btn" id="btnRocky" type="button">&#9733; ROCKY</button>
+    <button class="act-btn primary" id="btnPunch" type="button">&#9889; PUNCH</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const wrap = document.getElementById("gameWrap");
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const hudWorld = document.getElementById("hudWorld");
+  const hudScore = document.getElementById("hudScore");
+  const hudHearts = document.getElementById("hudHearts");
+  const soundBtn = document.getElementById("soundBtn");
+  const bgMusic = document.getElementById("bgMusic");
+  bgMusic.volume = 0.15;
+
+  const startOverlay = document.getElementById("startOverlay");
+  const levelOverlay = document.getElementById("levelOverlay");
+  const endOverlay = document.getElementById("endOverlay");
+
+  const startBtn = document.getElementById("startBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const btnJump = document.getElementById("btnJump");
+  const btnRocky = document.getElementById("btnRocky");
+  const btnPunch = document.getElementById("btnPunch");
+
+  function fitFrame() {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    if (ww > 0 && wh > 0) {
+      const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.transform = "scale(" + scale + ")";
+    } else {
+      wrap.style.transform = "";
+    }
+  }
+  window.addEventListener("resize", fitFrame);
+  fitFrame();
+
+  let running = false;
+  let world = 1; // 1 = Southsea Promenade, 2 = Clarence Pier Boardwalk, 3 = Harbour Boss Showdown
+  let score = 0;
+  let lives = 3;
+  let frameCount = 0;
+  let scrollX = 0;
+  let stageDist = 0;
+  let stageGoal = 1800;
+
+  let popups = [];
+  let particles = [];
+  let hearts = [];
+  let entities = []; // Obstacles, cats, crates, gulls, treats
+  let boss = null;   // Stage 1-3 King Whiskers Boss
+
+  // Cutscene & Finale States
+  let introActive = false;
+  let introTick = 0;
+
+  let stageGagActive = false;
+  let stageGagTick = 0;
+  let stagePooDropped = false;
+
+  let finaleActive = false;
+  let finaleTick = 0;
+  let finalePooDropped = false;
+  let brenFinaleX = 40;
+  let michalFinaleX = 240;
+
+  const groundY = 282;
+
+  // Player Hero: Bren & Companion: Super Rocky
+  const bren = {
+    x: 56,
+    y: groundY,
+    vy: 0,
+    grounded: true,
+    punchTimer: 0,
+    invulnTimer: 0
+  };
+
+  const rocky = {
+    x: 26,
+    y: groundY,
+    chargeTimer: 0,
+    chargeX: 26
+  };
+
+  // Audio Engine
+  let audioCtx = null;
+  let soundOn = true;
+
+  function initAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {}
+  }
+
+  function startMusic() {
+    if (soundOn && bgMusic) {
+      bgMusic.play().catch(function () {});
+    }
+  }
+
+  function stopMusic() {
+    if (bgMusic) {
+      bgMusic.pause();
+    }
+  }
+
+  function playSfx(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    if (kind === "jump") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (kind === "punch" || kind === "charge") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(kind === "charge" ? 380 : 280, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === "charge" ? 820 : 120, now + 0.14);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (kind === "hit" || kind === "cat") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(kind === "cat" ? 540 : 180, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === "cat" ? 880 : 75, now + 0.13);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "hurt") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.27);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } else if (kind === "bonus") {
+      [392.00, 493.88, 587.33, 783.99].forEach(function (f, i) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + i * 0.06;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } else if (kind === "kiss") {
+      [523.25, 659.25, 783.99, 1046.50].forEach(function (f, i) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = now + i * 0.08;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.065, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    } else if (kind === "plop") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.12);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (kind === "blep") {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(783.99, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+
+  soundBtn.addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.style.opacity = soundOn ? "1" : "0.45";
+    if (soundOn && running) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
+  });
+
+  function updateHUD() {
+    hudWorld.textContent = "1-" + world;
+    hudScore.textContent = score;
+    let hStr = "";
+    for (let i = 0; i < Math.max(0, lives); i++) hStr += "\u2665";
+    hudHearts.textContent = hStr || "0";
+  }
+
+  function addPopup(text, x, y, color) {
+    popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
+  }
+
+  function spawnDebris(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 5.2,
+        vy: -Math.random() * 4.5 - 1,
+        size: 3 + Math.random() * 3.5,
+        color: color,
+        life: 26 + Math.floor(Math.random() * 14)
+      });
+    }
+  }
+
+  function drawRoundedBox(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawHeart(x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.fillStyle = "#e11d48";
+    ctx.beginPath();
+    ctx.moveTo(0, 3);
+    ctx.bezierCurveTo(-5, -2, -10, 2, 0, 10);
+    ctx.bezierCurveTo(10, 2, 5, -2, 0, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  // Custom Rottweiler Renderer (Rocky + Crimson Superhero Cape)
+  function drawRocky(x, y, options) {
+    const opts = options || {};
+    const pose = opts.pose || "front"; // "front", "squat", "side"
+    const stare = !!opts.stare;
+    const tongue = !!opts.tongue;
+    const tick = opts.tick || 0;
+    const scale = opts.scale || 1;
+    const facing = opts.facing || 1;
+    const cape = opts.cape !== false;
+    const angle = opts.angle || 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (angle) ctx.rotate(angle);
+    ctx.scale(scale * facing, scale);
+
+    const black = "#18181b";
+    const blackHi = "#27272a";
+    const tan = "#c27038";
+    const tanLight = "#d98a4e";
+    const wag = Math.sin(tick * 0.25) * 3.5;
+    const capeWave = Math.sin(tick * 0.28) * 3.5;
+
+    if (pose === "side") {
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(4, -27);
+        ctx.quadraticCurveTo(-14, -31 + capeWave * 0.5, -28, -23 + capeWave);
+        ctx.lineTo(-24, -13 + capeWave * 0.7);
+        ctx.quadraticCurveTo(-10, -17, 4, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(-16, -22 + wag * 0.4, 5, 3.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(-15, -28, 30, 18, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(8, -24, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.arc(11, -18, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const stride = Math.sin(tick * 0.42) * 4.2;
+      [[-9 - stride, -11], [9 + stride, -11]].forEach(function (leg) {
+        ctx.fillStyle = black;
+        drawRoundedBox(leg[0] - 3.5, leg[1], 7, 11, 3);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(leg[0] - 3.5, leg[1] + 6, 7.5, 5, 2.5);
+        ctx.fill();
+      });
+
+      ctx.save();
+      ctx.translate(13, -31);
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(9, 3, 7.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(2, 4.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(15.5, 1, 2.8, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(5, -6.5, 2.2, 1.4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.arc(6.5, -3, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(7.1, -3.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = blackHi;
+      ctx.beginPath();
+      ctx.moveTo(-4, -8);
+      ctx.lineTo(-11, 4);
+      ctx.lineTo(-2, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const squatOffset = pose === "squat" ? 7 : 0;
+
+      if (cape) {
+        ctx.fillStyle = "#e11d48";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-12, -25 + squatOffset * 0.6);
+        ctx.lineTo(-20 - capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.quadraticCurveTo(0, -3 + squatOffset * 0.4, 20 + capeWave * 0.4, -6 + squatOffset * 0.4);
+        ctx.lineTo(12, -25 + squatOffset * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(13 + wag * 0.4, -14 + squatOffset, 4.5, 3, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = black;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 15.5, 15 - squatOffset * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -20 + squatOffset * 0.7, 5, 4.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(6.5, -20 + squatOffset * 0.7, 5, 4.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(0, -16 + squatOffset * 0.7, 3.4, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (cape) {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, -23 + squatOffset * 0.7, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      [-8.5, 8.5].forEach(function (lx) {
+        ctx.fillStyle = black;
+        drawRoundedBox(lx - 3.6, -13 + squatOffset * 0.5, 7.2, 13 - squatOffset * 0.5, 3.2);
+        ctx.fill();
+        ctx.fillStyle = tan;
+        drawRoundedBox(lx - 3.8, -5.5, 7.6, 5.5, 2.8);
+        ctx.fill();
+      });
+
+      ctx.save();
+      ctx.translate(0, -34 + squatOffset);
+
+      ctx.fillStyle = blackHi;
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-11, -9);
+      ctx.lineTo(-19, 3);
+      ctx.lineTo(-10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(11, -9);
+      ctx.lineTo(19, 3);
+      ctx.lineTo(10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = black;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = tan;
+      ctx.beginPath();
+      ctx.ellipse(-7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, 4.5, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5.5, 8.2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(0, 10.5, 4.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = tanLight;
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -5.8, 2.5, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(5.5, -5.8, 2.5, 1.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const eyeR = stare ? 2.9 : 2.2;
+      [-5.5, 5.5].forEach(function (ex) {
+        if (stare) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(ex, -2, eyeR + 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#5c2808";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -2, eyeR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.7, -2.7, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(0, 2.8, 3.8, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 7.2);
+      ctx.quadraticCurveTo(0, tongue ? 10.5 : 8.5, 4.5, 7.2);
+      ctx.stroke();
+
+      if (tongue) {
+        const blep = Math.sin(tick * 0.35) * 0.8;
+        ctx.fillStyle = "#fb7185";
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-2.8, 8.2);
+        ctx.lineTo(-2.8, 13.5 + blep);
+        ctx.arc(0, 13.5 + blep, 2.8, Math.PI, 0, true);
+        ctx.lineTo(2.8, 8.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, 8.6);
+        ctx.lineTo(0, 13 + blep);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // Glossy smiling poo emoji
+  function drawPooEmoji(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const brownMid = "#7c3f16";
+    const brownHi = "#9a5221";
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.6;
+
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = brownHi;
+    ctx.beginPath();
+    ctx.ellipse(0, -10.5, 9.8, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = brownMid;
+    ctx.beginPath();
+    ctx.moveTo(-6, -14);
+    ctx.quadraticCurveTo(-5, -21, 2, -23.5);
+    ctx.quadraticCurveTo(1, -19, 6, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath();
+    ctx.arc(-3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.arc(3.5, -9.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#291204";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -6.2, 3.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Cookie Jar
+  function drawCookieJar(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    ctx.fillStyle = "rgba(224, 242, 254, 0.88)";
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 1.6;
+    drawRoundedBox(-10, -22, 20, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6.5, -18);
+    ctx.lineTo(-6.5, -5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#d97706";
+    [[-4, -6], [4, -6], [0, -11], [-4, -15], [4, -15]].forEach(function (b) {
+      ctx.beginPath();
+      ctx.arc(b[0], b[1], 3.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#e11d48";
+    ctx.strokeStyle = "#881337";
+drawRoundedBox(-11, -26, 22, 5, 2.5);
+ctx.fill();
+ctx.stroke();
+ctx.restore();
+}
+  // Hand helper with manicured crimson nails
+  function drawManicuredHand(hx, hy, angle, skinColor, nailColor) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(angle);
+
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 2.3, 1.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    [
+      { fx: 1.5, fy: -1.1, ang: -0.25 },
+      { fx: 2.0, fy: 0.0, ang: 0.0 },
+      { fx: 1.5, fy: 1.1, ang: 0.25 }
+    ].forEach(function (f) {
+      ctx.save();
+      ctx.translate(f.fx, f.fy);
+      ctx.rotate(f.ang);
+
+      ctx.fillStyle = skinColor;
+      ctx.beginPath();
+      ctx.ellipse(0.6, 0, 1.1, 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = nailColor;
+      ctx.beginPath();
+      ctx.ellipse(1.55, 0, 0.72, 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // Michal (Center-parted long brunette hair, black glasses, office uniform, red lipstick & nails)
+  function drawMichal(x, y, options) {
+    const opts = options || {};
+    const shocked = !!opts.shocked;
+    const kissing = !!opts.kissing;
+    const holdingJar = !!opts.holdingJar;
+    const facing = opts.facing || 1;
+    const scale = opts.scale || 0.92;
+    const tick = opts.tick || frameCount;
+
+    const breathe = Math.sin(tick * 0.08) * 0.7;
+    const hairSway = Math.sin(tick * 0.08) * 1.8;
+    const waveAngle = Math.sin(tick * 0.14) * 2.5;
+    const isBlinking = ((tick % 170) > 163 && !shocked) || kissing;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+
+    const hairDark = "#291208";
+    const hairMid = "#4a2210";
+    const hairHi = "#783f20";
+    const skin = "#fed7aa";
+    const skinShadow = "#f2b279";
+    const skirtColor = "#1e293b";
+    const skirtHi = "#334155";
+    const skirtDark = "#090d16";
+    const blouse = "#ffffff";
+    const blouseShadow = "#e2e8f0";
+    const nailPolish = "#be123c";
+    const shoeDark = "#0f172a";
+
+    // Long cascading brunette back hair
+    ctx.fillStyle = hairDark;
+    ctx.strokeStyle = "#170903";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-11.5, -58);
+    ctx.quadraticCurveTo(-15.5, -44, -14.5 + hairSway, -24);
+    ctx.quadraticCurveTo(-7, -21 + hairSway * 0.5, 0, -23);
+    ctx.quadraticCurveTo(7, -21 + hairSway * 0.5, 14.5 + hairSway, -24);
+    ctx.quadraticCurveTo(15.5, -44, 11.5, -58);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = hairMid;
+    ctx.lineWidth = 1.1;
+    [-8, 8].forEach(function (hx) {
+      ctx.beginPath();
+      ctx.moveTo(hx, -50);
+      ctx.quadraticCurveTo(hx * 1.15 + hairSway * 0.6, -37, hx * 1.1 + hairSway, -25);
+      ctx.stroke();
+    });
+
+    // Legs & black office heels (tilts up slightly on tiptoes when kissing Bren)
+    const tipToe = kissing ? -2.5 : 0;
+    [-4.3, 4.3].forEach(function (lx) {
+      ctx.fillStyle = skin;
+      drawRoundedBox(lx - 2.5, -21 + tipToe, 5.0, 15.5 - tipToe, 2.3);
+      ctx.fill();
+
+      ctx.strokeStyle = skinShadow;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(lx, -13 + tipToe, 1.8, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+
+      ctx.fillStyle = shoeDark;
+      ctx.strokeStyle = "#020617";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(lx - 2.6, -6.0);
+      ctx.lineTo(lx + 2.6, -6.0);
+      ctx.quadraticCurveTo(lx + 5.0, -5.6, lx + 4.8, -1.0);
+      ctx.lineTo(lx + 0.5, -1.0);
+      ctx.lineTo(lx + 0.2, -3.2);
+      ctx.lineTo(lx - 1.2, -3.2);
+      ctx.lineTo(lx - 1.4, -0.4);
+      ctx.lineTo(lx - 2.8, -0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Tailored office pencil skirt & white V-neck blouse
+    ctx.save();
+    ctx.translate(0, breathe * 0.45 + tipToe);
+
+    ctx.fillStyle = skirtColor;
+    ctx.strokeStyle = skirtDark;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-6.8, -33.5);
+    ctx.lineTo(6.8, -33.5);
+    ctx.quadraticCurveTo(9.8, -26, 8.6, -18.5);
+    ctx.lineTo(-8.6, -18.5);
+    ctx.quadraticCurveTo(-9.8, -26, -6.8, -33.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = skirtHi;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0, -32);
+    ctx.lineTo(0, -19.2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(-6.8, -34.6, 13.6, 2.5);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(-1.8, -35.0, 3.6, 3.3);
+
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(-9.5, -45.5);
+    ctx.lineTo(9.5, -45.5);
+    ctx.lineTo(7.5, -34.5);
+    ctx.lineTo(-7.5, -34.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = skinShadow;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-6.0, -44.0);
+    ctx.quadraticCurveTo(-3.2, -43.2, -1.2, -43.8);
+    ctx.moveTo(6.0, -44.0);
+    ctx.quadraticCurveTo(3.2, -43.2, 1.2, -43.8);
+    ctx.stroke();
+
+    ctx.fillStyle = blouse;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-4.2, -45.8);
+    ctx.quadraticCurveTo(-9.6, -45.2, -10.2, -42.2);
+    ctx.quadraticCurveTo(-9.4, -37.2, -6.6, -34.4);
+    ctx.lineTo(6.6, -34.4);
+    ctx.quadraticCurveTo(9.4, -37.2, 10.2, -42.2);
+    ctx.quadraticCurveTo(9.6, -45.2, 4.2, -45.8);
+    ctx.lineTo(0, -39.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-4.2, -45.8);
+    ctx.lineTo(-5.8, -42.6);
+    ctx.lineTo(-1.8, -41.4);
+    ctx.lineTo(0, -39.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(4.2, -45.8);
+    ctx.lineTo(5.8, -42.6);
+    ctx.lineTo(1.8, -41.4);
+    ctx.lineTo(0, -39.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(-4.2, -39.4, 3.3, 0.25, Math.PI - 0.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(4.2, -39.4, 3.3, 0.35, Math.PI - 0.25);
+    ctx.stroke();
+
+    ctx.strokeStyle = blouseShadow;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0, -39.2);
+    ctx.lineTo(0, -34.6);
+    ctx.stroke();
+
+    ctx.fillStyle = "#94a3b8";
+    [-37.6, -35.8].forEach(function (by) {
+      ctx.beginPath();
+      ctx.arc(0, by, 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Sleeves, cuffs & manicured hands with crimson nails
+    ctx.strokeStyle = blouse;
+    ctx.lineWidth = 4.3;
+    ctx.lineCap = "round";
+
+    if (holdingJar) {
+      ctx.beginPath();
+      ctx.moveTo(9.2, -42.5);
+      ctx.quadraticCurveTo(14, -36, 18, -34);
+      ctx.moveTo(-9.2, -42.5);
+      ctx.quadraticCurveTo(-2, -34, 15, -34);
+      ctx.stroke();
+      drawCookieJar(21, -34, 0.74);
+      drawManicuredHand(15.5, -33.5, 0.2, skin, nailPolish);
+    } else if (kissing) {
+      // Embracing Bren's shoulders during their romantic kiss
+      ctx.beginPath();
+      ctx.moveTo(-9.2, -42.5);
+      ctx.quadraticCurveTo(-14, -36, -8, -33);
+      ctx.moveTo(9.2, -42.5);
+      ctx.quadraticCurveTo(15, -48, 18, -54);
+      ctx.stroke();
+      drawManicuredHand(-7.8, -33.0, 0.4, skin, nailPolish);
+      drawManicuredHand(18.2, -54.2, -0.7, skin, nailPolish);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-9.2, -42.5);
+      ctx.quadraticCurveTo(-15.2, -36.5, -8.5, -33.5);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(9.2, -42.5);
+      ctx.quadraticCurveTo(15.2, -38.5, 17.5, -45 + waveAngle);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-9.2, -42.5);
+      ctx.quadraticCurveTo(-15.2, -36.5, -8.5, -33.5);
+      ctx.moveTo(9.2, -42.5);
+      ctx.quadraticCurveTo(15.2, -38.5, 17.5, -45 + waveAngle);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f1f5f9";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(-9.2, -33.8, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(17.1, -44.2 + waveAngle, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawManicuredHand(-8.0, -33.4, 0.45, skin, nailPolish);
+      drawManicuredHand(18.0, -45.5 + waveAngle, -0.65 + waveAngle * 0.08, skin, nailPolish);
+    }
+
+    // Neck & Head (tilts upward slightly toward Bren when kissing)
+    ctx.fillStyle = skin;
+    ctx.fillRect(-2.5, -49, 5.0, 5.0);
+    ctx.fillStyle = skinShadow;
+    ctx.fillRect(-2.5, -49, 5.0, 1.5);
+
+    ctx.save();
+    ctx.translate(kissing ? 3.5 : 0, kissing ? -58.0 : -56.5);
+    if (kissing) ctx.rotate(-0.22);
+
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Center-parted long brunette front hair
+    ctx.fillStyle = hairMid;
+    ctx.strokeStyle = "#170903";
+    ctx.lineWidth = 1.2;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -11.4);
+    ctx.quadraticCurveTo(-7.5, -11.6, -12.0, -4.5);
+    ctx.quadraticCurveTo(-14.5, 6, -13.0 + hairSway * 0.6, 22);
+    ctx.lineTo(-9.5 + hairSway * 0.5, 21);
+    ctx.quadraticCurveTo(-10.5, 7, -8.8, -2.5);
+    ctx.quadraticCurveTo(-4.5, -7.2, 0, -9.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -11.4);
+    ctx.quadraticCurveTo(7.5, -11.6, 12.0, -4.5);
+    ctx.quadraticCurveTo(14.5, 6, 13.0 + hairSway * 0.6, 22);
+    ctx.lineTo(9.5 + hairSway * 0.5, 21);
+    ctx.quadraticCurveTo(10.5, 7, 8.8, -2.5);
+    ctx.quadraticCurveTo(4.5, -7.2, 0, -9.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#170903";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(0, -11.4);
+    ctx.lineTo(0, -8.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = hairHi;
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -9.6);
+    ctx.quadraticCurveTo(-7.5, -8.5, -10.2, -3.5);
+    ctx.moveTo(2.5, -9.6);
+    ctx.quadraticCurveTo(7.5, -8.5, 10.2, -3.5);
+    ctx.stroke();
+
+    // Eyebrows, blush & emerald green eyes
+    ctx.strokeStyle = hairDark;
+    ctx.lineWidth = 1.1;
+    const browLift = shocked ? -1.4 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-6.6, -4.8 + browLift);
+    ctx.quadraticCurveTo(-4.4, -5.6 + browLift, -2.5, -4.8 + browLift);
+    ctx.moveTo(2.5, -4.8 + browLift);
+    ctx.quadraticCurveTo(4.4, -5.6 + browLift, 6.6, -4.8 + browLift);
+    ctx.stroke();
+
+    ctx.fillStyle = kissing ? "rgba(244, 63, 94, 0.5)" : "rgba(244, 63, 94, 0.3)";
+    ctx.beginPath();
+    ctx.ellipse(-6.3, 2.8, 2.5, 1.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(6.3, 2.8, 2.5, 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const eyeR = shocked ? 2.4 : 1.9;
+    [-4.3, 4.3].forEach(function (ex) {
+      if (isBlinking) {
+        ctx.strokeStyle = "#3b1d0e";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ex - 2.1, -0.8);
+        ctx.quadraticCurveTo(ex, 0.3, ex + 2.1, -0.8);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, -1.0, eyeR + 0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.arc(ex, -1.0, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -1.0, eyeR * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#1f0e06";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(ex, -1.0, eyeR + 0.65, Math.PI + 0.25, -0.25);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.6, -1.6, 0.65, 0, Math.PI * 2);
+        ctx.arc(ex + 0.6, -0.4, 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Sleek black-framed glasses
+    ctx.fillStyle = "rgba(224, 242, 254, 0.2)";
+    ctx.strokeStyle = "#09090b";
+    ctx.lineWidth = 1.45;
+
+    [-4.5, 4.5].forEach(function (gx) {
+      ctx.beginPath();
+      ctx.arc(gx, -1.0, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(gx - 2.2, -2.5);
+      ctx.lineTo(gx - 0.8, -3.5);
+      ctx.stroke();
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 1.45;
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(-0.4, -1.2);
+    ctx.lineTo(0.4, -1.2);
+    ctx.moveTo(-8.6, -1.2);
+    ctx.lineTo(-10.4, -1.8);
+    ctx.moveTo(8.6, -1.2);
+    ctx.lineTo(10.4, -1.8);
+    ctx.stroke();
+
+    // Nose & Glossy Crimson Lipstick
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(0, 0.9);
+    ctx.quadraticCurveTo(1.2, 2.5, -0.4, 2.9);
+    ctx.stroke();
+
+    if (shocked) {
+      ctx.fillStyle = "#881337";
+      ctx.strokeStyle = "#e11d48";
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.ellipse(0, 7.1, 2.1, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (kissing) {
+      // Puckered crimson kiss lips extended forward to meet Bren's lips
+      ctx.fillStyle = "#e11d48";
+      ctx.strokeStyle = "#881337";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(6.5, 5.2, 2.6, 2.0, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#be123c";
+      ctx.beginPath();
+      ctx.moveTo(-4.1, 5.9);
+      ctx.quadraticCurveTo(-1.8, 4.7, 0, 5.4);
+      ctx.quadraticCurveTo(1.8, 4.7, 4.1, 5.9);
+      ctx.quadraticCurveTo(0, 6.5, -4.1, 5.9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.moveTo(-4.1, 5.9);
+      ctx.quadraticCurveTo(0, 6.5, 4.1, 5.9);
+      ctx.quadraticCurveTo(2.4, 9.6, 0, 9.6);
+      ctx.quadraticCurveTo(-2.4, 9.6, -4.1, 5.9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#881337";
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-4.3, 5.7);
+      ctx.quadraticCurveTo(0, 6.6, 4.3, 5.7);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(-0.9, 7.8, 1.3, 0.45, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+    ctx.restore();
+  }
+  // Bren (Short styled brunette hair, smart-casual outfit, running/punching/kissing poses)
+  function drawBren(x, y, options) {
+    const opts = options || {};
+    const shocked = !!opts.shocked;
+    const kissing = !!opts.kissing;
+    const punching = !!opts.punching;
+    const runningPose = !!opts.runningPose;
+    const facing = opts.facing || 1;
+    const scale = opts.scale || 1.0;
+    const tick = opts.tick || frameCount;
+
+    const breathe = Math.sin(tick * 0.08 + 1.2) * 0.7;
+    const stride = runningPose ? Math.sin(tick * 0.36) * 4.5 : 0;
+    const isBlinking = (((tick + 55) % 170) > 163 && !shocked) || kissing;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * facing, scale);
+
+    const hairDark = "#291208";
+    const hairMid = "#4a2210";
+    const hairHi = "#783f20";
+    const skin = "#fed7aa";
+    const skinShadow = "#e5a973";
+    const jacket = "#1e293b";
+    const jacketHi = "#334155";
+    const jacketDark = "#090d16";
+    const tee = "#f8fafc";
+    const chinos = "#a88b68";
+    const chinosDark = "#786043";
+    const shoes = "#1e1b18";
+
+    // 1. Long Athletic Legs (Chinos) & Leather Sneakers
+    [[-4.8 - stride, 0], [4.8 + stride, 1]].forEach(function (leg) {
+      const lx = leg[0];
+      const lift = runningPose && leg[1] === 1 ? -Math.max(0, Math.sin(tick * 0.36)) * 3.5 : 0;
+      ctx.fillStyle = chinos;
+      ctx.strokeStyle = chinosDark;
+      ctx.lineWidth = 1.2;
+      drawRoundedBox(lx - 3.0, -25 + lift, 6.0, 20.5, 2.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = shoes;
+      drawRoundedBox(lx - 3.2, -5.2 + lift, 7.6, 4.2, 2.0);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(lx - 3.0, -1.6 + lift, 7.2, 1.6);
+    });
+
+    // 2. Broad-Shouldered Torso (White Tee + Open Smart-Casual Navy Jacket)
+    ctx.save();
+    ctx.translate(0, breathe * 0.45 + (runningPose ? Math.abs(Math.sin(tick * 0.36)) * -1.8 : 0));
+
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(-8.5, -26.5, 17.0, 2.6);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(-1.8, -26.8, 3.6, 3.2);
+
+    ctx.fillStyle = tee;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-11.5, -49.5);
+    ctx.lineTo(11.5, -49.5);
+    ctx.lineTo(8.8, -26.5);
+    ctx.lineTo(-8.8, -26.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    [-1, 1].forEach(function (side) {
+      ctx.fillStyle = jacket;
+      ctx.strokeStyle = jacketDark;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(side * 4.8, -50.2);
+      ctx.lineTo(side * 12.6, -48.8);
+      ctx.lineTo(side * 10.4, -26.0);
+      ctx.lineTo(side * 4.2, -26.0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = jacketHi;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(side * 5.2, -49.5);
+      ctx.lineTo(side * 6.5, -38.0);
+      ctx.stroke();
+    });
+
+    // 3. Arms & Hands
+    ctx.strokeStyle = jacket;
+    ctx.lineWidth = 5.2;
+    ctx.lineCap = "round";
+
+    if (punching) {
+      // Extended hero dash-punch
+      ctx.beginPath();
+      ctx.moveTo(-11.5, -46.5);
+      ctx.quadraticCurveTo(-16, -38, -11, -31);
+      ctx.moveTo(11.5, -46.5);
+      ctx.lineTo(25, -43);
+      ctx.stroke();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(-11, -31, 2.5, 0, Math.PI * 2);
+      ctx.arc(26.5, -43, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Punch impact speed lines
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(18, -49);
+      ctx.lineTo(29, -47);
+      ctx.moveTo(18, -37);
+      ctx.lineTo(29, -39);
+      ctx.stroke();
+    } else if (kissing) {
+      // Holding Michal's waist gently during kiss
+      ctx.beginPath();
+      ctx.moveTo(-11.5, -46.5);
+      ctx.quadraticCurveTo(-16, -37, -10.5, -30);
+      ctx.moveTo(11.5, -46.5);
+      ctx.quadraticCurveTo(17, -41, 20, -35);
+      ctx.stroke();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(-10.5, -30, 2.5, 0, Math.PI * 2);
+      ctx.arc(20.2, -35, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const armSwing = runningPose ? Math.sin(tick * 0.36) * 4.0 : 0;
+      ctx.beginPath();
+      ctx.moveTo(-11.5, -46.5);
+      ctx.quadraticCurveTo(-16.5, -37, -10.5 - armSwing, -30);
+      ctx.moveTo(11.5, -46.5);
+      ctx.quadraticCurveTo(16.5, -39, 14.5 + armSwing, -31);
+      ctx.stroke();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(-10.5 - armSwing, -30, 2.5, 0, Math.PI * 2);
+      ctx.arc(14.5 + armSwing, -31, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Strong Neck & Head (bends down slightly to meet Michal's lips)
+    ctx.fillStyle = skin;
+    ctx.fillRect(-3.4, -55, 6.8, 6.0);
+    ctx.fillStyle = skinShadow;
+    ctx.fillRect(-3.4, -55, 6.8, 1.8);
+
+    ctx.save();
+    ctx.translate(kissing ? 4.2 : 0, kissing ? -60.5 : -63.5);
+    if (kissing) ctx.rotate(0.24);
+
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-10.2, -3);
+    ctx.quadraticCurveTo(-10.5, -12, 0, -12);
+    ctx.quadraticCurveTo(10.5, -12, 10.2, -3);
+    ctx.lineTo(8.4, 6.5);
+    ctx.quadraticCurveTo(0, 11.8, -8.4, 6.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 5. Styled Short Brunette Hair
+    ctx.fillStyle = hairMid;
+    ctx.strokeStyle = "#170903";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-10.4, -3.5);
+    ctx.quadraticCurveTo(-11.8, -11.5, -5.5, -14.2);
+    ctx.quadraticCurveTo(1.5, -16.8, 8.5, -13.2);
+    ctx.quadraticCurveTo(11.8, -10.0, 10.4, -3.5);
+    ctx.quadraticCurveTo(8.5, -7.8, 2.5, -8.2);
+    ctx.quadraticCurveTo(-4.5, -9.0, -10.4, -3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = hairHi;
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -11.8);
+    ctx.quadraticCurveTo(1.5, -13.5, 6.5, -10.8);
+    ctx.stroke();
+
+    // 6. Eyebrows, Warm Eyes & Smile / Kiss
+    ctx.strokeStyle = hairDark;
+    ctx.lineWidth = 1.45;
+    const browLift = shocked ? -1.5 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-6.8, -4.6 + browLift);
+    ctx.lineTo(-2.4, -4.2 + browLift);
+    ctx.moveTo(2.4, -4.2 + browLift);
+    ctx.lineTo(6.8, -4.6 + browLift);
+    ctx.stroke();
+
+    const eyeR = shocked ? 2.3 : 1.8;
+    [-4.5, 4.5].forEach(function (ex) {
+      if (isBlinking) {
+        ctx.strokeStyle = "#291208";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ex - 2.0, -1.2);
+        ctx.quadraticCurveTo(ex, 0.2, ex + 2.0, -1.2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, -1.4, eyeR + 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.arc(ex, -1.4, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(ex, -1.4, eyeR * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex - 0.5, -1.9, 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(0, -1.2);
+    ctx.lineTo(1.2, 2.4);
+    ctx.lineTo(-0.4, 2.9);
+    ctx.stroke();
+
+    if (shocked) {
+      ctx.fillStyle = "#7f1d1d";
+      ctx.beginPath();
+      ctx.ellipse(0, 6.6, 2.2, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kissing) {
+      // Kissing lips meeting Michal's crimson lips
+      ctx.fillStyle = "#d97706";
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(6.5, 5.2, 2.2, 1.7, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = "#7c2d12";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.8, 5.5);
+      ctx.quadraticCurveTo(0, 8.2, 4.0, 5.2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+    ctx.restore();
+  }
+  // Villain: King Whiskers & Alley Kittens
+  function drawKingWhiskers(x, y, tick, scale, isBoss) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+
+    const ginger = "#ea580c";
+    const gingerLight = "#fdba74";
+    const tailWag = Math.sin(tick * 0.18) * 5;
+
+    ctx.strokeStyle = ginger;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(13, -14);
+    ctx.quadraticCurveTo(25, -24 + tailWag, 21, -38 + tailWag);
+    ctx.stroke();
+
+    if (isBoss) {
+      ctx.fillStyle = "#6b21a8";
+      ctx.strokeStyle = "#3b0764";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -34);
+      ctx.lineTo(-22, -6);
+      ctx.lineTo(22, -6);
+      ctx.lineTo(14, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = ginger;
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 16, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, -17, 9.5, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    [-7.5, 7.5].forEach(function (px) {
+      ctx.fillStyle = gingerLight;
+      drawRoundedBox(px - 4, -6, 8, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.save();
+    ctx.translate(0, -38);
+
+    ctx.fillStyle = ginger;
+    ctx.beginPath();
+    ctx.moveTo(-13, -6);
+    ctx.lineTo(-16, -20);
+    ctx.lineTo(-4, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(13, -6);
+    ctx.lineTo(16, -20);
+    ctx.lineTo(4, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 15, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = gingerLight;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.2;
+    [-1, 1].forEach(function (dir) {
+      ctx.beginPath();
+      ctx.moveTo(dir * 6.5, 3);
+      ctx.lineTo(dir * 16, 1);
+      ctx.moveTo(dir * 6.5, 5.5);
+      ctx.lineTo(dir * 16, 6.5);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath();
+    ctx.moveTo(-2.5, 1.5);
+    ctx.lineTo(2.5, 1.5);
+    ctx.lineTo(0, 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    [-5.5, 5.5].forEach(function (ex) {
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(ex, -3, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.ellipse(ex, -3, 1, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (isBoss) {
+      ctx.save();
+      ctx.translate(2, -14);
+      ctx.rotate(0.14);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#a16207";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-7, 2);
+      ctx.lineTo(-8, -7);
+      ctx.lineTo(-3, -2);
+      ctx.lineTo(0, -9);
+      ctx.lineTo(3, -2);
+      ctx.lineTo(8, -7);
+      ctx.lineTo(7, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // Animated Intro Cutscene:
+  function updateAndDrawIntro() {
+    introTick++;
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(65, 58, 16, 0, Math.PI * 2);
+    ctx.arc(82, 55, 20, 0, Math.PI * 2);
+    ctx.arc(100, 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(0, 248, canvas.width, 94);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 266, canvas.width, 34);
+
+    let catX = 345;
+    let michalX = 165;
+    if (introTick >= 40 && introTick < 105) {
+      catX = Math.max(205, 345 - (introTick - 40) * 2.4);
+    } else if (introTick >= 105) {
+      catX = 205 + (introTick - 105) * 2.9;
+      michalX = 165 + (introTick - 105) * 2.9;
+    }
+
+    if (michalX < 350) {
+      drawMichal(michalX, groundY, {
+        shocked: introTick >= 85,
+        holdingJar: introTick < 105,
+        facing: introTick >= 105 ? -1 : 1,
+        scale: 0.92,
+        tick: introTick
+      });
+    }
+
+    if (introTick >= 40 && catX < 365) {
+      drawKingWhiskers(catX, groundY, introTick, 0.95, true);
+    }
+
+    let brenX = -25;
+    if (introTick >= 135) {
+      brenX = Math.min(82, -25 + (introTick - 135) * 2.8);
+    }
+
+    if (introTick >= 135) {
+      drawBren(brenX, groundY, {
+        runningPose: brenX < 82,
+        punching: introTick >= 185 && introTick < 220,
+        facing: 1,
+        scale: 1.0,
+        tick: introTick
+      });
+    }
+
+    const hasCape = introTick >= 195;
+    drawRocky(44, groundY, {
+      pose: hasCape ? "side" : "front",
+      stare: introTick >= 85 && !hasCape,
+      tongue: false,
+      tick: introTick,
+      scale: 0.92,
+      facing: 1,
+      cape: hasCape
+    });
+
+    if (introTick >= 195 && introTick < 225) {
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(44, 260, (introTick - 195) * 1.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    drawRoundedBox(14, 16, 282, 54, 12);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 10.5px sans-serif";
+    ctx.textAlign = "center";
+
+    if (introTick < 135) {
+      ctx.fillText("King Whiskers ambushed Michal", 155, 38);
+      ctx.fillText("on Southsea Seafront!", 155, 55);
+    } else if (introTick < 195) {
+      ctx.fillText("Bren steps in to save her!", 155, 38);
+      ctx.fillText("\"Hold on Michal, we're coming!\"", 155, 55);
+    } else {
+      ctx.fillText("Sprint as Bren & Super Rocky!", 155, 38);
+      ctx.fillText("Jump gaps, smash crates & punch cats!", 155, 55);
+    }
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "700 9.5px sans-serif";
+    ctx.fillText("Tap anywhere to skip", 155, 326);
+
+    if (introTick >= 310) {
+      introActive = false;
+      startCurrentWorld();
+    }
+  }
+  // Build Side-Scrolling Action Rescue Stages (1-1, 1-2, 1-3)
+  function buildWorld(w) {
+    scrollX = 0;
+    stageDist = 0;
+    stageGoal = w === 1 ? 1500 : (w === 2 ? 1850 : 1400);
+    entities = [];
+    hearts = [];
+    boss = null;
+
+    stageGagActive = false;
+    stageGagTick = 0;
+    stagePooDropped = false;
+
+    finaleActive = false;
+    finaleTick = 0;
+    finalePooDropped = false;
+
+    bren.x = 56;
+    bren.y = groundY;
+    bren.vy = 0;
+    bren.grounded = true;
+    bren.punchTimer = 0;
+    bren.invulnTimer = 0;
+
+    rocky.x = 26;
+    rocky.y = groundY;
+    rocky.chargeTimer = 0;
+    rocky.chargeX = 26;
+
+    // Populate Southsea obstacles, crates, cats & golden treats along the stage
+    let cursorX = 340;
+    while (cursorX < stageGoal - 180) {
+      const roll = Math.random();
+      if (roll < 0.30) {
+        // Wooden Pier Crate Barricade (Smash with ROCKY CHARGE or jump over)
+        entities.push({
+          kind: "crate",
+          x: cursorX,
+          y: groundY - 34,
+          w: 28,
+          h: 34,
+          smashed: false
+        });
+      } else if (roll < 0.62) {
+        // King Whiskers' Alley Cat Patrol (Knock out with BREN PUNCH)
+        entities.push({
+          kind: "cat",
+          x: cursorX,
+          y: groundY,
+          r: 14,
+          vx: -1.1,
+          defeated: false
+        });
+      } else if (roll < 0.84 && w >= 2) {
+        // Pier Boardwalk Gap (Leap across with JUMP)
+        entities.push({
+          kind: "gap",
+          x: cursorX,
+          w: 44
+        });
+      } else {
+        // Swooping Southsea Seagull (Run under or jump high)
+        entities.push({
+          kind: "seagull",
+          x: cursorX,
+          y: groundY - 54,
+          r: 13
+        });
+      }
+
+      // Bonus Golden Biscuit Treat floating above or between hazards
+      if (Math.random() < 0.65) {
+        entities.push({
+          kind: "treat",
+          x: cursorX + 55,
+          y: groundY - 58,
+          collected: false
+        });
+      }
+
+      cursorX += Math.max(155, 225 - w * 18) + Math.random() * 55;
+    }
+
+    // Stage 1-3 Finale Boss: Crowned King Whiskers waiting at the end of the pier
+    if (w === 3) {
+      boss = {
+        x: 248,
+        y: groundY,
+        hp: 3,
+        maxHp: 3,
+        active: false,
+        attackTimer: 0,
+        hurtTimer: 0
+      };
+    }
+
+    updateHUD();
+  }
+  // Player Action Triggers
+  function triggerJump() {
+    if (!running || introActive || stageGagActive || finaleActive) return;
+    if (bren.grounded) {
+      bren.vy = -9.6;
+      bren.grounded = false;
+      playSfx("jump");
+    }
+  }
+
+  function triggerPunch() {
+    if (!running || introActive || stageGagActive || finaleActive) return;
+    if (bren.punchTimer <= 0) {
+      bren.punchTimer = 18;
+      playSfx("punch");
+    }
+  }
+
+  function triggerRockyCharge() {
+    if (!running || introActive || stageGagActive || finaleActive) return;
+    if (rocky.chargeTimer <= 0) {
+      rocky.chargeTimer = 28;
+      rocky.chargeX = bren.x + 12;
+      playSfx("charge");
+    }
+  }
+
+  function damagePlayer() {
+    if (bren.invulnTimer > 0) return;
+    lives--;
+    bren.invulnTimer = 55;
+    playSfx("hurt");
+    updateHUD();
+
+    wrap.classList.add("hurt");
+    setTimeout(function () { wrap.classList.remove("hurt"); }, 220);
+
+    if (lives <= 0) {
+      running = false;
+      stopMusic();
+      document.getElementById("endBadge").textContent = "Out of Hearts!";
+      document.getElementById("endTitle").textContent = "Try Again, Team!";
+      document.getElementById("endSub").textContent = "King Whiskers' gang slowed Bren & Rocky down! Use JUMP over gaps, ROCKY on crates, and PUNCH on cats.";
+      document.getElementById("finalScoreVal").textContent = score;
+      document.getElementById("finalWorldVal").textContent = "1-" + world;
+      endOverlay.classList.remove("hidden");
+    }
+  }
+
+  // Main Side-Scrolling Action & Boss Physics Update
+  function updateActionPhysics() {
+    const runSpeed = boss && boss.active ? 0 : (3.1 + world * 0.35);
+    scrollX += runSpeed;
+    stageDist += runSpeed;
+
+    if (bren.punchTimer > 0) bren.punchTimer--;
+    if (bren.invulnTimer > 0) bren.invulnTimer--;
+
+    // Bren Jump & Gravity
+    if (!bren.grounded) {
+      bren.vy += 0.52;
+      bren.y += bren.vy;
+      if (bren.y >= groundY) {
+        bren.y = groundY;
+        bren.vy = 0;
+        bren.grounded = true;
+      }
+    }
+
+    // Super Rocky Dash-Charge Animation
+    if (rocky.chargeTimer > 0) {
+      rocky.chargeTimer--;
+      rocky.chargeX += 5.8;
+    } else {
+      rocky.chargeX = bren.x - 28;
+    }
+
+    // Check if Stage 1-3 Boss Arena Reached
+    if (world === 3 && boss && !boss.active && stageDist >= stageGoal) {
+      boss.active = true;
+      addPopup("KING WHISKERS!", 180, 140, "#fde047");
+    }
+
+    // Stage 1-1 & 1-2 Goal Reached -> Stage Clear Gag!
+    if (world < 3 && stageDist >= stageGoal) {
+      score += lives * 150;
+      updateHUD();
+      stageGagActive = true;
+      stageGagTick = 0;
+      stagePooDropped = false;
+      playSfx("bonus");
+      return;
+    }
+
+    // Update Entities (Crates, Alley Cats, Pier Gaps, Seagulls, Golden Treats)
+    entities.forEach(function (ent) {
+      ent.x -= runSpeed;
+      if (ent.kind === "cat" && !ent.defeated) {
+        ent.x += ent.vx;
+      }
+
+      if (ent.kind === "treat" && !ent.collected) {
+        if (Math.hypot(bren.x - ent.x, (bren.y - 30) - ent.y) < 26) {
+          ent.collected = true;
+          score += 50;
+          updateHUD();
+          playSfx("bonus");
+          addPopup("+50", ent.x, ent.y - 12, "#fde047");
+        }
+      } else if (ent.kind === "crate" && !ent.smashed) {
+        // Super Rocky charge smashes wooden crates!
+        if (rocky.chargeTimer > 0 && Math.abs(rocky.chargeX - (ent.x + ent.w / 2)) < 26) {
+          ent.smashed = true;
+          score += 100;
+          updateHUD();
+          playSfx("hit");
+          spawnDebris(ent.x + ent.w / 2, ent.y + ent.h / 2, "#d97706", 12);
+          addPopup("SMASH! +100", ent.x + 14, ent.y - 10, "#fde047");
+        } else if (
+          bren.x + 10 > ent.x &&
+          bren.x - 10 < ent.x + ent.w &&
+          bren.y > ent.y + 4
+        ) {
+          ent.smashed = true;
+          damagePlayer();
+        }
+      } else if (ent.kind === "cat" && !ent.defeated) {
+        // Bren's Dash-Punch or Rocky's Charge knocks out Alley Cats!
+        const punched = bren.punchTimer > 0 && ent.x > bren.x - 6 && ent.x < bren.x + 54 && Math.abs(bren.y - ent.y) < 26;
+        const charged = rocky.chargeTimer > 0 && Math.abs(rocky.chargeX - ent.x) < 26;
+        if (punched || charged) {
+          ent.defeated = true;
+          score += 150;
+          updateHUD();
+          playSfx("cat");
+          spawnDebris(ent.x, ent.y - 16, "#ea580c", 10);
+          addPopup("KO! +150", ent.x, ent.y - 28, "#fde047");
+        } else if (Math.abs(bren.x - ent.x) < 16 && Math.abs(bren.y - ent.y) < 22) {
+          ent.defeated = true;
+          damagePlayer();
+        }
+      } else if (ent.kind === "gap") {
+        // Pier gap check when Bren is on the ground
+        if (bren.grounded && bren.x > ent.x + 8 && bren.x < ent.x + ent.w - 8) {
+          bren.vy = -7.5;
+          bren.grounded = false;
+          damagePlayer();
+        }
+      } else if (ent.kind === "seagull") {
+        if (Math.hypot(bren.x - ent.x, (bren.y - 44) - ent.y) < 18) {
+          ent.x = -100;
+          damagePlayer();
+        }
+      }
+    });
+
+    // Stage 1-3 King Whiskers Boss Fight Logic
+    if (boss && boss.active) {
+      if (boss.hurtTimer > 0) boss.hurtTimer--;
+      boss.attackTimer++;
+
+      // King Whiskers lunges toward Bren periodically
+      const lungeOffset = Math.sin(boss.attackTimer * 0.065) * 85;
+      boss.x = 225 - Math.max(0, lungeOffset);
+
+      // Bren Punch or Rocky Charge damages King Whiskers!
+      const hitByPunch = bren.punchTimer > 0 && boss.x < bren.x + 62 && Math.abs(bren.y - boss.y) < 28;
+      const hitByRocky = rocky.chargeTimer > 0 && Math.abs(rocky.chargeX - boss.x) < 28;
+
+      if ((hitByPunch || hitByRocky) && boss.hurtTimer <= 0) {
+        boss.hp--;
+        boss.hurtTimer = 32;
+        score += 250;
+        updateHUD();
+        playSfx("cat");
+        spawnDebris(boss.x, boss.y - 24, "#ea580c", 14);
+
+        if (boss.hp <= 0) {
+          score += 500 + lives * 150;
+          updateHUD();
+          boss.active = false;
+          finaleActive = true;
+          finaleTick = 0;
+          finalePooDropped = false;
+          brenFinaleX = 48;
+          michalFinaleX = 248;
+          hearts = [];
+          playSfx("bonus");
+          return;
+        } else {
+          addPopup("BOSS -1 HP!", boss.x, boss.y - 48, "#fde047");
+        }
+      } else if (boss.hurtTimer <= 0 && Math.abs(bren.x - boss.x) < 22 && Math.abs(bren.y - boss.y) < 26) {
+        damagePlayer();
+      }
+    }
+  }
+  // Draw Southsea Seafront Scene, Progress Bar, Obstacles, Bren, Rocky & Boss
+  function drawWorldScene() {
+    if (world === 1) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, 236, canvas.width, 46);
+
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      const cloudOffset = (scrollX * 0.2) % 360;
+      ctx.beginPath();
+      ctx.arc(320 - cloudOffset, 48, 15, 0, Math.PI * 2);
+      ctx.arc(336 - cloudOffset, 45, 19, 0, Math.PI * 2);
+      ctx.arc(354 - cloudOffset, 48, 14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (world === 2) {
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "#0ea5e9");
+      grad.addColorStop(0.65, "#bae6fd");
+      grad.addColorStop(1, "#fef08a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0369a1";
+      ctx.fillRect(0, 242, canvas.width, 40);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "#312e81");
+      grad.addColorStop(0.55, "#be123c");
+      grad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Top Stage Rescue Progress Bar
+    if (!stageGagActive && !finaleActive) {
+      const pct = Math.min(1, stageDist / stageGoal);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+      drawRoundedBox(65, 10, 180, 8, 4);
+      ctx.fill();
+      ctx.fillStyle = "#fde047";
+      drawRoundedBox(65, 10, Math.max(8, 180 * pct), 8, 4);
+      ctx.fill();
+    }
+
+    // Scrolling Southsea Promenade / Wooden Pier Ground
+    ctx.fillStyle = world === 1 ? "#92400e" : "#475569";
+    ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+    ctx.fillStyle = world === 1 ? "#b45309" : "#94a3b8";
+    ctx.fillRect(0, groundY, canvas.width, 7);
+
+    // Pier Posts / Promenade Railings
+    const railStep = 64;
+    const railShift = scrollX % railStep;
+    ctx.fillStyle = world === 1 ? "#78350f" : "#64748b";
+    for (let rx = -railShift; rx < canvas.width + railStep; rx += railStep) {
+      ctx.fillRect(rx, groundY - 16, 5, 16);
+    }
+    ctx.fillRect(0, groundY - 16, canvas.width, 3);
+
+    // Draw Active Obstacles, Cats & Golden Treats
+    if (!stageGagActive && !finaleActive) {
+      entities.forEach(function (ent) {
+        if (ent.x < -60 || ent.x > canvas.width + 60) return;
+
+        if (ent.kind === "gap") {
+          ctx.fillStyle = "#0284c7";
+          ctx.fillRect(ent.x, groundY, ent.w, canvas.height - groundY);
+        } else if (ent.kind === "crate" && !ent.smashed) {
+          ctx.fillStyle = "#b45309";
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = 1.6;
+          drawRoundedBox(ent.x, ent.y, ent.w, ent.h, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(ent.x + 3, ent.y + 3);
+          ctx.lineTo(ent.x + ent.w - 3, ent.y + ent.h - 3);
+          ctx.stroke();
+        } else if (ent.kind === "cat" && !ent.defeated) {
+          drawKingWhiskers(ent.x, ent.y, frameCount, 0.62, false);
+        } else if (ent.kind === "seagull") {
+          const flap = Math.sin(frameCount * 0.25) * 6;
+          ctx.save();
+          ctx.translate(ent.x, ent.y);
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 12, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, -2);
+          ctx.quadraticCurveTo(-12, -14 + flap, -18, -4 + flap);
+          ctx.moveTo(4, -2);
+          ctx.quadraticCurveTo(12, -14 + flap, 18, -4 + flap);
+          ctx.stroke();
+
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.moveTo(-12, -1);
+          ctx.lineTo(-18, 1);
+          ctx.lineTo(-12, 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else if (ent.kind === "treat" && !ent.collected) {
+          ctx.save();
+          ctx.translate(ent.x, ent.y + Math.sin(frameCount * 0.14) * 3);
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#92400e";
+          ctx.lineWidth = 1.4;
+          drawRoundedBox(-7, -4, 14, 8, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // Stage 1-3 Boss Arena: King Whiskers + Michal Waiting Ahead
+      if (world === 3 && boss && boss.active) {
+        drawMichal(282, groundY, {
+          shocked: false,
+          facing: -1,
+          scale: 0.92,
+          tick: frameCount
+        });
+
+        if (boss.hurtTimer % 4 < 2) {
+          drawKingWhiskers(boss.x, boss.y, frameCount, 0.95, true);
+        }
+
+        const barW = 42;
+        const barH = 5;
+        const bx = boss.x - barW / 2;
+        const by = boss.y - 64;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(bx, by, barW * (boss.hp / boss.maxHp), barH);
+      }
+
+      // Draw Super Rocky
+      const rockyDrawX = rocky.chargeTimer > 0 ? rocky.chargeX : (bren.x - 28);
+      const rockyDrawY = rocky.chargeTimer > 0 ? groundY : bren.y;
+      drawRocky(rockyDrawX, rockyDrawY, {
+        pose: "side",
+        tick: frameCount,
+        scale: rocky.chargeTimer > 0 ? 0.94 : 0.84,
+        facing: 1,
+        cape: true
+      });
+
+      // Draw Player Hero Bren
+      if (bren.invulnTimer % 4 < 2) {
+        drawBren(bren.x, bren.y, {
+          runningPose: bren.grounded && !(boss && boss.active),
+          punching: bren.punchTimer > 0,
+          facing: 1,
+          scale: 1.0,
+          tick: frameCount
+        });
+      }
+    }
+  }
+  // Stage-Clear Sequence (Stages 1-1 & 1-2):
+  function updateStageGag() {
+    stageGagTick++;
+
+    // Bren & Rocky standing victorious on the pier
+    drawBren(76, groundY, {
+      facing: 1,
+      scale: 1.0,
+      tick: stageGagTick
+    });
+
+    if (stagePooDropped) {
+      drawPooEmoji(218, groundY, 0.95);
+    }
+
+    drawRocky(184, groundY, {
+      pose: stageGagTick >= 45 && stageGagTick < 95 ? "squat" : "front",
+      stare: stageGagTick < 95,
+      tongue: stageGagTick >= 95,
+      tick: stageGagTick,
+      scale: 0.96,
+      cape: true
+    });
+
+    if (!stagePooDropped && stageGagTick >= 65) {
+      stagePooDropped = true;
+      playSfx("plop");
+    }
+    if (stageGagTick === 95) {
+      playSfx("blep");
+    }
+
+    if (stageGagTick >= 165) {
+      stageGagActive = false;
+      running = false;
+      popups = [];
+
+      const nextW = world + 1;
+      document.getElementById("levelBadge").textContent = "Stage 1-" + world + " Clear";
+      document.getElementById("levelTitle").textContent = "Path Cleared!";
+      document.getElementById("levelSub").textContent = world === 1
+        ? "King Whiskers escaped onto Clarence Pier! Rocky left his calling card before sprinting after him."
+        : "Almost there! Rocky left his signature greeting and charges toward King Whiskers' Harbour Showdown!";
+      document.getElementById("lvlScoreVal").textContent = score;
+      document.getElementById("lvlDistVal").textContent = "100%";
+      nextLevelBtn.textContent = "Start Stage 1-" + nextW;
+      levelOverlay.classList.remove("hidden");
+    }
+  }
+
+  // Grand Finale Sequence (End of Stage 1-3):
+  // 0–75: Bren and Michal run toward each other on Southsea Pier
+  // 75–185: True lip-to-lip kiss with closed eyes, embracing arms & floating hearts
+  // 135–205: Rocky steps forward in his cape, squats & drops the smiling poo emoji at frame 185
+  // 205–505 (FULL 5 SECONDS at 60fps): Freeze-frame with Rocky's tongue out & Bren + Michal in shock
+  function updateGrandFinale() {
+    finaleTick++;
+
+    if (brenFinaleX < 90) {
+      brenFinaleX = Math.min(90, brenFinaleX + 2.2);
+    }
+    if (michalFinaleX > 114) {
+      michalFinaleX = Math.max(114, michalFinaleX - 2.6);
+    }
+
+    const isKissing = finaleTick >= 75 && finaleTick < 185;
+    const isShocked = finaleTick >= 185;
+
+    if (finaleTick === 75) {
+      playSfx("kiss");
+    }
+
+    if (isKissing && finaleTick % 12 === 0) {
+      hearts.push({
+        x: 102 + (Math.random() - 0.5) * 18,
+        y: 200,
+        vy: -1.15 - Math.random() * 0.5,
+        size: 0.78 + Math.random() * 0.35,
+        alpha: 1
+      });
+    }
+
+    // Draw Bren facing right toward Michal
+    drawBren(brenFinaleX, groundY, {
+      runningPose: brenFinaleX < 90,
+      shocked: isShocked,
+      kissing: isKissing,
+      facing: 1,
+      scale: 1.0,
+      tick: finaleTick
+    });
+
+    // Draw Michal facing left toward Bren (so their lips meet directly)
+    drawMichal(michalFinaleX, groundY, {
+      shocked: isShocked,
+      kissing: isKissing,
+      holdingJar: false,
+      facing: -1,
+      scale: 0.92,
+      tick: finaleTick
+    });
+
+    // Draw rescued Cookie Jar resting safely on the pier behind Michal
+    drawCookieJar(146, groundY, 0.85);
+
+    // Draw Super Rocky stepping into the foreground on the right
+    if (finalePooDropped) {
+      const popScale = Math.min(1.06, (finaleTick - 185) * 0.12);
+      drawPooEmoji(264, groundY, popScale);
+    }
+
+    drawRocky(230, groundY, {
+      pose: finaleTick >= 135 && finaleTick < 205 ? "squat" : "front",
+      stare: finaleTick >= 90 && finaleTick < 205,
+      tongue: finaleTick >= 205,
+      tick: finaleTick,
+      scale: 1.04,
+      cape: true
+    });
+
+    // Render floating hearts
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.y += h.vy;
+      h.alpha -= 0.015;
+      if (h.alpha <= 0) {
+        hearts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = h.alpha;
+      drawHeart(h.x, h.y, h.size);
+      ctx.restore();
+    }
+
+    // Opening speech bubble before the kiss
+    if (finaleTick < 75) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.8;
+      drawRoundedBox(38, 152, 168, 28, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("My hero, Bren!", 122, 170);
+      ctx.restore();
+    }
+
+    if (!finalePooDropped && finaleTick >= 185) {
+      finalePooDropped = true;
+      playSfx("plop");
+    }
+
+    if (finaleTick === 205) {
+      playSfx("blep");
+    }
+
+    // Hold the tongue-out + poo emoji + shocked Bren & Michal scene for 5 full seconds (300 frames)
+    if (finaleTick >= 505) {
+      finaleActive = false;
+      running = false;
+      popups = [];
+      document.getElementById("endBadge").textContent = "The End";
+      document.getElementById("endTitle").textContent = "True Love & Super Boy!";
+      document.getElementById("endSub").textContent = "Bren & Michal shared a romantic kiss on Southsea Pier while Rocky defeated King Whiskers and left his signature greeting!";
+      document.getElementById("finalScoreVal").textContent = score;
+      document.getElementById("finalWorldVal").textContent = "1-3";
+      endOverlay.classList.remove("hidden");
+    }
+  }
+  // Tactile Bottom Action Buttons
+  btnJump.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    triggerJump();
+  });
+
+  btnRocky.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    triggerRockyCharge();
+  });
+
+  btnPunch.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    triggerPunch();
+  });
+
+  // 1-Finger Swipe Up (Jump), Swipe Down (Rocky Charge), or Tap (Bren Punch) on Canvas
+  let touchStartY = null;
+  let touchStartX = null;
+
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (introActive) {
+      introActive = false;
+      startCurrentWorld();
+      return;
+    }
+    if (!running || stageGagActive || finaleActive) return;
+
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+  });
+
+  canvas.addEventListener("pointerup", function (e) {
+    if (touchStartY === null || !running || introActive || stageGagActive || finaleActive) return;
+    e.preventDefault();
+
+    const dy = e.clientY - touchStartY;
+    const dx = e.clientX - touchStartX;
+    touchStartY = null;
+    touchStartX = null;
+
+    if (dy < -22 && Math.abs(dy) > Math.abs(dx)) {
+      triggerJump();
+    } else if (dy > 22 && Math.abs(dy) > Math.abs(dx)) {
+      triggerRockyCharge();
+    } else {
+      triggerPunch();
+    }
+  });
+
+  // Optional Desktop Keyboard Controls (Space/Up = Jump, Down = Rocky, Right/Enter = Punch)
+  window.addEventListener("keydown", function (e) {
+    if (!running) return;
+    if (introActive) {
+      introActive = false;
+      startCurrentWorld();
+      return;
+    }
+    if (e.code === "ArrowUp" || e.code === "Space") {
+      e.preventDefault();
+      triggerJump();
+    } else if (e.code === "ArrowDown") {
+      e.preventDefault();
+      triggerRockyCharge();
+    } else if (e.code === "ArrowRight" || e.code === "Enter" || e.code === "KeyZ") {
+      e.preventDefault();
+      triggerPunch();
+    }
+  });
+
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  let loopRunning = false;
+
+  function ensureLoop() {
+    if (!loopRunning) {
+      loopRunning = true;
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function startCurrentWorld() {
+    popups = [];
+    particles = [];
+    buildWorld(world);
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    ensureLoop();
+  }
+
+  function startNewGame() {
+    world = 1;
+    score = 0;
+    lives = 3;
+    popups = [];
+    particles = [];
+
+    introActive = true;
+    introTick = 0;
+    running = true;
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    endOverlay.classList.add("hidden");
+    updateHUD();
+    startMusic();
+    ensureLoop();
+  }
+
+  startBtn.addEventListener("click", startNewGame);
+  nextLevelBtn.addEventListener("click", function () {
+    world++;
+    startCurrentWorld();
+  });
+  restartBtn.addEventListener("click", startNewGame);
+
+  function loop() {
+    if (!running) {
+      loopRunning = false;
+      return;
+    }
+    frameCount++;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (introActive) {
+      updateAndDrawIntro();
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (!stageGagActive && !finaleActive) {
+      updateActionPhysics();
+    }
+
+    if (!running) {
+      loopRunning = false;
+      return;
+    }
+
+    drawWorldScene();
+
+    if (stageGagActive) {
+      updateStageGag();
+      if (!running) {
+        loopRunning = false;
+        return;
+      }
+    } else if (finaleActive) {
+      updateGrandFinale();
+      if (!running) {
+        loopRunning = false;
+        return;
+      }
+    }
+
+    // Destruction debris particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.25;
+      pt.life--;
+      if (pt.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+
+    // Floating score & reaction popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 0.9;
+      p.alpha -= 0.022;
+      if (p.alpha <= 0) {
+        popups.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = "800 12px sans-serif";
+      ctx.fillStyle = p.color;
+      ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
