@@ -309,12 +309,13 @@
   const restartBtn = document.getElementById("restartBtn");
 
 
-  function fitFrame() {
+    function fitFrame() {
     const ww = window.innerWidth;
     const wh = window.innerHeight;
     if (ww > 0 && wh > 0) {
-      const scale = Math.min(ww / 340, wh / 604, 1.35);
-      wrap.style.transform = "scale(" + scale + ")";
+      const scaleX = ww / 340;
+      const scaleY = wh / 604;
+      wrap.style.transform = "scale(" + scaleX + ", " + scaleY + ")";
     }
   }
   window.addEventListener("resize", fitFrame);
