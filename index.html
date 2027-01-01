@@ -1218,8 +1218,18 @@
             .section-title { font-size: 1.65rem; margin-bottom: 22px; }
             .product-card { height: auto; }
             .product-img { height: 210px; min-height: 210px; max-height: 210px; }
-            .modal-overlay { padding: 8px; }
-            .modal-box { width: 96%; max-height: 94vh; border-radius: 18px; }
+            .modal-overlay {
+                padding: calc(12px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom));
+                height: 100dvh;
+                align-items: flex-start;
+                overflow-y: auto;
+            }
+            .modal-box {
+                width: 96%;
+                max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+                margin: auto 0;
+                border-radius: 18px;
+            }
             .modal-img { width: 100%; height: 290px; padding: 8px; }
             .modal-content { padding: 20px 18px 24px; }
             .modal-title { font-size: 1.45rem; }
