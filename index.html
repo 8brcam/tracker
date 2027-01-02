@@ -1681,6 +1681,18 @@
                 cgHighestLevel = 0;
                 document.body.classList.remove('game-open');
                 document.getElementById('gamesModal').style.display = 'none';
+
+                const frame = document.getElementById('activeGameFrame');
+                if (frame) frame.src = 'about:blank';
+
+                const dropdownWrap = document.querySelector('#gamesModal .game-select-wrap');
+                if (dropdownWrap) dropdownWrap.style.display = 'block';
+
+                if (window._isTestingGameInEditor) {
+                    window._isTestingGameInEditor = false;
+                    const editorEl = document.getElementById('secretEditorOverlay');
+                    if (editorEl) editorEl.style.display = 'block';
+                }
             }
 
              function loadGame(file, w, h, isCustom = false, gameId = '') {
@@ -5994,8 +6006,9 @@
         const holiday = purchaseType === "custom_seasonal" ? document.getElementById("customOrderHolidaySelect").value : "";
         buyGameItem(purchaseType, "", { websiteUrl, holiday, baseGame });
     }
-              function testPlaySlotInEditor(file, label) {
+        function testPlaySlotInEditor(file, label) {
         const modalEl = document.getElementById('gamesModal');
+        const editorEl = document.getElementById('secretEditorOverlay');
         const badgeEl = document.getElementById('arcadeBadgeTitle');
         const switchRow = document.getElementById('switchGameLabelRow');
         const dropdownWrap = document.querySelector('#gamesModal .game-select-wrap');
@@ -6003,19 +6016,21 @@
         const banner = document.getElementById('customGamePromoBanner');
         const frame = document.getElementById('activeGameFrame');
         if (!modalEl || !frame) return;
+
         activeCustomReward = null;
+        window._isTestingGameInEditor = true;
+        document.body.classList.add('game-open');
+        if (editorEl) editorEl.style.display = 'none';
+
         if (badgeEl) badgeEl.textContent = 'Editor Preview: ' + label;
         if (switchRow) switchRow.style.display = 'none';
         if (dropdownWrap) dropdownWrap.style.display = 'none';
         if (progWrap) progWrap.style.display = 'none';
         if (banner) banner.style.display = 'none';
+
         frame.src = file.startsWith('/') || file.startsWith('http') ? file : '/' + file;
         modalEl.style.display = 'flex';
-        const restoreDropdown = () => {
-            if (dropdownWrap) dropdownWrap.style.display = 'block';
-            modalEl.removeEventListener('click', restoreDropdown);
-        };
-        modalEl.addEventListener('click', restoreDropdown);
+        try { frame.focus(); } catch (e) {}
        }
 
        function renderMiniGamesEditor() {
