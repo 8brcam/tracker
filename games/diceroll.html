@@ -647,9 +647,9 @@
     playNote(520, 0.055, 0.045, 'sine', 780);
   }
 
-  function handleLevelClear() {
+    function handleLevelClear() {
     phase = 'level_end';
-    stopMusic();
+    if (currentLevelIdx >= LEVELS.length - 1) stopMusic();
     window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
     [523.25, 659.25, 783.99, 1046.5].forEach(function(n, i) {
       setTimeout(function() { playNote(n, 0.24, 0.09, 'triangle'); }, i * 85);
