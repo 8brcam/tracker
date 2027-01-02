@@ -664,8 +664,8 @@
     aimAngle = angle;
   }
 
-  function tossBone() {
-    if (!running || bones.length >= 4) return;
+    function tossBone() {
+    if (!running || bones.length >= 2) return;
     const speed = 8.6;
     const originY = pupY - 22;
     bones.push({
@@ -796,17 +796,15 @@
   });
   restartBtn.addEventListener("click", startNewGame);
 
-  function spawnTarget() {
+    function spawnTarget() {
     const fromLeft = Math.random() < 0.5;
-    const speed = (1.35 + Math.random() * 0.85 + (level - 1) * 0.3) * (fromLeft ? 1 : -1);
+    const speed = (1.65 + Math.random() * 1.0 + (level - 1) * 0.4) * (fromLeft ? 1 : -1);
     const yPos = 38 + Math.random() * 145;
     const roll = Math.random();
 
-    if (roll < 0.28) {
+        if (roll < 0.35) {
       targets.push({ type: "expense", x: fromLeft ? -28 : canvas.width + 28, y: yPos, vx: speed, w: 54, h: 24 });
-    } else if (roll < 0.45) {
-      targets.push({ type: "envelope", value: 50, x: fromLeft ? -24 : canvas.width + 24, y: yPos, vx: speed * 1.15, w: 46, h: 28 });
-    } else if (roll < 0.68) {
+    } else if (roll < 0.48) {
       targets.push({ type: "gem", value: 25, x: fromLeft ? -22 : canvas.width + 22, y: yPos, vx: speed, w: 40, h: 26 });
     } else {
       targets.push({ type: "cash", value: 10, x: fromLeft ? -24 : canvas.width + 24, y: yPos, vx: speed, w: 46, h: 24 });
@@ -968,7 +966,7 @@
     const startX = x + Math.cos(aimAngle) * 26;
     const startY = (y - 24) + Math.sin(aimAngle) * 26;
     ctx.moveTo(startX, startY);
-    ctx.lineTo(x + Math.cos(aimAngle) * 86, (y - 24) + Math.sin(aimAngle) * 86);
+    ctx.lineTo(x + Math.cos(aimAngle) * 58, (y - 24) + Math.sin(aimAngle) * 58);
     ctx.stroke();
     ctx.restore();
 
@@ -1223,7 +1221,7 @@
     }
 
     ctx.textAlign = "center";
-    for (let i = targets.length - 1; i >= 0; i--) {
+      for (let i = targets.length - 1; i >= 0; i--) {
       const t = targets[i];
       t.x += t.vx;
       drawTarget(t);
