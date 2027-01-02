@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Puppy Toss — Boutique Mini-Game</title>
 <style>
-  :root {
-    --bg-cream: #f1f5f9;
-    --bg-blush: #e2e8f0;
+    :root {
+    --bg-cream: #fff5f8;
+    --bg-blush: #fde2ea;
     --card-white: #ffffff;
-    --ink: #0f172a;
-    --muted: #475569;
-    --accent: #2563eb;
-    --accent-dark: #1d4ed8;
+    --ink: #3a2e32;
+    --muted: #7a666d;
+    --accent: #e14b7b;
+    --accent-dark: #b8325e;
     --gold: #f59e0b;
     --sage: #10b981;
     --danger: #ef4444;
-    --border: #cbd5e1;
+    --border: #f3c1d1;
   }
 
   * {
@@ -401,13 +401,25 @@
 
   let aimAngle = -Math.PI / 2;
   let tossAnim = 0;
-  let bones = [];
+    let bones = [];
   let targets = [];
   let popups = [];
+  let particles = [];
+  let sparkles = Array.from({ length: 14 }, function () {
+    return { x: Math.random() * 310, y: Math.random() * 260, r: 1.4 + Math.random() * 2, p: Math.random() * 6.28 };
+  });
   let clouds = [
     { x: 48, y: 42, s: 0.9 },
     { x: 228, y: 64, s: 1.05 }
   ];
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.5 + Math.random() * 3.2;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 22 + Math.random() * 10, max: 32, r: 2 + Math.random() * 2.2, color: color });
+    }
+  }
   let spawnTimer = 0;
   let frameCount = 0;
 
@@ -1110,8 +1122,24 @@
     ctx.restore();
   }
 
-  function drawBackground(tick) {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    function drawBackground(tick) {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, "#fff8fa");
+    skyGrad.addColorStop(0.55, "#ffeaf1");
+    skyGrad.addColorStop(1, "#ffd6e4");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, canvas.width, groundY);
+
+    // Warm Sun Glow
+    const sunGrad = ctx.createRadialGradient(258, 52, 4, 258, 52, 46);
+    sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.65)");
+    sunGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(258, 52, 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
     clouds.forEach(function (c) {
       c.x += 0.22;
       if (c.x > canvas.width + 65) c.x = -65;
@@ -1122,17 +1150,19 @@
       ctx.fill();
     });
 
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = "#f8dce4";
     ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#e14b7b";
     ctx.fillRect(0, groundY, canvas.width, 2.5);
 
     drawBoutiqueBuilding(shopX, groundY);
     drawPupOnRoof(pupX, pupY, tick);
   }
-
-  function drawTarget(t) {
+    function drawTarget(t) {
     ctx.save();
+    ctx.shadowColor = "rgba(58, 46, 50, 0.16)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -1234,18 +1264,22 @@
           targets.splice(i, 1);
           hit = true;
 
-          if (t.type === "expense") {
+             if (t.type === "expense") {
+            spawnParticles(t.x, t.y, "#ef4444", 14);
             loseLife("-1 Heart!", t.x, t.y);
           } else {
             score += t.value;
             updateHUD();
             if (t.type === "envelope") {
+              spawnParticles(t.x, t.y, "#f59e0b", 16);
               playSfx("bonus");
               addPopup("+$50 BONUS!", t.x, t.y, "#b45309");
             } else if (t.type === "gem") {
+              spawnParticles(t.x, t.y, "#3b82f6", 14);
               playSfx("bonus");
               addPopup("+$25!", t.x, t.y, "#1d4ed8");
             } else {
+              spawnParticles(t.x, t.y, "#10b981", 12);
               playSfx("cash");
               addPopup("+$10!", t.x, t.y, "#047857");
             }
@@ -1279,9 +1313,26 @@
       ctx.restore();
     }
 
+        for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.1;
+      pt.life--;
+      if (pt.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     requestAnimationFrame(loop);
   }
 })();
+
 </script>
 </body>
 </html>
