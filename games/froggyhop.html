@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Froggy Hop: Christmas Edition — Boutique Mini-Game</title>
+<title>Froggy Hop — Boutique Arcade</title>
 <style>
   :root {
-    --bg-sky: #f0f9ff;
-    --bg-snow: #e0f2fe;
+    --bg-sky: #e0f7fa;
+    --bg-sun: #fef9c3;
     --card-white: #ffffff;
     --ink: #0f172a;
     --muted: #475569;
-    --accent: #dc2626;
-    --accent-dark: #991b1b;
-    --pine: #15803d;
+    --accent: #16a34a;
+    --accent-dark: #15803d;
     --gold: #f59e0b;
-    --danger: #b91c1c;
-    --border: #fecaca;
+    --pink: #ec4899;
+    --danger: #ef4444;
+    --border: #bbf7d0;
   }
 
   * {
@@ -43,8 +43,8 @@
     width: 310px;
     height: 430px;
     border-radius: 26px;
-    background: linear-gradient(180deg, #dbeafe 0%, var(--bg-sky) 55%, var(--bg-snow) 100%);
-    border: 2px solid var(--border);
+    background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 58%, #fefce8 100%);
+    border: 2.5px solid var(--border);
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
     position: relative;
     overflow: hidden;
@@ -57,18 +57,26 @@
 
   .game-wrap.hurt {
     border-color: var(--danger);
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.38), 0 12px 30px rgba(15, 23, 42, 0.16);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.38), 0 12px 30px rgba(15, 23, 42, 0.16);
+    animation: hitShake 0.25s ease;
+  }
+
+  @keyframes hitShake {
+    0%, 100% { transform: scale(var(--fit-scale, 1)) translate(0, 0); }
+    25% { transform: scale(var(--fit-scale, 1)) translate(-4px, 2px); }
+    50% { transform: scale(var(--fit-scale, 1)) translate(4px, -2px); }
+    75% { transform: scale(var(--fit-scale, 1)) translate(-2px, 1px); }
   }
 
   .hud {
     height: 48px;
-    padding: 0 12px;
+    padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--border);
     z-index: 5;
     flex-shrink: 0;
   }
@@ -76,21 +84,21 @@
   .hud-group {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
 
   .pill {
     background: var(--card-white);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: 700;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    font-weight: 800;
     color: var(--ink);
     display: flex;
     align-items: center;
     gap: 3px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
     white-space: nowrap;
   }
 
@@ -99,13 +107,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .pill.combo-hot {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+  }
+  .pill.combo-hot span.val {
+    color: #d97706;
+  }
+
   .sound-btn {
-    width: 30px;
-    height: 30px;
+    width: 29px;
+    height: 29px;
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--card-white);
-    color: var(--ink);
+    color: var(--accent-dark);
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
@@ -135,14 +152,14 @@
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(255, 250, 250, 0.96);
+    background: rgba(247, 254, 249, 0.96);
     backdrop-filter: blur(6px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 20px 18px;
+    padding: 18px 16px;
     z-index: 10;
     transition: opacity 0.22s ease;
   }
@@ -153,9 +170,9 @@
   }
 
   .badge {
-    background: #fee2e2;
-    color: var(--accent);
-    border: 1px solid #fecaca;
+    background: #dcfce7;
+    color: var(--accent-dark);
+    border: 1px solid #86efac;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -174,10 +191,10 @@
   }
 
   .subtitle {
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--muted);
     line-height: 1.45;
-    margin-bottom: 14px;
+    margin-bottom: 13px;
     max-width: 255px;
   }
 
@@ -186,12 +203,12 @@
     background: var(--card-white);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 11px 13px;
-    margin-bottom: 16px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
     text-align: left;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
   }
 
@@ -199,35 +216,35 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--ink);
     font-weight: 500;
   }
 
   .rule-icon {
-    width: 26px;
+    width: 32px;
     height: 24px;
     border-radius: 8px;
-    background: #fee2e2;
-    border: 1px solid #fecaca;
+    background: #dcfce7;
+    border: 1px solid #86efac;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     color: var(--accent-dark);
     flex-shrink: 0;
   }
 
-  .rule-icon.pine {
-    background: #dcfce7;
-    border-color: #86efac;
-    color: var(--pine);
+  .rule-icon.gold {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #b45309;
   }
 
   .rule-icon.bad {
     background: #fef2f2;
-    border-color: #fca5a5;
+    border-color: #fecaca;
     color: var(--danger);
   }
 
@@ -237,7 +254,7 @@
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     display: flex;
     justify-content: space-around;
   }
@@ -267,12 +284,12 @@
     padding: 13px 18px;
     border: none;
     border-radius: 14px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
     color: #ffffff;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
+    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
     transition: transform 0.12s ease;
   }
 
@@ -288,10 +305,11 @@
   <div class="hud">
     <div class="hud-group">
       <div class="pill">LVL <span class="val" id="hudLevel">1</span>/3</div>
-      <div class="pill">PTS <span class="val" id="hudSaved">0</span>/<span id="hudTarget">150</span></div>
+      <div class="pill">PTS <span class="val" id="hudSaved">0</span>/<span id="hudTarget">160</span></div>
+      <div class="pill" id="comboPill"><span class="val" id="hudCombo">1x</span></div>
     </div>
     <div class="hud-group">
-      <div class="pill" id="hudLives" style="color:#dc2626; letter-spacing:1px;">&#9829;&#9829;&#9829;</div>
+      <div class="pill" id="hudLives" style="color:#ef4444; letter-spacing:1px;">&#9829;&#9829;&#9829;</div>
       <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
     </div>
   </div>
@@ -302,31 +320,31 @@
 
     <!-- Start Screen Overlay -->
     <div class="overlay" id="startOverlay">
-      <div class="badge">Holiday Arcade</div>
+      <div class="badge">Sunny Pond Arcade</div>
       <div class="title">Froggy Hop</div>
-      <div class="subtitle">Help Santa Frog leap over snowy logs &amp; Christmas trees, and bounce on frosted lily pads!</div>
+      <div class="subtitle">Bounce across lily pads, catch golden dragonflies, and dodge river hazards!</div>
       <div class="rules-card">
         <div class="rule-row">
-          <div class="rule-icon">TAP</div>
-          <div>Tap anywhere to <b>Hop</b> (tap again mid-air for a <b>Double Hop</b>)</div>
+          <div class="rule-icon">HOP</div>
+          <div><b>Tap</b> for a quick hop, or <b>Hold</b> for a super high leap!</div>
         </div>
         <div class="rule-row">
-          <div class="rule-icon pine">+PTS</div>
-          <div>Bounce on <b>Frosted Lily Pads</b> &amp; catch <b>Golden Jingle Bells</b></div>
+          <div class="rule-icon gold">2X</div>
+          <div>Chain <b>Lily Pad</b> bounces without touching grass for up to <b>3x</b> pts</div>
         </div>
         <div class="rule-row">
           <div class="rule-icon bad">!</div>
-          <div>Leap over <b>Snowy Logs &amp; Xmas Trees</b> and avoid icy water</div>
+          <div>Leap over <b>Mossy Logs</b>, <b>Cattail Reeds</b> &amp; <b>Snapping Crocs</b></div>
         </div>
       </div>
-      <button class="btn" id="startBtn" type="button">Start Holiday Hop</button>
+      <button class="btn" id="startBtn" type="button">Start Pond Hop</button>
     </div>
 
     <!-- Level Clear Overlay -->
     <div class="overlay hidden" id="levelOverlay">
       <div class="badge" id="levelBadge">Level 1 Complete</div>
-      <div class="title" id="levelTitle">Winter Pond Cleared!</div>
-      <div class="subtitle" id="levelSub">Ready for faster snow flurries in Level 2?</div>
+      <div class="title" id="levelTitle">Sunny Pond Cleared!</div>
+      <div class="subtitle" id="levelSub">Watch out for snapping river crocs in Level 2!</div>
       <div class="stats-box">
         <div class="stat-item">
           <div class="stat-num" id="lvlSavedVal">0</div>
@@ -343,8 +361,8 @@
     <!-- Victory / Game Over Overlay -->
     <div class="overlay hidden" id="endOverlay">
       <div class="badge" id="endBadge">All 3 Levels Cleared</div>
-      <div class="title" id="endTitle">Holiday Champion!</div>
-      <div class="subtitle" id="endSub">Santa Frog hopped across every snowy log, tree, and lily pad!</div>
+      <div class="title" id="endTitle">Pond Champion!</div>
+      <div class="subtitle" id="endSub">You mastered every lily pad combo across all 3 levels!</div>
       <div class="stats-box">
         <div class="stat-item">
           <div class="stat-num" id="finalSavedVal">0</div>
@@ -369,6 +387,8 @@
   const hudLevel = document.getElementById("hudLevel");
   const hudSaved = document.getElementById("hudSaved");
   const hudTarget = document.getElementById("hudTarget");
+  const hudCombo = document.getElementById("hudCombo");
+  const comboPill = document.getElementById("comboPill");
   const hudLives = document.getElementById("hudLives");
   const soundBtn = document.getElementById("soundBtn");
 
@@ -385,6 +405,7 @@
     const wh = window.innerHeight;
     if (ww > 0 && wh > 0) {
       const scale = Math.min(ww / 310, wh / 430, 1.45);
+      wrap.style.setProperty("--fit-scale", scale);
       wrap.style.transform = "scale(" + scale + ")";
     } else {
       wrap.style.transform = "";
@@ -393,11 +414,12 @@
   window.addEventListener("resize", fitFrame);
   fitFrame();
 
-  const LEVEL_TARGETS = Array.of(150, 350, 600);
+  const LEVEL_TARGETS = Array.of(160, 380, 680);
   let running = false;
   let score = 0;
   let level = 1;
   let lives = 3;
+  let padCombo = 0;
 
   const groundY = 334;
   const frog = {
@@ -405,6 +427,8 @@
     y: groundY,
     vy: 0,
     jumpsLeft: 2,
+    isHoldingJump: false,
+    holdFrames: 0,
     invuln: 0,
     squash: 0,
     eyeBlink: 0
@@ -413,20 +437,17 @@
   let obstacles = [];
   let collectibles = [];
   let popups = [];
-  let snowflakes = [];
-  for (let i = 0; i < 32; i++) {
-    snowflakes.push({
-      x: Math.random() * 310,
-      y: Math.random() * 382,
-      r: 1.4 + Math.random() * 2.2,
-      vy: 0.45 + Math.random() * 0.85,
-      drift: Math.random() * Math.PI * 2
-    });
-  }
+  let particles = [];
+  let clouds = [
+    { x: 45, y: 42, s: 0.9 },
+    { x: 185, y: 66, s: 1.1 },
+    { x: 280, y: 36, s: 0.75 }
+  ];
 
   let spawnTimer = 0;
   let frameCount = 0;
 
+  // Upbeat Sunny Marimba / Chime Synth Engine
   let audioCtx = null;
   let soundOn = true;
   let bgmTimer = null;
@@ -444,71 +465,32 @@
     } catch (e) {}
   }
 
-  const N = {
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
-    B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99
-  };
+    const bgmAudio = new Audio("/games/frog.mp3");
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.4;
 
-  const holidayChimeLoop = [
-    [N.E5, 0.26], [N.E5, 0.26], [N.E5, 0.52],
-    [N.E5, 0.26], [N.E5, 0.26], [N.E5, 0.52],
-    [N.E5, 0.26], [N.G5, 0.26], [N.C5, 0.36], [N.D5, 0.18], [N.E5, 0.9],
-    [N.F4, 0.26], [N.F4, 0.26], [N.F4, 0.36], [N.F4, 0.18],
-    [N.F4, 0.26], [N.E5, 0.26], [N.E5, 0.26], [N.E5, 0.26],
-    [N.E5, 0.26], [N.D5, 0.26], [N.D5, 0.26], [N.E5, 0.26], [N.D5, 0.52], [N.G5, 0.65]
-  ];
-
-  function playBellNote(freq, startTime, duration, vol) {
+  function playMarimbaNote(freq, startTime, duration, vol) {
     if (!audioCtx || freq <= 0) return;
     const osc = audioCtx.createOscillator();
-    const overtone = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    const overGain = audioCtx.createGain();
-
     osc.type = "sine";
-    overtone.type = "triangle";
     osc.frequency.setValueAtTime(freq, startTime);
-    overtone.frequency.setValueAtTime(freq * 2, startTime);
-
-    overGain.gain.setValueAtTime(0.22, startTime);
     gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.linearRampToValueAtTime(vol, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration * 1.15);
-
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration * 1.1);
     osc.connect(gain);
-    overtone.connect(overGain);
-    overGain.connect(gain);
     gain.connect(audioCtx.destination);
-
     osc.start(startTime);
-    overtone.start(startTime);
-    osc.stop(startTime + duration * 1.2);
-    overtone.stop(startTime + duration * 1.2);
+    osc.stop(startTime + duration * 1.15);
   }
 
   function startMusic() {
-    stopMusic();
-    initAudio();
-    stepIndex = 0;
-
-    function playNextNote() {
-      if (!running) return;
-      const [freq, sec] = holidayChimeLoop[stepIndex];
-      if (soundOn && audioCtx) {
-        playBellNote(freq, audioCtx.currentTime, sec, 0.055);
-      }
-      stepIndex = (stepIndex + 1) % holidayChimeLoop.length;
-      bgmTimer = setTimeout(playNextNote, sec * 1000);
-    }
-
-    bgmTimer = setTimeout(playNextNote, 80);
+    if (!soundOn) return;
+    bgmAudio.play().catch(function () {});
   }
 
   function stopMusic() {
-    if (bgmTimer) {
-      clearTimeout(bgmTimer);
-      bgmTimer = null;
-    }
+    bgmAudio.pause();
   }
 
   function playSfx(kind) {
@@ -521,8 +503,8 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(310, now);
-      osc.frequency.exponentialRampToValueAtTime(640, now + 0.12);
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.12);
       gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
       osc.connect(gain);
@@ -530,11 +512,12 @@
       osc.start(now);
       osc.stop(now + 0.13);
     } else if (kind === "pad") {
+      const base = 480 + Math.min(4, padCombo) * 85;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(460, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.15);
       gain.gain.setValueAtTime(0.11, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       osc.connect(gain);
@@ -545,7 +528,7 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.setValueAtTime(165, now);
       osc.frequency.exponentialRampToValueAtTime(85, now + 0.24);
       gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
@@ -553,13 +536,13 @@
       gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.25);
-    } else if (kind === "bell") {
-      [1046.5, 1318.51, 1567.98].forEach((freq, idx) => {
-        playBellNote(freq, now + idx * 0.045, 0.22, 0.11);
+    } else if (kind === "coin") {
+      new Array(987.77, 1318.51, 1567.98).forEach(function (freq, idx) {
+        playMarimbaNote(freq, now + idx * 0.04, 0.2, 0.11);
       });
     } else if (kind === "win") {
-      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
-        playBellNote(freq, now + idx * 0.075, 0.34, 0.12);
+      new Array(523.25, 659.25, 783.99, 1046.5, 1318.51).forEach(function (freq, idx) {
+        playMarimbaNote(freq, now + idx * 0.075, 0.34, 0.12);
       });
     }
   }
@@ -571,14 +554,41 @@
     if (soundOn && running) startMusic();
     else stopMusic();
   });
+
+  function getComboMultiplier() {
+    if (padCombo >= 3) return 3;
+    if (padCombo >= 1) return 2;
+    return 1;
+  }
+
   function updateHUD() {
     hudLevel.textContent = level;
     hudSaved.textContent = score;
     hudTarget.textContent = LEVEL_TARGETS[level - 1];
+    const mult = getComboMultiplier();
+    hudCombo.textContent = mult + "x";
+    comboPill.classList.toggle("combo-hot", mult > 1);
+
     const count = Math.max(0, lives);
     hudLives.innerHTML = count > 0
-      ? '<span style="color:#dc2626; letter-spacing:1px;">' + "&#9829;".repeat(count) + "</span>"
+      ? '<span style="color:#ef4444; letter-spacing:1px;">' + "&#9829;".repeat(count) + "</span>"
       : '<span style="color:#94a3b8;">0</span>';
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.4 + Math.random() * 3.0;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.8,
+        life: 20 + Math.random() * 10,
+        max: 30,
+        r: 2 + Math.random() * 2,
+        color: color
+      });
+    }
   }
 
   function doHop(customVelocity) {
@@ -587,12 +597,15 @@
       frog.vy = customVelocity;
       frog.jumpsLeft = 1;
       frog.squash = 8;
+      frog.isHoldingJump = false;
       playSfx("pad");
       return;
     }
     if (frog.jumpsLeft > 0) {
-      frog.vy = frog.jumpsLeft === 2 ? -9.6 : -8.4;
+      frog.vy = frog.jumpsLeft === 2 ? -8.4 : -7.8;
       frog.jumpsLeft--;
+      frog.isHoldingJump = true;
+      frog.holdFrames = 0;
       frog.squash = 8;
       playSfx("hop");
     }
@@ -608,11 +621,21 @@
     doHop();
   });
 
+  window.addEventListener("pointerup", function () {
+    frog.isHoldingJump = false;
+  });
+
   window.addEventListener("keydown", function (e) {
     if (!running) return;
-    if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+    if ((e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") && !e.repeat) {
       e.preventDefault();
       doHop();
+    }
+  });
+
+  window.addEventListener("keyup", function (e) {
+    if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      frog.isHoldingJump = false;
     }
   });
 
@@ -620,13 +643,13 @@
     popups.push({ text: text, x: x, y: y, color: color, alpha: 1 });
   }
 
-  function handleLevelProgress() {
+    function handleLevelProgress() {
     const target = LEVEL_TARGETS[level - 1];
     if (score < target) return;
 
     window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: level }, "*");
     running = false;
-    stopMusic();
+    if (level >= 3) stopMusic();
     obstacles = [];
     collectibles = [];
     popups = [];
@@ -640,7 +663,7 @@
         updateHUD();
       }
       document.getElementById("levelBadge").textContent = "Level " + level + " Complete";
-      document.getElementById("levelTitle").textContent = "Winter Pond Cleared!";
+      document.getElementById("levelTitle").textContent = "Sunny Pond Cleared!";
       document.getElementById("levelSub").textContent = "Next target: " + LEVEL_TARGETS[nextLv - 1] + " pts" + bonusNote;
       document.getElementById("lvlSavedVal").textContent = score;
       document.getElementById("lvlLivesVal").textContent = lives;
@@ -648,8 +671,8 @@
       levelOverlay.classList.remove("hidden");
     } else {
       document.getElementById("endBadge").textContent = "All 3 Levels Cleared";
-      document.getElementById("endTitle").textContent = "Holiday Champion!";
-      document.getElementById("endSub").textContent = "You leaped past every snowy log, tree, and lily pad!";
+      document.getElementById("endTitle").textContent = "Pond Champion!";
+      document.getElementById("endSub").textContent = "You mastered every lily pad combo across all 3 levels!";
       document.getElementById("finalSavedVal").textContent = score;
       document.getElementById("finalLevelVal").textContent = "3/3";
       endOverlay.classList.remove("hidden");
@@ -659,20 +682,22 @@
   function loseLife(reason, x, y) {
     if (frog.invuln > 0) return;
     lives--;
+    padCombo = 0;
     frog.invuln = 65;
     playSfx("bad");
+    spawnParticles(frog.x, frog.y - 14, "#ef4444", 14);
     updateHUD();
     addPopup(reason, Math.max(55, Math.min(canvas.width - 55, x)), y - 14, "#dc2626");
 
     wrap.classList.add("hurt");
-    setTimeout(function () { wrap.classList.remove("hurt"); }, 200);
+    setTimeout(function () { wrap.classList.remove("hurt"); }, 220);
 
     if (lives <= 0) {
       running = false;
       stopMusic();
       document.getElementById("endBadge").textContent = "Out of Hearts";
-      document.getElementById("endTitle").textContent = "Brrr! Chilly Splash!";
-      document.getElementById("endSub").textContent = "Tap to double-hop over tall Christmas trees and snowy logs!";
+      document.getElementById("endTitle").textContent = "Big Splash!";
+      document.getElementById("endSub").textContent = "Tap quick for low hops or hold to soar over crocs & reeds!";
       document.getElementById("finalSavedVal").textContent = score;
       document.getElementById("finalLevelVal").textContent = level + "/3";
       endOverlay.classList.remove("hidden");
@@ -683,11 +708,14 @@
     obstacles = [];
     collectibles = [];
     popups = [];
+    particles = [];
+    padCombo = 0;
     frog.y = groundY;
     frog.vy = 0;
     frog.jumpsLeft = 2;
+    frog.isHoldingJump = false;
     frog.invuln = 0;
-    spawnTimer = 28;
+    spawnTimer = 26;
     running = true;
     startOverlay.classList.add("hidden");
     levelOverlay.classList.add("hidden");
@@ -712,12 +740,12 @@
   restartBtn.addEventListener("click", startNewGame);
 
   function spawnObstacleSet() {
-    const baseSpeed = 2.75 + (level - 1) * 0.55;
+    const baseSpeed = 2.85 + (level - 1) * 0.55;
     const roll = Math.random();
-    const startX = canvas.width + 38;
+    const startX = canvas.width + 40;
 
-    if (roll < 0.34) {
-      // Snowy Rolling Log
+    if (roll < 0.28) {
+      // Mossy River Log
       obstacles.push({
         type: "log",
         x: startX,
@@ -727,105 +755,129 @@
         speed: baseSpeed,
         scored: false
       });
-      if (Math.random() < 0.65) {
-        collectibles.push({ x: startX, y: groundY - 58, speed: baseSpeed, bob: Math.random() * 6 });
+      if (Math.random() < 0.7) {
+        collectibles.push({ type: "coin", x: startX, y: groundY - 58, speed: baseSpeed, bob: Math.random() * 6 });
       }
-    } else if (roll < 0.68) {
-      // Decorated Christmas Tree
+    } else if (roll < 0.54) {
+      // Tall Cattail Reeds & Bulrushes
       obstacles.push({
-        type: "tree",
+        type: "reeds",
         x: startX,
         y: groundY,
-        w: 34,
+        w: 32,
         h: 46,
         speed: baseSpeed,
         scored: false
       });
-      if (Math.random() < 0.65) {
-        collectibles.push({ x: startX, y: groundY - 82, speed: baseSpeed, bob: Math.random() * 6 });
+      if (Math.random() < 0.7) {
+        collectibles.push({ type: "dragonfly", x: startX, y: groundY - 84, speed: baseSpeed, bob: Math.random() * 6 });
       }
+    } else if (level >= 2 && roll < 0.72) {
+      // Snapping River Croc (Levels 2 & 3)
+      obstacles.push({
+        type: "croc",
+        x: startX + 6,
+        y: groundY,
+        w: 48,
+        h: 24,
+        speed: baseSpeed * 1.12,
+        scored: false
+      });
+      collectibles.push({ type: "dragonfly", x: startX + 6, y: groundY - 68, speed: baseSpeed * 1.12, bob: Math.random() * 6 });
     } else {
-      // Frosted Lily Pad Platform + High Jingle Bell
+      // Blooming Lotus Lily Pad Platform + High Dragonfly / Coin
       obstacles.push({
         type: "lilypad",
         x: startX + 10,
         y: groundY - 46,
-        w: 56,
+        w: 58,
         h: 14,
         speed: baseSpeed,
         bounced: false
       });
-      collectibles.push({ x: startX + 10, y: groundY - 94, speed: baseSpeed, bob: Math.random() * 6 });
+      collectibles.push({
+        type: Math.random() < 0.5 ? "dragonfly" : "coin",
+        x: startX + 10,
+        y: groundY - 94,
+        speed: baseSpeed,
+        bob: Math.random() * 6
+      });
     }
   }
 
   function drawBackground(tick) {
-    // Distant snowy hills
-    ctx.fillStyle = "#e0f2fe";
+    // Warm Golden Sun in Top Right
+    const sunGrad = ctx.createRadialGradient(262, 46, 5, 262, 46, 48);
+    sunGrad.addColorStop(0, "rgba(253, 224, 71, 0.95)");
+    sunGrad.addColorStop(0.45, "rgba(253, 224, 71, 0.35)");
+    sunGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(262, 46, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft Drifting Clouds
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    clouds.forEach(function (c) {
+      c.x -= 0.25;
+      if (c.x < -55) c.x = canvas.width + 55;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 13 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 12 * c.s, c.y - 4 * c.s, 15 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 24 * c.s, c.y, 12 * c.s, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Rolling Green Meadow Hills
+    ctx.fillStyle = "#bbf7d0";
     ctx.beginPath();
     ctx.moveTo(0, groundY);
-    ctx.quadraticCurveTo(85, groundY - 78, 175, groundY - 22);
-    ctx.quadraticCurveTo(255, groundY - 68, 310, groundY - 18);
+    ctx.quadraticCurveTo(85, groundY - 68, 175, groundY - 18);
+    ctx.quadraticCurveTo(255, groundY - 60, 310, groundY - 14);
     ctx.lineTo(310, groundY);
     ctx.closePath();
     ctx.fill();
 
-    // Soft distant pine silhouettes
-    ctx.fillStyle = "#bae6fd";
-    [34, 128, 224, 282].forEach(function (px, idx) {
-      const h = idx % 2 === 0 ? 34 : 26;
-      ctx.beginPath();
-      ctx.moveTo(px, groundY - 28 - h);
-      ctx.lineTo(px - 14, groundY - 28);
-      ctx.lineTo(px + 14, groundY - 28);
-      ctx.closePath();
-      ctx.fill();
-    });
+    // Lush Grass Bank & Sparkling Pond Water
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(0, groundY, canvas.width, 13);
+    ctx.fillStyle = "#16a34a";
+    ctx.fillRect(0, groundY, canvas.width, 3);
 
-    // Falling snow particles
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-    snowflakes.forEach(function (s) {
-      s.y += s.vy;
-      s.x += Math.sin(tick * 0.03 + s.drift) * 0.35;
-      if (s.y > groundY) {
-        s.y = -4;
-        s.x = Math.random() * canvas.width;
-      }
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, groundY + 13, canvas.width, canvas.height - (groundY + 13));
 
-    // Snowy bank & icy pond water strip
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, groundY, canvas.width, 14);
-    ctx.fillStyle = "#7dd3fc";
-    ctx.fillRect(0, groundY + 14, canvas.width, canvas.height - (groundY + 14));
-
-    // Moving ice ripples
+    // Moving Sunlit Water Ripples
     ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
     ctx.lineWidth = 2;
-    const offset = (tick * 2.2) % 62;
+    const offset = (tick * 2.4) % 62;
     for (let rx = -offset; rx < canvas.width + 62; rx += 62) {
       ctx.beginPath();
-      ctx.moveTo(rx, groundY + 26);
-      ctx.lineTo(rx + 28, groundY + 26);
+      ctx.moveTo(rx, groundY + 25);
+      ctx.lineTo(rx + 28, groundY + 25);
       ctx.stroke();
     }
   }
 
-  function drawSantaFrog(tick) {
+  function drawSunnyFrog(tick) {
     if (frog.invuln > 0 && Math.floor(frog.invuln / 4) % 2 === 1) return;
 
     ctx.save();
     ctx.translate(frog.x, frog.y);
 
-    // Squash and stretch when jumping/landing
-    const stretchY = frog.vy < -2 ? 1.14 : (frog.squash > 0 ? 0.84 : 1);
-    const stretchX = frog.vy < -2 ? 0.9 : (frog.squash > 0 ? 1.15 : 1);
+    // Golden Aura when Pad Combo is active
+    if (padCombo >= 1) {
+      ctx.fillStyle = padCombo >= 3 ? "rgba(245, 158, 11, 0.25)" : "rgba(34, 197, 94, 0.2)";
+      ctx.beginPath();
+      ctx.arc(0, -18, 24 + Math.sin(tick * 0.2) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const stretchY = frog.vy < -2 ? 1.15 : (frog.squash > 0 ? 0.84 : 1);
+    const stretchX = frog.vy < -2 ? 0.89 : (frog.squash > 0 ? 1.15 : 1);
     ctx.scale(stretchX, stretchY);
 
-    // Back & front webbed feet
+    // Webbed Feet
     ctx.fillStyle = "#15803d";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 1.8;
@@ -839,39 +891,21 @@
     ctx.fill();
     ctx.stroke();
 
-    // Plump green frog body
+    // Bright Green Body
     ctx.fillStyle = "#22c55e";
     ctx.beginPath();
     ctx.ellipse(0, -15, 16, 13, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Cream belly patch
-    ctx.fillStyle = "#dcfce7";
+    // Sunny Cream Belly
+    ctx.fillStyle = "#fef9c3";
     ctx.beginPath();
     ctx.ellipse(3, -13, 10, 8, 0.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Festive red & white scarf
-    ctx.fillStyle = "#dc2626";
-    ctx.beginPath();
-    ctx.roundRect(-13, -24, 27, 5, 2.5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Scarf fluttering tail
-    const flutter = Math.sin(tick * 0.25) * 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-11, -22);
-    ctx.lineTo(-20, -17 + flutter);
-    ctx.lineTo(-17, -13 + flutter);
-    ctx.lineTo(-9, -20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Rosy cheeks & happy smile
-    ctx.fillStyle = "#fda4af";
+    // Rosy Cheeks & Smile
+    ctx.fillStyle = "#f472b6";
     ctx.beginPath();
     ctx.arc(11, -16, 2.6, 0, Math.PI * 2);
     ctx.fill();
@@ -882,10 +916,10 @@
     ctx.arc(6, -17, 6, 0.15, Math.PI * 0.72);
     ctx.stroke();
 
-    // Big Eye Sockets
+    // Big Expressive Eyes
     const leftEyeX = -4;
     const rightEyeX = 8;
-    const eyeY = -29;
+    const eyeY = -28;
 
     [leftEyeX, rightEyeX].forEach(function (ex) {
       ctx.fillStyle = "#22c55e";
@@ -894,14 +928,12 @@
       ctx.fill();
       ctx.stroke();
 
-      // Big white eyeballs
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(ex, eyeY, 6.4, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Dynamic Moving Pupils (track jump height & incoming obstacles)
     let lookX = 1.6;
     let lookY = 0;
     if (frog.vy < -1.5) lookY = -2.2;
@@ -932,7 +964,6 @@
         ctx.arc(ex + lookX, eyeY + lookY, 3.1, 0, Math.PI * 2);
         ctx.fill();
 
-        // Eye sparkle
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(ex + lookX - 1, eyeY + lookY - 1.1, 1.1, 0, Math.PI * 2);
@@ -940,27 +971,14 @@
       });
     }
 
-    // Mini Santa Hat perched between/behind eyes
-    ctx.fillStyle = "#dc2626";
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 1.5;
+    // Cute Sprout Leaf on Top of Head
+    ctx.fillStyle = "#4ade80";
+    ctx.strokeStyle = "#14532d";
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-6, -35);
-    ctx.quadraticCurveTo(-1, -48, -12, -45);
-    ctx.lineTo(4, -35);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Hat white brim & pom-pom
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(-7, -37, 13, 3.8, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(-13, -45, 2.8, 0, Math.PI * 2);
+    ctx.moveTo(2, -35);
+    ctx.quadraticCurveTo(3, -43, 10, -42);
+    ctx.quadraticCurveTo(7, -36, 2, -35);
     ctx.fill();
     ctx.stroke();
 
@@ -972,8 +990,8 @@
     ctx.translate(o.x, o.y);
 
     if (o.type === "log") {
-      // Rolling brown log with snow cap
-      ctx.fillStyle = "#78350f";
+      // Mossy River Log
+      ctx.fillStyle = "#92400e";
       ctx.strokeStyle = "#451a03";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -981,55 +999,79 @@
       ctx.fill();
       ctx.stroke();
 
-      // Wood ring end
       ctx.fillStyle = "#fde68a";
       ctx.beginPath();
       ctx.arc(o.w / 2 - 6, -o.h / 2, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Snow blanket on top of log
-      ctx.fillStyle = "#ffffff";
+      // Fresh Green Moss Patch
+      ctx.fillStyle = "#4ade80";
       ctx.beginPath();
-      ctx.roundRect(-o.w / 2 + 2, -o.h - 2, o.w - 8, 7, 4);
+      ctx.roundRect(-o.w / 2 + 3, -o.h - 2, o.w - 11, 6, 3);
       ctx.fill();
-    } else if (o.type === "tree") {
-      // Trunk
-      ctx.fillStyle = "#78350f";
-      ctx.fillRect(-4, -10, 8, 10);
+    } else if (o.type === "reeds") {
+      // Pond Cattail Reeds & Bulrushes
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
 
-      // 3-tier Christmas pine tree
+      [-8, 0, 8].forEach(function (rx, idx) {
+        const h = idx === 1 ? 45 : (idx === 0 ? 36 : 33);
+        const sway = Math.sin(tick * 0.08 + idx) * 2;
+        ctx.beginPath();
+        ctx.moveTo(rx, 0);
+        ctx.quadraticCurveTo(rx + sway, -h * 0.5, rx + sway * 1.4, -h);
+        ctx.stroke();
+
+        // Brown Cattail Head
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.roundRect(rx + sway * 1.3 - 3.5, -h + 5, 7, 14, 3.5);
+        ctx.fill();
+      });
+    } else if (o.type === "croc") {
+      // Snapping River Croc
+      const jawOpen = Math.abs(Math.sin(tick * 0.14)) * 7;
       ctx.fillStyle = "#15803d";
       ctx.strokeStyle = "#052e16";
       ctx.lineWidth = 1.8;
-      [
-        [0, -28, 18, -10],
-        [0, -39, 14, -22],
-        [0, -48, 10, -33]
-      ].forEach(function (t) {
-        ctx.beginPath();
-        ctx.moveTo(t[0], t[1]);
-        ctx.lineTo(-t[2], t[3]);
-        ctx.lineTo(t[2], t[3]);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      });
 
-      // Gold star & twinkling ornaments
-      ctx.fillStyle = "#fbbf24";
+      // Body & bumpy back
       ctx.beginPath();
-      ctx.arc(0, -50, 3.8, 0, Math.PI * 2);
+      ctx.roundRect(-o.w / 2 + 6, -16, o.w - 10, 16, 7);
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = Math.floor(tick / 12) % 2 === 0 ? "#ef4444" : "#38bdf8";
+      // Snout & chomping jaw
       ctx.beginPath();
-      ctx.arc(-5, -18, 2.2, 0, Math.PI * 2);
-      ctx.arc(6, -27, 2.2, 0, Math.PI * 2);
+      ctx.roundRect(-o.w / 2 - 4, -14 - jawOpen * 0.5, 18, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-o.w / 2 - 3, -7 + jawOpen * 0.4, 16, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // White teeth
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-o.w / 2 - 1, -8, 3, 3);
+      ctx.fillRect(-o.w / 2 + 5, -8, 3, 3);
+
+      // Yellow croc eye
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(-4, -17, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-5, -17, 2, 0, Math.PI * 2);
       ctx.fill();
     } else if (o.type === "lilypad") {
-      // Floating frosted lily pad with pink holiday flower
-      ctx.fillStyle = "#16a34a";
+      // Blooming Lotus Lily Pad
+      ctx.fillStyle = "#22c55e";
       ctx.strokeStyle = "#14532d";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1039,14 +1081,14 @@
       ctx.fill();
       ctx.stroke();
 
-      // Frost rim & pink lotus blossom
+      // Pink Lotus Blossom
       ctx.fillStyle = "#f472b6";
       ctx.beginPath();
-      ctx.arc(-12, -4, 4.2, 0, Math.PI * 2);
+      ctx.arc(-13, -4, 4.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#fef08a";
       ctx.beginPath();
-      ctx.arc(-12, -4, 1.8, 0, Math.PI * 2);
+      ctx.arc(-13, -4, 2, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1054,37 +1096,49 @@
   }
 
   function drawCollectible(c, tick) {
-    const bobY = Math.sin(tick * 0.12 + c.bob) * 4;
+    const bobY = Math.sin(tick * 0.13 + c.bob) * 4;
     ctx.save();
     ctx.translate(c.x, c.y + bobY);
 
-    // Golden Jingle Bell
-    ctx.fillStyle = "#fbbf24";
-    ctx.strokeStyle = "#b45309";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (c.type === "dragonfly") {
+      // Fluttering Shimmer Wings
+      const wingFlap = Math.sin(tick * 0.55) * 3;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(-4, -5 + wingFlap * 0.4, 7, 3, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(4, -5 - wingFlap * 0.4, 7, 3, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    // Red holiday bow on top
-    ctx.fillStyle = "#dc2626";
-    ctx.beginPath();
-    ctx.ellipse(-4, -10, 4, 2.5, -0.3, 0, Math.PI * 2);
-    ctx.ellipse(4, -10, 4, 2.5, 0.3, 0, Math.PI * 2);
-    ctx.fill();
+      // Golden Dragonfly Body
+      ctx.fillStyle = "#f59e0b";
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-2.5, -6, 5, 15, 2.5);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Shiny Gold Pond Coin
+      ctx.fillStyle = "#fbbf24";
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    // Bell clapper slit
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-4, 3);
-    ctx.lineTo(4, 3);
-    ctx.stroke();
+      ctx.fillStyle = "#92400e";
+      ctx.font = "900 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("$", 0, 0.5);
+    }
 
     ctx.restore();
   }
-
 
   function loop() {
     if (!running) return;
@@ -1097,7 +1151,13 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawBackground(frameCount);
 
-    // Frog gravity & ground landing
+    // Hold-to-Jump Variable Boost
+    if (frog.isHoldingJump && frog.vy < 0 && frog.holdFrames < 10) {
+      frog.vy -= 0.34;
+      frog.holdFrames++;
+    }
+
+    // Frog Gravity & Ground Landing (Resets Lily Pad Combo when touching grass)
     frog.vy += 0.54;
     frog.y += frog.vy;
     if (frog.y >= groundY) {
@@ -1105,41 +1165,47 @@
       frog.y = groundY;
       frog.vy = 0;
       frog.jumpsLeft = 2;
+      frog.isHoldingJump = false;
+      if (padCombo > 0) {
+        padCombo = 0;
+        updateHUD();
+      }
     }
 
-    // Spawn logs, Christmas trees, and frosted lily pads
-    const spawnInterval = Math.max(58, 92 - (level - 1) * 12);
+    const spawnInterval = Math.max(54, 88 - (level - 1) * 12);
     spawnTimer++;
     if (spawnTimer >= spawnInterval) {
       spawnObstacleSet();
       spawnTimer = 0;
     }
 
-    // Update & draw obstacles / lily pads
+    // Update & Draw Obstacles / Lily Pads
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.x -= o.speed;
       drawObstacle(o, frameCount);
 
       if (o.type === "lilypad") {
-        // Forgiving top-landing bounce on frosted lily pad
-        const onTopX = Math.abs(frog.x - o.x) < (o.w / 2 + 8);
-        const hittingPad = frog.vy >= 0 && frog.y >= o.y - 6 && frog.y <= o.y + 12;
+        const onTopX = Math.abs(frog.x - o.x) < (o.w / 2 + 9);
+        const hittingPad = frog.vy >= 0 && frog.y >= o.y - 7 && frog.y <= o.y + 13;
         if (onTopX && hittingPad) {
           frog.y = o.y - 2;
-          doHop(-8.8);
+          doHop(-9.0);
           if (!o.bounced) {
             o.bounced = true;
-            score += 20;
+            padCombo++;
+            const mult = getComboMultiplier();
+            const pts = 20 * mult;
+            score += pts;
             updateHUD();
-            addPopup("+20 PAD!", o.x, o.y - 16, "#15803d");
+            spawnParticles(o.x, o.y - 4, "#22c55e", 12);
+            addPopup("+" + pts + (mult > 1 ? " (" + mult + "x!)" : " PAD!"), o.x, o.y - 16, "#15803d");
             handleLevelProgress();
           }
         }
       } else {
-        // Forgiving mobile hitbox for snowy logs & Christmas trees
         const hitW = o.w * 0.34;
-        const hitH = o.h * 0.78;
+        const hitH = o.h * 0.76;
         const overlapX = Math.abs(frog.x - o.x) < (hitW + 9);
         const overlapY = frog.y > (o.y - hitH) && (frog.y - 24) < o.y;
 
@@ -1147,29 +1213,33 @@
           loseLife("-1 Heart!", frog.x, frog.y - 10);
         } else if (!o.scored && o.x + o.w / 2 < frog.x - 10) {
           o.scored = true;
-          score += 10;
+          const pts = 10 * getComboMultiplier();
+          score += pts;
           updateHUD();
-          addPopup("+10!", frog.x, frog.y - 34, "#15803d");
+          addPopup("+" + pts + "!", frog.x, frog.y - 34, "#15803d");
           handleLevelProgress();
         }
       }
 
       if (!running) return;
-      if (o.x < -60) obstacles.splice(i, 1);
+      if (o.x < -65) obstacles.splice(i, 1);
     }
 
-    // Update & draw golden jingle bells
+    // Update & Draw Collectibles
     for (let i = collectibles.length - 1; i >= 0; i--) {
       const c = collectibles[i];
       c.x -= c.speed;
       drawCollectible(c, frameCount);
 
-      if (Math.hypot(frog.x - c.x, (frog.y - 16) - c.y) < 22) {
+      if (Math.hypot(frog.x - c.x, (frog.y - 16) - c.y) < 23) {
         collectibles.splice(i, 1);
-        score += 25;
+        const base = c.type === "dragonfly" ? 30 : 20;
+        const pts = base * getComboMultiplier();
+        score += pts;
         updateHUD();
-        playSfx("bell");
-        addPopup("+25 BELL!", c.x, c.y - 10, "#b45309");
+        playSfx("coin");
+        spawnParticles(c.x, c.y, "#fbbf24", 14);
+        addPopup("+" + pts + "!", c.x, c.y - 10, "#b45309");
         handleLevelProgress();
         if (!running) return;
         continue;
@@ -1178,9 +1248,29 @@
       if (c.x < -30) collectibles.splice(i, 1);
     }
 
-    drawSantaFrog(frameCount);
+    drawSunnyFrog(frameCount);
 
-    // Floating score popups
+    // Render Splash / Sparkle Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.14;
+      pt.life--;
+      if (pt.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating Score Popups
     ctx.textAlign = "center";
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i];
