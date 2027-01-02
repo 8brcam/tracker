@@ -3565,13 +3565,13 @@
         }
 
             function duplicateProduct(idx) {
-            const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 5;
+            const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 12;
             if (editorItems.length >= maxAllowed) {
                 showBoutiqueNotice(
                     `${maxAllowed}-Product Limit Reached`,
                     window._lastLoadedBilling?.isPro
                         ? "Pro shops can list up to 100 items to keep your storefront fast. Remove an older item first!"
-                        : `Free shops can list up to 5 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
+                        : `Free shops can list up to 12 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
                 );
                 return;
             }
@@ -3960,19 +3960,13 @@
                             <button type="button" onclick="deleteProduct(${idx})" style="background:none; border:none; color:#c04055; cursor:pointer; text-decoration:underline; font-size:0.78rem;">Remove</button>
                         </div>
 
-                        <div style="display:flex; gap:8px; margin-bottom:12px;">
+                           <div style="display:flex; gap:8px; margin-bottom:12px;">
                             <button type="button" class="category-pill ${(item.productType || 'physical') !== 'digital' ? 'active' : ''}"
                                 style="flex:1; padding:7px 12px; font-size:0.82rem;"
                                 onclick="setProductType(${idx}, 'physical')">Physical Item</button>
-                                 ${(() => {
-                                const isPro = Boolean(window._lastLoadedBilling?.isPro);
-                                const otherDigitalCount = editorItems.filter((p, i) => i !== idx && p.productType === 'digital').length;
-                                const canUseDigital = isPro || item.productType === 'digital' || otherDigitalCount < 1;
-                                const badge = isPro ? '' : (canUseDigital ? ' (1 Free)' : ' &#128274; Pro');
-                                return `<button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
-                                    style="flex:1; padding:7px 12px; font-size:0.82rem;"
-                                    onclick="if(!${canUseDigital}){showBoutiqueNotice('1 Free Digital Product Limit','Free shops include 1 digital download! Upgrade to Pro ($20/mo) for unlimited digital products.');return;} setProductType(${idx}, 'digital')">Digital Download${badge}</button>`;
-                            })()}
+                            <button type="button" class="category-pill ${item.productType === 'digital' ? 'active' : ''}"
+                                style="flex:1; padding:7px 12px; font-size:0.82rem;"
+                                onclick="setProductType(${idx}, 'digital')">Digital Download</button>
                         </div>
                                                 ${item.productType === 'digital' ? `
                         <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;">
@@ -4172,8 +4166,8 @@
                 showBoutiqueNotice("100-Product Limit Reached", "Pro shops can list up to 100 items to keep your storefront fast. Remove an older item before adding a new one!");
                 return;
             }
-            if (!window._lastLoadedBilling?.isPro && editorItems.length >= 5) {
-                showBoutiqueNotice("5-Product Free Limit Reached", `Free shops can list up to 5 items (3 photos each, 1 digital download). Upgrade to Pro (${getProPriceLabel()}) in the bar above for up to 100 products and 6 photos per listing!`);
+                if (!window._lastLoadedBilling?.isPro && editorItems.length >= 12) {
+                showBoutiqueNotice("12-Product Free Limit Reached", `Free shops can list up to 12 items (physical or digital, 3 photos each). Upgrade to Pro (${getProPriceLabel()}) in the bar above for up to 100 products and 6 photos per listing!`);
                 return;
             }
             const newId = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -6587,8 +6581,8 @@
                     planEl.innerHTML = `<span style="color:#16a34a;">Pro Plan Active (${proPrice}) — All 5 Games, Rewards &amp; Themes Unlocked</span>`;
                     if (subBtn) subBtn.style.display = "none";
                 }
-                 } else {
-                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (5 items, 3 photos each, 1 digital &bull; 2 themes &bull; 2 games)</span>`;
+               } else {
+                planEl.innerHTML = `<span style="color:#d85a82;">Starter Free Plan (12 items, 3 photos each &bull; 2 themes &bull; 2 games)</span>`;
                 if (subBtn) {
                     subBtn.innerText = `Upgrade to Pro (${proPrice})`;
                     subBtn.style.display = "inline-block";
@@ -7361,7 +7355,7 @@ function showImportPreview() {
     </label>`).join("") + `</div><button type="button" class="btn-pink" style="width:100%;" onclick="finishImport()">Import Selected</button>`;
 }
 function finishImport() {
-  const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 5;
+  const maxAllowed = window._lastLoadedBilling?.isPro ? 100 : 12;
   const remainingSlots = Math.max(0, maxAllowed - editorItems.length);
   const allSelected = impCandidates.filter(c => c.selected);
   if (remainingSlots === 0) {
@@ -7370,7 +7364,7 @@ function finishImport() {
       `${maxAllowed}-Product Limit Reached`,
       window._lastLoadedBilling?.isPro
         ? "Your shop already has 100 items (the Pro limit). Remove an item before importing more!"
-        : `Free shops can list up to 5 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
+        : `Free shops can list up to 12 items. Upgrade to Pro (${getProPriceLabel()}) for up to 100 products!`
     );
     return;
   }
