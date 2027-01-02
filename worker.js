@@ -2171,20 +2171,7 @@ export default {
           }));
 
         const rawProductsList = Array.isArray(parsed.products) ? parsed.products : [];
-        let publicProductsList = rawProductsList;
-        if (!isPro) {
-          let digitalIncluded = 0;
-          publicProductsList = rawProductsList
-            .filter(p => {
-              if (p.productType !== "digital") return true;
-              if (digitalIncluded < 1) {
-                digitalIncluded++;
-                return true;
-              }
-              return false;
-            })
-            .slice(0, 5);
-        }
+        const publicProductsList = isPro ? rawProductsList : rawProductsList.slice(0, 12);
 
         const effectiveCatalog = await getEffectiveGameCatalog(env);
         const publicCatalog = {
@@ -2667,20 +2654,11 @@ export default {
             { status: 400, headers: jsonHeaders }
           );
         }
-        if (!isPro) {
-          if (incomingProducts.length > 5) {
-            return new Response(
-              JSON.stringify({ error: "Free shops can publish up to 5 products. Upgrade to Pro ($20/mo) for up to 100 products!" }),
-              { status: 402, headers: jsonHeaders }
-            );
-          }
-          const digitalCount = incomingProducts.filter(p => p.productType === "digital").length;
-          if (digitalCount > 1) {
-            return new Response(
-              JSON.stringify({ error: "Free shops can include up to 1 digital download. Upgrade to Pro ($20/mo) for unlimited digital products!" }),
-              { status: 402, headers: jsonHeaders }
-            );
-          }
+          if (!isPro && incomingProducts.length > 12) {
+          return new Response(
+            JSON.stringify({ error: "Free shops can publish up to 12 products. Upgrade to Pro ($20/mo) for up to 100 products!" }),
+            { status: 402, headers: jsonHeaders }
+          );
         }
 
         const normalizedSettings = normalizeShopSettings(
@@ -4311,12 +4289,7 @@ export default {
       const rawProds = Array.isArray(parsedData.products) ? parsedData.products : [];
       let ssrVisibleProds = rawProds.filter(p => (p.category || "").trim().toUpperCase() !== "HIDE");
       if (!isPro) {
-        let digCount = 0;
-        ssrVisibleProds = ssrVisibleProds.filter(p => {
-          if (p.productType !== "digital") return true;
-          if (digCount < 1) { digCount++; return true; }
-          return false;
-        }).slice(0, 5);
+        ssrVisibleProds = ssrVisibleProds.slice(0, 12);
       }
 
       const ssrCategories = (Array.isArray(parsedData.categories) ? parsedData.categories : [])
