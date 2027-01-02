@@ -3,20 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Dice Roll — Boutique Mini-Game</title>
+<title>Dice Breaker — Boutique Arcade</title>
 <style>
   :root {
-    --bg-cream: #f1f5f9;
-    --bg-blush: #e2e8f0;
+    --bg-top: #fff5f8;
+    --bg-bot: #fce4ec;
     --card-white: #ffffff;
-    --ink: #0f172a;
-    --muted: #475569;
-    --accent: #2563eb;
-    --accent-dark: #1d4ed8;
+    --ink: #3a2e32;
+    --muted: #8a6d76;
+    --accent: #e14b7b;
+    --accent-dark: #b8325e;
     --gold: #f59e0b;
     --sage: #10b981;
-    --danger: #ef4444;
-    --border: #cbd5e1;
+    --border: #f3c1d1;
   }
 
   * {
@@ -43,9 +42,9 @@
     width: 310px;
     height: 430px;
     border-radius: 26px;
-    background: linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-blush) 100%);
-    border: 2px solid var(--border);
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    background: radial-gradient(circle at 50% 0%, #ffffff 0%, var(--bg-top) 45%, var(--bg-bot) 100%);
+    border: 2.5px solid var(--border);
+    box-shadow: 0 14px 34px rgba(184, 50, 94, 0.18);
     position: relative;
     overflow: hidden;
     display: flex;
@@ -53,421 +52,193 @@
     transform-origin: center center;
   }
 
+  .game-wrap.shake {
+    animation: hitShake 0.22s ease;
+  }
+
+  @keyframes hitShake {
+    0%, 100% { transform: scale(var(--fit-scale, 1)) translate(0, 0); }
+    25% { transform: scale(var(--fit-scale, 1)) translate(-2px, 2px); }
+    50% { transform: scale(var(--fit-scale, 1)) translate(2px, -1px); }
+    75% { transform: scale(var(--fit-scale, 1)) translate(-1px, -2px); }
+  }
+
   .hud {
     height: 48px;
-    padding: 0 12px;
+    padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1.5px solid var(--border);
     z-index: 5;
   }
 
-  .hud-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .hud-group { display: flex; align-items: center; gap: 5px; }
 
   .pill {
-    background: var(--card-white);
-    border: 1px solid var(--border);
+    background: var(--bg-top);
+    border: 1.5px solid var(--border);
     border-radius: 999px;
-    padding: 4px 9px;
-    font-size: 11px;
-    font-weight: 700;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    font-weight: 800;
     color: var(--ink);
     display: flex;
     align-items: center;
-    gap: 4px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    gap: 3px;
+    box-shadow: 0 2px 5px rgba(225, 75, 123, 0.08);
   }
 
-  .pill span.val {
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
-  }
+  .pill span.val { color: var(--accent); font-variant-numeric: tabular-nums; }
 
   .sound-btn {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     background: var(--card-white);
-    color: var(--ink);
-    font-size: 13px;
+    color: var(--accent);
+    font-size: 14px;
     font-weight: 800;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 6px rgba(225, 75, 123, 0.12);
     transition: transform 0.12s ease;
   }
 
-  .sound-btn:active {
-    transform: scale(0.92);
-  }
+  .sound-btn:active { transform: scale(0.9); }
+
   .stage {
     position: relative;
     flex: 1;
     width: 100%;
-    padding: 10px 12px 12px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     overflow: hidden;
   }
 
-  .progress-wrap {
+  canvas {
+    display: block;
     width: 100%;
-  }
-
-  .progress-labels {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  .progress-track {
-    width: 100%;
-    height: 7px;
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 999px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-  }
-
-  .progress-fill {
     height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--accent), var(--sage));
-    border-radius: 999px;
-    transition: width 0.25s ease;
+    touch-action: none;
+    cursor: crosshair;
   }
 
-  .board {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin: 6px 0;
-  }
-
-  .tile {
-    height: 52px;
-    background: var(--card-white);
-    border: 1.5px solid var(--border);
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .tile.active {
-    border-color: var(--accent);
-    background: #eff6ff;
-    transform: scale(1.04);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
-  }
-
-  .tile-tag {
-    font-size: 8.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .tile-val {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-
-  .tile.cash .tile-val { color: var(--sage); }
-  .tile.bonus { background: #fffbeb; border-color: #fcd34d; }
-  .tile.bonus .tile-val { color: #b45309; }
-  .tile.spend { background: #fef2f2; border-color: #fecaca; }
-  .tile.spend .tile-val { color: var(--danger); }
-  .tile.start { background: var(--bg-blush); }
-
-  .token {
+  .aim-hint {
     position: absolute;
-    top: -6px;
-    right: -5px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-    color: #fff;
-    font-size: 9px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #fff;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
-    z-index: 3;
-  }
-
-  .dice-dock {
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
     background: rgba(255, 255, 255, 0.9);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 9px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-  }
-
-  .die-box {
-    width: 48px;
-    height: 48px;
-    border-radius: 13px;
-    background: var(--card-white);
-    border: 2px solid var(--accent);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 7px;
-    gap: 2px;
-    flex-shrink: 0;
-    box-shadow: 0 3px 0 var(--border);
-    transition: transform 0.12s ease;
-  }
-
-  .die-box.rolling {
-    animation: shakeDie 0.35s ease infinite;
-  }
-
-  @keyframes shakeDie {
-    0%, 100% { transform: rotate(0deg) scale(1.04); }
-    25% { transform: rotate(-10deg) scale(1.08); }
-    75% { transform: rotate(10deg) scale(1.08); }
-  }
-
-  .pip {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ink);
-    margin: auto;
-    opacity: 0;
-  }
-
-  .pip.on {
-    opacity: 1;
-  }
-
-  .dock-info {
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-  }
-
-  .status-line {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1.3;
-    margin-bottom: 5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .roll-btn {
-    width: 100%;
-    padding: 8px 12px;
-    border: none;
-    border-radius: 11px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-    color: #fff;
-    font-size: 12.5px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
-    transition: transform 0.1s ease, opacity 0.15s ease;
-  }
-
-  .roll-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  .roll-btn:not(:disabled):active {
-    transform: scale(0.96);
-  }
-
-  .float-toast {
-    position: absolute;
-    left: 50%;
-    top: 46%;
-    transform: translate(-50%, -50%);
-    background: var(--card-white);
-    border: 2px solid var(--sage);
+    padding: 3px 12px;
     border-radius: 999px;
-    padding: 5px 14px;
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--sage);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-dark);
+    white-space: nowrap;
     pointer-events: none;
-    opacity: 0;
-    z-index: 8;
-    transition: opacity 0.2s ease, transform 0.35s ease;
-  }
-
-  .float-toast.show {
-    opacity: 1;
-    transform: translate(-50%, -85%);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   }
 
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(241, 245, 249, 0.96);
-    backdrop-filter: blur(6px);
+    background: rgba(255, 245, 248, 0.96);
+    backdrop-filter: blur(8px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 20px 18px;
+    padding: 18px 16px;
     z-index: 10;
     transition: opacity 0.22s ease;
   }
 
-  .overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
 
   .badge {
-    background: #dbeafe;
+    background: linear-gradient(135deg, #ffe4ec, #ffd1e0);
     color: var(--accent-dark);
-    border: 1px solid #bfdbfe;
+    border: 1.5px solid var(--border);
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    padding: 4px 10px;
+    padding: 4px 12px;
     border-radius: 999px;
     margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(225, 75, 123, 0.12);
   }
 
-  .title {
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--ink);
-    line-height: 1.15;
-    margin-bottom: 6px;
-  }
-
-  .subtitle {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.45;
-    margin-bottom: 14px;
-    max-width: 250px;
-  }
+  .title { font-size: 23px; font-weight: 900; color: var(--ink); line-height: 1.15; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .subtitle { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-bottom: 14px; max-width: 255px; }
 
   .rules-card {
     width: 100%;
     background: var(--card-white);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     border-radius: 16px;
-    padding: 11px 13px;
-    margin-bottom: 16px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
     text-align: left;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 14px rgba(225, 75, 123, 0.07);
   }
 
-  .rule-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 11.5px;
-    color: var(--ink);
-    font-weight: 500;
-  }
+  .rule-row { display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--ink); }
 
   .rule-icon {
-    width: 24px;
+    width: 28px;
     height: 24px;
     border-radius: 8px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    background: var(--bg-top);
+    border: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
-    color: var(--accent-dark);
+    color: var(--accent);
     flex-shrink: 0;
   }
 
   .stats-box {
     width: 100%;
     background: var(--card-white);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
     border-radius: 16px;
     padding: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     display: flex;
     justify-content: space-around;
+    box-shadow: 0 4px 14px rgba(225, 75, 123, 0.07);
   }
 
-  .stat-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+  .stat-item { display: flex; flex-direction: column; align-items: center; }
+  .stat-num { font-size: 20px; font-weight: 900; color: var(--accent); }
+  .stat-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
-  .stat-num {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--accent);
-  }
-
-  .stat-lbl {
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .btn {
+  .btn-main {
     width: 100%;
-    padding: 13px 18px;
+    padding: 13px 16px;
     border: none;
     border-radius: 14px;
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+    background: linear-gradient(135deg, #f43f5e 0%, #d85a82 100%);
     color: #ffffff;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
-    transition: transform 0.12s ease;
+    box-shadow: 0 6px 18px rgba(225, 75, 123, 0.36);
+    transition: transform 0.1s ease;
   }
-
-  .btn:active {
-    transform: scale(0.97);
-  }
+  .btn-main:active { transform: scale(0.97); }
 </style>
 </head>
 <body>
@@ -477,107 +248,75 @@
   <div class="hud">
     <div class="hud-group">
       <div class="pill">LVL <span class="val" id="hudLevel">1</span>/3</div>
-      <div class="pill">SAVED $<span class="val" id="hudSaved">0</span>/$<span id="hudTarget">50</span></div>
+      <div class="pill">DICE <span class="val" id="hudDice">4</span></div>
     </div>
     <div class="hud-group">
-      <div class="pill">ROLLS <span class="val" id="hudRolls">7</span></div>
-      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9834;</button>
+      <div class="pill">SHOTS <span class="val" id="hudShots">6</span></div>
+      <button class="sound-btn" id="soundBtn" aria-label="Toggle Sound">&#9835;</button>
     </div>
   </div>
 
-  <!-- Game Stage -->
-  <div class="stage" id="stage">
-    <div class="progress-wrap">
-      <div class="progress-labels">
-        <span id="jarLabel">Starter Envelope</span>
-        <span id="pctLabel">0%</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-    </div>
+  <!-- Canvas Stage -->
+  <div class="stage">
+    <canvas id="gameCanvas" width="310" height="382"></canvas>
+    <div class="aim-hint" id="aimHint">Drag to aim &bull; Release to launch dice!</div>
 
-    <!-- 12-Tile Savings Board -->
-    <div class="board" id="boardGrid"></div>
-
-    <!-- Floating Popup Toast -->
-    <div class="float-toast" id="floatToast">+$15</div>
-
-    <!-- Bottom Dice & Roll Dock -->
-    <div class="dice-dock">
-      <div class="die-box" id="dieBox">
-        <span class="pip" data-p="0"></span>
-        <span class="pip" data-p="1"></span>
-        <span class="pip" data-p="2"></span>
-        <span class="pip" data-p="3"></span>
-        <span class="pip" data-p="4"></span>
-        <span class="pip" data-p="5"></span>
-        <span class="pip" data-p="6"></span>
-        <span class="pip" data-p="7"></span>
-        <span class="pip" data-p="8"></span>
-      </div>
-      <div class="dock-info">
-        <div class="status-line" id="statusLine">Tap Roll to stuff your binder!</div>
-        <button class="roll-btn" id="rollBtn">Roll Die</button>
-      </div>
-    </div>
-
-    <!-- Start Screen Overlay -->
+    <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
-      <div class="badge">Arcade Mini-Game</div>
-      <div class="title">Dice Roll</div>
-      <div class="subtitle">Roll the die around the board to hit your savings goal across 3 levels!</div>
+      <div class="badge">Boutique Arcade</div>
+      <div class="title">Dice Breaker</div>
+      <div class="subtitle">Launch bouncing dice to smash every cash envelope before your shots run out!</div>
       <div class="rules-card">
         <div class="rule-row">
+          <div class="rule-icon">AIM</div>
+          <div><b>Drag &amp; Release</b> to fire a stream of bouncing dice</div>
+        </div>
+        <div class="rule-row">
           <div class="rule-icon">1-6</div>
-          <div>Tap <b>Roll Die</b> to move around the savings board</div>
+          <div>Every bounce rolls a new face &mdash; dealing <b>1 to 6</b> damage!</div>
         </div>
         <div class="rule-row">
-          <div class="rule-icon">+$</div>
-          <div>Land on <b>Cash</b> &amp; <b>2x Bonus</b> tiles to build your total</div>
-        </div>
-        <div class="rule-row">
-          <div class="rule-icon">!</div>
-          <div>Watch out for <b>Spend</b> tiles before your rolls run out</div>
+          <div class="rule-icon">+1</div>
+          <div>Hit emerald <b>+1 Die</b> orbs &amp; bank off walls to clear tough vaults</div>
         </div>
       </div>
-      <button class="btn" id="startBtn">Start Challenge</button>
+      <button class="btn-main" id="startBtn">Play Level 1</button>
     </div>
 
     <!-- Level Clear Overlay -->
     <div class="overlay hidden" id="levelOverlay">
       <div class="badge" id="levelBadge">Level 1 Complete</div>
-      <div class="title" id="levelTitle">Goal Hit!</div>
-      <div class="subtitle" id="levelSub">Ready for a bigger target in Level 2?</div>
+      <div class="title" id="levelTitle">Vault Smashed!</div>
+      <div class="subtitle" id="levelSub">Ready for faster bumpers in Level 2?</div>
       <div class="stats-box">
         <div class="stat-item">
-          <div class="stat-num" id="lvlSavedVal">$0</div>
-          <div class="stat-lbl">Total Saved</div>
+          <div class="stat-num" id="lvlDiceVal">4</div>
+          <div class="stat-lbl">Dice Chain</div>
         </div>
         <div class="stat-item">
-          <div class="stat-num" id="lvlRollsVal">0</div>
-          <div class="stat-lbl">Rolls Left</div>
+          <div class="stat-num" id="lvlShotsVal">0</div>
+          <div class="stat-lbl">Shots Left</div>
         </div>
       </div>
-      <button class="btn" id="nextLevelBtn">Next Level</button>
+      <button class="btn-main" id="nextLevelBtn">Next Level</button>
     </div>
 
-    <!-- Game Over / Victory Overlay (No Promo Code Hardcoded) -->
+    <!-- End Overlay -->
     <div class="overlay hidden" id="endOverlay">
       <div class="badge" id="endBadge">All 3 Levels Cleared</div>
-      <div class="title" id="endTitle">Challenge Champion!</div>
-      <div class="subtitle" id="endSub">Every savings goal was hit right on budget.</div>
+      <div class="title" id="endTitle">Dice Master!</div>
+      <div class="subtitle" id="endSub">You smashed every envelope across all 3 vaults!</div>
       <div class="stats-box">
         <div class="stat-item">
-          <div class="stat-num" id="finalSavedVal">$0</div>
-          <div class="stat-lbl">Total Saved</div>
+          <div class="stat-num" id="finalScoreVal">$0</div>
+          <div class="stat-lbl">Total Cash</div>
         </div>
         <div class="stat-item">
-          <div class="stat-num" id="finalRollsVal">0</div>
-          <div class="stat-lbl">Total Rolls</div>
+          <div class="stat-num" id="finalDiceVal">0</div>
+          <div class="stat-lbl">Max Dice</div>
         </div>
       </div>
-      <button class="btn" id="restartBtn">Play Again</button>
+      <button class="btn-main" id="restartBtn">Play Again</button>
     </div>
   </div>
 </div>
@@ -585,440 +324,735 @@
 <script>
 (function() {
   const wrap = document.getElementById('gameWrap');
-  const hudLevel = document.getElementById('hudLevel');
-  const hudSaved = document.getElementById('hudSaved');
-  const hudTarget = document.getElementById('hudTarget');
-  const hudRolls = document.getElementById('hudRolls');
-  const jarLabel = document.getElementById('jarLabel');
-  const pctLabel = document.getElementById('pctLabel');
-  const progressFill = document.getElementById('progressFill');
-  const soundBtn = document.getElementById('soundBtn');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
 
-  const boardGrid = document.getElementById('boardGrid');
-  const dieBox = document.getElementById('dieBox');
-  const pips = Array.from(dieBox.querySelectorAll('.pip'));
-  const statusLine = document.getElementById('statusLine');
-  const rollBtn = document.getElementById('rollBtn');
-  const floatToast = document.getElementById('floatToast');
+  const hudLevel = document.getElementById('hudLevel');
+  const hudDice = document.getElementById('hudDice');
+  const hudShots = document.getElementById('hudShots');
+  const aimHint = document.getElementById('aimHint');
+  const soundBtn = document.getElementById('soundBtn');
 
   const startOverlay = document.getElementById('startOverlay');
   const levelOverlay = document.getElementById('levelOverlay');
   const endOverlay = document.getElementById('endOverlay');
 
-  const startBtn = document.getElementById('startBtn');
-  const nextLevelBtn = document.getElementById('nextLevelBtn');
-  const restartBtn = document.getElementById('restartBtn');
-
   function fitFrame() {
-    const ww = window.innerWidth;
-    const wh = window.innerHeight;
-    const scale = Math.min(ww / 310, wh / 430, 1.45);
+    const scale = Math.min(window.innerWidth / 310, window.innerHeight / 430, 1.45);
+    wrap.style.setProperty('--fit-scale', scale);
     wrap.style.transform = 'scale(' + scale + ')';
   }
   window.addEventListener('resize', fitFrame);
   fitFrame();
 
+  // Upbeat Lofi / Boutique Arcade Synth Engine
   let audioCtx = null;
   let soundOn = true;
   let bgmTimer = null;
-  let stepIndex = 0;
+  let stepIdx = 0;
 
   function initAudio() {
     if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
   }
 
-  function playSynthNote(freq, duration, volume, type) {
-    if (!soundOn || !audioCtx) return;
-    const vol = volume || 0.055;
-    const wave = type || 'square';
+  function playNote(freq, dur, vol, type, slideTo) {
+    if (!soundOn || !audioCtx || freq <= 0) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const filter = audioCtx.createBiquadFilter();
     const gain = audioCtx.createGain();
 
-    osc.type = wave;
+    osc.type = type || 'triangle';
     osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    }
 
-    // Warm lowpass filter so retro square/sawtooth waves stay smooth & punchy
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1650, now);
+    filter.frequency.setValueAtTime(1900, now);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    gain.gain.linearRampToValueAtTime(vol || 0.055, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(audioCtx.destination);
 
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+        osc.start(now);
+    osc.stop(now + dur + 0.03);
   }
 
-  // Upbeat 128 BPM Retro Arcade Arpeggio & Walking Bassline
-  const melodySeq = new Array(
-    523.25, 659.25, 783.99, 1046.50,
-    783.99, 659.25, 587.33, 783.99,
-    440.00, 523.25, 659.25, 880.00,
-    659.25, 587.33, 493.88, 587.33
-  );
-  const bassSeq = new Array(
-    130.81, 130.81, 196.00, 196.00,
-    146.83, 146.83, 220.00, 220.00,
-    110.00, 110.00, 164.81, 164.81,
-    123.47, 123.47, 196.00, 196.00
-  );
+  const bgmAudio = new Audio('/dice.mp3');
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.4;
 
   function startMusic() {
-    stopMusic();
     if (!soundOn) return;
-    initAudio();
-    stepIndex = 0;
-    bgmTimer = setInterval(function() {
-      if (!soundOn || !playing) return;
-      const mFreq = melodySeq[stepIndex % melodySeq.length];
-      const bFreq = bassSeq[stepIndex % bassSeq.length];
-      if (mFreq > 0) playSynthNote(mFreq, 0.16, 0.045, 'square');
-      if (bFreq > 0) playSynthNote(bFreq, 0.2, 0.06, 'triangle');
-      stepIndex++;
-    }, 235);
+    bgmAudio.play().catch(function() {});
   }
 
   function stopMusic() {
-    if (bgmTimer) {
-      clearInterval(bgmTimer);
-      bgmTimer = null;
-    }
-  }
-
-  function playSfx(kind) {
-    if (!soundOn) return;
-    initAudio();
-    if (kind === 'tick') {
-      playSynthNote(523.25, 0.06, 0.06, 'square');
-    } else if (kind === 'cash') {
-      playSynthNote(587.33, 0.11, 0.08, 'square');
-      setTimeout(function() { playSynthNote(880.00, 0.16, 0.08, 'square'); }, 55);
-    } else if (kind === 'bonus') {
-      playSynthNote(659.25, 0.11, 0.09, 'square');
-      setTimeout(function() { playSynthNote(880.00, 0.11, 0.09, 'square'); }, 55);
-      setTimeout(function() { playSynthNote(1174.66, 0.22, 0.1, 'square'); }, 110);
-    } else if (kind === 'bad') {
-      playSynthNote(196.00, 0.16, 0.09, 'sawtooth');
-      setTimeout(function() { playSynthNote(146.83, 0.22, 0.09, 'sawtooth'); }, 75);
-    } else if (kind === 'win') {
-      new Array(523.25, 659.25, 783.99, 1046.50).forEach(function(n, idx) {
-        setTimeout(function() { playSynthNote(n, 0.22, 0.09, 'square'); }, idx * 80);
-      });
-    }
+    bgmAudio.pause();
   }
 
   soundBtn.addEventListener('click', function() {
     soundOn = !soundOn;
-    soundBtn.style.opacity = soundOn ? '1' : '0.45';
-    if (soundOn && playing) {
+    soundBtn.style.opacity = soundOn ? '1' : '0.42';
+    soundBtn.innerHTML = soundOn ? '&#9835;' : '&#9834;';
+    if (soundOn && phase !== 'idle') {
       startMusic();
     } else {
       stopMusic();
     }
   });
-  const PATH_ORDER = new Array(0, 1, 2, 3, 7, 11, 10, 9, 8, 4);
 
-  const LEVELS = new Array(
+  // Slightly Harder Level Tuning (Tighter Shots, Higher Envelope HP, Faster Bumpers)
+  const LEVELS = [
     {
       level: 1,
-      jarName: 'Starter Envelope',
-      target: 50,
-      rolls: 7,
-      tiles: new Array(
-        { type: 'start', tag: 'PAYDAY',   val: '+$10',    amount: 10 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$10',    amount: 10 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$15',    amount: 15 },
-        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$10',    amount: 10 },
-        { type: 'spend', tag: 'COFFEE',   val: '-$5',     amount: -5 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
-        { type: 'bonus', tag: '2X STUFF', val: '+$25',    amount: 25 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$15',    amount: 15 },
-        { type: 'spend', tag: 'TAKEOUT',  val: '-$10',    amount: -10 }
-      )
+      startDice: 4,
+      shots: 6,
+      bumpers: [
+        { x: 112, y: 162, w: 86, h: 12, vx: 1.35 }
+      ],
+      blocks: [
+        { x: 24,  y: 38, w: 80, h: 35, hp: 22, maxHp: 22, gold: false, hitFlash: 0 },
+        { x: 115, y: 38, w: 80, h: 35, hp: 28, maxHp: 28, gold: true,  hitFlash: 0 },
+        { x: 206, y: 38, w: 80, h: 35, hp: 22, maxHp: 22, gold: false, hitFlash: 0 },
+        { x: 56,  y: 88, w: 86, h: 35, hp: 18, maxHp: 18, gold: false, hitFlash: 0 },
+        { x: 168, y: 88, w: 86, h: 35, hp: 18, maxHp: 18, gold: false, hitFlash: 0 }
+      ],
+      plusOrbs: [
+        { x: 155, y: 138, r: 12.5, active: true, pulse: 0 },
+        { x: 64,  y: 196, r: 12.5, active: true, pulse: 1.5 },
+        { x: 246, y: 196, r: 12.5, active: true, pulse: 3.0 }
+      ]
     },
     {
       level: 2,
-      jarName: 'Holiday Binder',
-      target: 110,
-      rolls: 8,
-      tiles: new Array(
-        { type: 'start', tag: 'PAYDAY',   val: '+$15',    amount: 15 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
-        { type: 'spend', tag: 'IMPULSE',  val: '-$15',    amount: -15 },
-        { type: 'bonus', tag: '2X STUFF', val: '+$35',    amount: 35 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$25',    amount: 25 },
-        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$20',    amount: 20 },
-        { type: 'spend', tag: 'SHIPPING', val: '-$10',    amount: -10 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$30',    amount: 30 },
-        { type: 'spend', tag: 'TREATS',   val: '-$15',    amount: -15 }
-      )
+      startDice: 5,
+      shots: 7,
+      bumpers: [
+        { x: 95, y: 178, w: 104, h: 13, vx: 2.15 }
+      ],
+      blocks: [
+        { x: 20,  y: 34, w: 63, h: 33, hp: 32, maxHp: 32, gold: false, hitFlash: 0 },
+        { x: 90,  y: 34, w: 63, h: 33, hp: 40, maxHp: 40, gold: true,  hitFlash: 0 },
+        { x: 160, y: 34, w: 63, h: 33, hp: 40, maxHp: 40, gold: true,  hitFlash: 0 },
+        { x: 230, y: 34, w: 60, h: 33, hp: 32, maxHp: 32, gold: false, hitFlash: 0 },
+        { x: 42,  y: 80, w: 102, h: 33, hp: 28, maxHp: 28, gold: false, hitFlash: 0 },
+        { x: 166, y: 80, w: 102, h: 33, hp: 28, maxHp: 28, gold: false, hitFlash: 0 }
+      ],
+      plusOrbs: [
+        { x: 48,  y: 140, r: 12.5, active: true, pulse: 0 },
+        { x: 155, y: 140, r: 12.5, active: true, pulse: 2.0 },
+        { x: 262, y: 140, r: 12.5, active: true, pulse: 4.0 }
+      ]
     },
     {
       level: 3,
-      jarName: '100-Envelope Box',
-      target: 180,
-      rolls: 9,
-      tiles: new Array(
-        { type: 'start', tag: 'PAYDAY',   val: '+$20',    amount: 20 },
-        { type: 'spend', tag: 'BILLS',    val: '-$20',    amount: -20 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$35',    amount: 35 },
-        { type: 'bonus', tag: 'JACKPOT',  val: '+$50',    amount: 50 },
-        { type: 'spend', tag: 'CART',     val: '-$25',    amount: -25 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$30',    amount: 30 },
-        { type: 'bonus', tag: 'NO SPEND', val: '+1 ROLL', extraRoll: 1 },
-        { type: 'spend', tag: 'LATE FEE', val: '-$15',    amount: -15 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$40',    amount: 40 },
-        { type: 'cash',  tag: 'SAVE',     val: '+$25',    amount: 25 }
-      )
+      startDice: 5,
+      shots: 8,
+      bumpers: [
+        { x: 30,  y: 158, w: 92, h: 13, vx: 2.4 },
+        { x: 188, y: 214, w: 92, h: 13, vx: -2.4 }
+      ],
+      blocks: [
+        { x: 18,  y: 30, w: 64,  h: 31, hp: 44, maxHp: 44, gold: false, hitFlash: 0 },
+        { x: 88,  y: 30, w: 134, h: 31, hp: 68, maxHp: 68, gold: true,  hitFlash: 0 },
+        { x: 228, y: 30, w: 64,  h: 31, hp: 44, maxHp: 44, gold: false, hitFlash: 0 },
+        { x: 30,  y: 72, w: 78,  h: 31, hp: 36, maxHp: 36, gold: false, hitFlash: 0 },
+        { x: 116, y: 72, w: 78,  h: 31, hp: 42, maxHp: 42, gold: true,  hitFlash: 0 },
+        { x: 202, y: 72, w: 78,  h: 31, hp: 36, maxHp: 36, gold: false, hitFlash: 0 },
+        { x: 88,  y: 114, w: 134, h: 29, hp: 34, maxHp: 34, gold: false, hitFlash: 0 }
+      ],
+      plusOrbs: [
+        { x: 40,  y: 124, r: 12.5, active: true, pulse: 0 },
+        { x: 270, y: 124, r: 12.5, active: true, pulse: 1.8 },
+        { x: 155, y: 186, r: 12.5, active: true, pulse: 3.6 }
+      ]
     }
-  );
+  ];
 
-  const DIE_FACES = {
-    1: new Array(4),
-    2: new Array(2, 6),
-    3: new Array(2, 4, 6),
-    4: new Array(0, 2, 6, 8),
-    5: new Array(0, 2, 4, 6, 8),
-    6: new Array(0, 2, 3, 5, 6, 8)
-  };
+  const bgSparkles = [];
+  for (let s = 0; s < 16; s++) {
+    bgSparkles.push({
+      x: Math.random() * 310,
+      y: Math.random() * 382,
+      r: 1.5 + Math.random() * 2.5,
+      vy: -0.15 - Math.random() * 0.25,
+      alpha: 0.18 + Math.random() * 0.28
+    });
+  }
 
   let currentLevelIdx = 0;
-  let savedInLevel = 0;
-  let totalSaved = 0;
-  let rollsLeft = 0;
-  let totalRollsUsed = 0;
-  let pathPos = 0;
-  let playing = false;
-  let busyRolling = false;
-  let toastTimer = null;
+  let diceCount = 4;
+  let maxDiceEver = 4;
+  let shotsLeft = 6;
+  let totalCash = 0;
 
-  function renderDieFace(face) {
-    const active = DIE_FACES[face] || new Array(4);
-    pips.forEach(function(pip, idx) {
-      pip.classList.toggle('on', active.includes(idx));
-    });
-  }
+  let blocks = [];
+  let bumpers = [];
+  let plusOrbs = [];
+  let activeDice = [];
+  let particles = [];
+  let popups = [];
 
-  function showToast(text, color) {
-    floatToast.textContent = text;
-    floatToast.style.color = color || '#10b981';
-    floatToast.style.borderColor = color || '#10b981';
-    floatToast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function() {
-      floatToast.classList.remove('show');
-    }, 950);
-  }
+  let launcherX = 155;
+  const launcherY = 348;
+  let nextLauncherX = 155;
+  let firstLanded = false;
 
-  function renderBoard() {
-    const cfg = LEVELS[currentLevelIdx];
-    const gridSlots = new Array(12).fill(null);
+  let isAiming = false;
+  let aimAngle = -Math.PI / 2;
+  let phase = 'idle';
+  let spawnQueue = 0;
+  let spawnTimer = 0;
+  let fireAngle = -Math.PI / 2;
+  let frameTick = 0;
 
-    PATH_ORDER.forEach(function(gridIdx, stepIdx) {
-      const tileObj = cfg.tiles[stepIdx];
-      gridSlots[gridIdx] = Object.assign({}, tileObj, { stepIdx: stepIdx });
-    });
-
-    boardGrid.innerHTML = gridSlots.map(function(slot, gridIdx) {
-      if (gridIdx === 5) {
-        return '<div style="grid-column: span 2; height:52px; background:var(--bg-cream); border:1.5px dashed var(--accent); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 6px;">' +
-          '<span style="font-size:8.5px; font-weight:800; letter-spacing:.05em; color:var(--muted); text-transform:uppercase;">GOAL</span>' +
-          '<span style="font-size:14px; font-weight:800; color:var(--accent-dark);">$' + cfg.target + '</span>' +
-        '</div>';
-      }
-      if (gridIdx === 6) return '';
-
-      const isHere = slot.stepIdx === pathPos;
-      return '<div class="tile ' + slot.type + (isHere ? ' active' : '') + '" data-step="' + slot.stepIdx + '">' +
-        (isHere ? '<div class="token">YOU</div>' : '') +
-        '<div class="tile-tag">' + slot.tag + '</div>' +
-        '<div class="tile-val">' + slot.val + '</div>' +
-      '</div>';
-    }).join('');
+  function triggerMicroShake() {
+    wrap.classList.remove('shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('shake');
   }
 
   function updateHUD() {
-    const cfg = LEVELS[currentLevelIdx];
-    hudLevel.textContent = cfg.level;
-    hudSaved.textContent = savedInLevel;
-    hudTarget.textContent = cfg.target;
-    hudRolls.textContent = rollsLeft;
-    jarLabel.textContent = cfg.jarName;
-    const pct = Math.min(100, Math.round((savedInLevel / cfg.target) * 100));
-    pctLabel.textContent = pct + '%';
-    progressFill.style.width = pct + '%';
+    hudLevel.textContent = LEVELS[currentLevelIdx].level;
+    hudDice.textContent = diceCount;
+    hudShots.textContent = shotsLeft;
   }
+
   function startLevel(idx) {
     currentLevelIdx = idx;
-    const cfg = LEVELS[currentLevelIdx];
-    savedInLevel = 0;
-    rollsLeft = cfg.rolls;
-    pathPos = 0;
-    playing = true;
-    busyRolling = false;
-    rollBtn.disabled = false;
-    statusLine.textContent = 'Tap Roll to stuff your binder!';
+    const cfg = LEVELS[idx];
+    diceCount = cfg.startDice;
+    if (diceCount > maxDiceEver) maxDiceEver = diceCount;
+    shotsLeft = cfg.shots;
+
+    blocks = cfg.blocks.map(function(b) { return Object.assign({}, b); });
+    bumpers = cfg.bumpers.map(function(bm) { return Object.assign({}, bm); });
+    plusOrbs = cfg.plusOrbs.map(function(o) { return Object.assign({}, o); });
+
+    activeDice = [];
+    particles = [];
+    popups = [];
+    launcherX = 155;
+    nextLauncherX = 155;
+    phase = 'aiming';
+    aimHint.style.display = 'block';
 
     startOverlay.classList.add('hidden');
     levelOverlay.classList.add('hidden');
     endOverlay.classList.add('hidden');
-
-    renderDieFace(6);
-    renderBoard();
     updateHUD();
     startMusic();
   }
 
   function resetFullGame() {
-    totalSaved = 0;
-    totalRollsUsed = 0;
+    totalCash = 0;
+    maxDiceEver = 4;
     startLevel(0);
   }
 
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.4 + Math.random() * 3.6;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 24 + Math.random() * 14,
+        maxLife: 38,
+        size: 2.2 + Math.random() * 2.4,
+        color: color
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color) {
+    popups.push({ x: x, y: y, text: text, color: color, life: 38 });
+  }
+
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width) * 310,
+      y: ((clientY - rect.top) / rect.height) * 382
+    };
+  }
+
+  function updateAimFromPoint(pt) {
+    let dx = pt.x - launcherX;
+    let dy = pt.y - launcherY;
+    if (dy > -22) dy = -22;
+    let ang = Math.atan2(dy, dx);
+    const minAng = -Math.PI + 0.24;
+    const maxAng = -0.24;
+    if (ang < minAng) ang = minAng;
+    if (ang > maxAng) ang = maxAng;
+    aimAngle = ang;
+  }
+
+  canvas.addEventListener('pointerdown', function(e) {
+    if (phase !== 'aiming') return;
+    initAudio();
+    isAiming = true;
+    updateAimFromPoint(getPointerPos(e));
+  });
+
+  window.addEventListener('pointermove', function(e) {
+    if (!isAiming || phase !== 'aiming') return;
+    updateAimFromPoint(getPointerPos(e));
+  });
+
+  window.addEventListener('pointerup', function() {
+    if (!isAiming || phase !== 'aiming') return;
+    isAiming = false;
+    launchVolley();
+  });
+
+  function launchVolley() {
+    if (shotsLeft <= 0) return;
+    shotsLeft--;
+    updateHUD();
+    phase = 'firing';
+    aimHint.style.display = 'none';
+    fireAngle = aimAngle;
+    spawnQueue = diceCount;
+    spawnTimer = 0;
+    firstLanded = false;
+  }
+
+  function spawnSingleDie() {
+    const speed = 7.8;
+    activeDice.push({
+      x: launcherX,
+      y: launcherY,
+      vx: Math.cos(fireAngle) * speed,
+      vy: Math.sin(fireAngle) * speed,
+      r: 9.5,
+      face: Math.floor(Math.random() * 6) + 1,
+      spin: 0,
+      trail: []
+    });
+    playNote(520, 0.055, 0.045, 'sine', 780);
+  }
+
   function handleLevelClear() {
-    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
-    playing = false;
-    busyRolling = false;
+    phase = 'level_end';
     stopMusic();
-    playSfx('win');
+    window.parent.postMessage({ type: "GAME_LEVEL_COMPLETE", level: LEVELS[currentLevelIdx].level }, "*");
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(n, i) {
+      setTimeout(function() { playNote(n, 0.24, 0.09, 'triangle'); }, i * 85);
+    });
 
     if (currentLevelIdx < LEVELS.length - 1) {
       const clearedNum = LEVELS[currentLevelIdx].level;
       document.getElementById('levelBadge').textContent = 'Level ' + clearedNum + ' Complete';
-      document.getElementById('levelTitle').textContent = clearedNum === 1 ? 'Envelope Stuffed!' : 'Binder Filled!';
-      document.getElementById('levelSub').textContent = 'Ready for Level ' + (clearedNum + 1) + ' — bigger goal ahead!';
-      document.getElementById('lvlSavedVal').textContent = '$' + totalSaved;
-      document.getElementById('lvlRollsVal').textContent = rollsLeft;
+      document.getElementById('levelTitle').textContent = 'Vault Smashed!';
+      document.getElementById('levelSub').textContent = 'Ready for faster bumpers in Level ' + (clearedNum + 1) + '?';
+      document.getElementById('lvlDiceVal').textContent = diceCount;
+      document.getElementById('lvlShotsVal').textContent = shotsLeft;
       levelOverlay.classList.remove('hidden');
     } else {
       document.getElementById('endBadge').textContent = 'All 3 Levels Cleared';
-      document.getElementById('endTitle').textContent = 'Challenge Champion!';
-      document.getElementById('endSub').textContent = 'Every savings goal was hit right on budget.';
-      document.getElementById('finalSavedVal').textContent = '$' + totalSaved;
-      document.getElementById('finalRollsVal').textContent = totalRollsUsed;
+      document.getElementById('endTitle').textContent = 'Dice Master!';
+      document.getElementById('endSub').textContent = 'You smashed every envelope across all 3 vaults!';
+      document.getElementById('finalScoreVal').textContent = '$' + totalCash;
+      document.getElementById('finalDiceVal').textContent = maxDiceEver;
       endOverlay.classList.remove('hidden');
     }
   }
 
   function handleGameOver() {
-    playing = false;
-    busyRolling = false;
+    phase = 'level_end';
     stopMusic();
-    playSfx('bad');
-    document.getElementById('endBadge').textContent = 'Out of Rolls';
-    document.getElementById('endTitle').textContent = 'Budget Shortfall!';
-    document.getElementById('endSub').textContent = 'Dodge those Spend tiles next time to hit your goal.';
-    document.getElementById('finalSavedVal').textContent = '$' + totalSaved;
-    document.getElementById('finalRollsVal').textContent = totalRollsUsed;
+    playNote(220, 0.2, 0.1, 'sawtooth', 130);
+    document.getElementById('endBadge').textContent = 'Out of Shots';
+    document.getElementById('endTitle').textContent = 'Envelopes Left!';
+    document.getElementById('endSub').textContent = 'Bank shots off side walls behind the top row for huge combos!';
+    document.getElementById('finalScoreVal').textContent = '$' + totalCash;
+    document.getElementById('finalDiceVal').textContent = maxDiceEver;
     endOverlay.classList.remove('hidden');
   }
 
-  function sleep(ms) {
-    return new Promise(function(resolve) { setTimeout(resolve, ms); });
-  }
+  function stepPhysics() {
+    frameTick++;
 
-  async function handleRoll() {
-    if (!playing || busyRolling || rollsLeft <= 0) return;
-    busyRolling = true;
-    rollBtn.disabled = true;
-    initAudio();
-
-    rollsLeft--;
-    totalRollsUsed++;
-    updateHUD();
-
-    dieBox.classList.add('rolling');
-    statusLine.textContent = 'Rolling...';
-    let finalRoll = 1;
-    for (let i = 0; i < 6; i++) {
-      finalRoll = Math.floor(Math.random() * 6) + 1;
-      renderDieFace(finalRoll);
-      playSfx('tick');
-      await sleep(65);
-    }
-    dieBox.classList.remove('rolling');
-    statusLine.textContent = 'Rolled a ' + finalRoll + '! Moving...';
-
-    const cfg = LEVELS[currentLevelIdx];
-    const loopLen = cfg.tiles.length;
-
-    for (let step = 0; step < finalRoll; step++) {
-      pathPos = (pathPos + 1) % loopLen;
-      renderBoard();
-      playSfx('tick');
-
-      if (pathPos === 0 && step < finalRoll - 1) {
-        const paydayBonus = cfg.tiles[0].amount || 10;
-        savedInLevel += paydayBonus;
-        totalSaved += paydayBonus;
-        updateHUD();
-        showToast('Pass Payday +$' + paydayBonus + '!', '#10b981');
+    bgSparkles.forEach(function(sp) {
+      sp.y += sp.vy;
+      if (sp.y < -6) {
+        sp.y = 388;
+        sp.x = Math.random() * 310;
       }
-      await sleep(155);
+    });
+
+    blocks.forEach(function(b) {
+      if (b.hitFlash > 0) b.hitFlash--;
+    });
+
+    bumpers.forEach(function(bm) {
+      bm.x += bm.vx;
+      if (bm.x <= 12 || bm.x + bm.w >= 298) bm.vx *= -1;
+    });
+
+    plusOrbs.forEach(function(orb) {
+      orb.pulse += 0.08;
+    });
+
+    if (phase === 'firing' && spawnQueue > 0) {
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnSingleDie();
+        spawnQueue--;
+        spawnTimer = 5;
+      }
     }
 
-    const landed = cfg.tiles[pathPos];
-    if (landed.extraRoll) {
-      rollsLeft += landed.extraRoll;
-      playSfx('bonus');
-      statusLine.textContent = landed.tag + '! +' + landed.extraRoll + ' Bonus Roll!';
-      showToast('+' + landed.extraRoll + ' Roll!', '#b45309');
-    } else if (landed.amount > 0) {
-      savedInLevel += landed.amount;
-      totalSaved += landed.amount;
-      playSfx(landed.type === 'bonus' ? 'bonus' : 'cash');
-      statusLine.textContent = landed.tag + '! Added +$' + landed.amount;
-      showToast('+$' + landed.amount, landed.type === 'bonus' ? '#b45309' : '#10b981');
-    } else if (landed.amount < 0) {
-      const loss = Math.abs(landed.amount);
-      savedInLevel = Math.max(0, savedInLevel - loss);
-      totalSaved = Math.max(0, totalSaved - loss);
-      playSfx('bad');
-      statusLine.textContent = landed.tag + '! Spent -$' + loss;
-      showToast('-$' + loss, '#ef4444');
+    for (let i = activeDice.length - 1; i >= 0; i--) {
+      const d = activeDice[i];
+      d.trail.push({ x: d.x, y: d.y });
+      if (d.trail.length > 6) d.trail.shift();
+
+      d.x += d.vx;
+      d.y += d.vy;
+      d.spin += 0.2;
+
+      if (d.x - d.r < 6) {
+        d.x = 6 + d.r;
+        d.vx = Math.abs(d.vx);
+        d.face = Math.floor(Math.random() * 6) + 1;
+        playNote(360, 0.04, 0.03, 'triangle');
+      } else if (d.x + d.r > 304) {
+        d.x = 304 - d.r;
+        d.vx = -Math.abs(d.vx);
+        d.face = Math.floor(Math.random() * 6) + 1;
+        playNote(360, 0.04, 0.03, 'triangle');
+      }
+
+      if (d.y - d.r < 6) {
+        d.y = 6 + d.r;
+        d.vy = Math.abs(d.vy);
+        d.face = Math.floor(Math.random() * 6) + 1;
+        playNote(400, 0.04, 0.03, 'triangle');
+      }
+
+      bumpers.forEach(function(bm) {
+        if (d.x + d.r > bm.x && d.x - d.r < bm.x + bm.w &&
+            d.y + d.r > bm.y && d.y - d.r < bm.y + bm.h) {
+          d.vy *= -1;
+          d.y += d.vy > 0 ? 4 : -4;
+          d.face = Math.floor(Math.random() * 6) + 1;
+          playNote(660, 0.06, 0.055, 'square');
+          spawnParticles(d.x, d.y, '#b76e79', 5);
+        }
+      });
+
+      plusOrbs.forEach(function(orb) {
+        if (!orb.active) return;
+        const dist = Math.hypot(d.x - orb.x, d.y - orb.y);
+        if (dist < d.r + orb.r) {
+          orb.active = false;
+          diceCount++;
+          if (diceCount > maxDiceEver) maxDiceEver = diceCount;
+          updateHUD();
+          playNote(880, 0.14, 0.08, 'triangle', 1320);
+          spawnParticles(orb.x, orb.y, '#10b981', 14);
+          addPopup(orb.x, orb.y - 10, '+1 DIE!', '#059669');
+        }
+      });
+
+      for (let bIdx = blocks.length - 1; bIdx >= 0; bIdx--) {
+        const b = blocks[bIdx];
+        const closestX = Math.max(b.x, Math.min(d.x, b.x + b.w));
+        const closestY = Math.max(b.y, Math.min(d.y, b.y + b.h));
+        const dx = d.x - closestX;
+        const dy = d.y - closestY;
+
+        if ((dx * dx + dy * dy) < (d.r * d.r)) {
+          if (Math.abs(dx) > Math.abs(dy)) d.vx *= -1;
+          else d.vy *= -1;
+
+          const dmg = d.face;
+          b.hp -= dmg;
+          b.hitFlash = 6;
+          totalCash += dmg;
+          d.face = Math.floor(Math.random() * 6) + 1;
+
+          playNote(500 + dmg * 55, 0.075, 0.06, 'triangle');
+          spawnParticles(closestX, closestY, b.gold ? '#f59e0b' : '#e14b7b', 7);
+          addPopup(closestX, closestY - 5, '-' + dmg, b.gold ? '#d97706' : '#e14b7b');
+
+          if (b.hp <= 0) {
+            triggerMicroShake();
+            playNote(784, 0.16, 0.085, 'square', 1046);
+            spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.gold ? '#f59e0b' : '#10b981', 18);
+            addPopup(b.x + b.w / 2, b.y, 'SMASHED!', '#059669');
+            blocks.splice(bIdx, 1);
+          }
+          break;
+        }
+      }
+
+      if (d.y + d.r >= launcherY + 8) {
+        if (!firstLanded) {
+          firstLanded = true;
+          nextLauncherX = Math.max(24, Math.min(286, d.x));
+        }
+        activeDice.splice(i, 1);
+      }
     }
 
-    updateHUD();
-    await sleep(420);
-
-    if (savedInLevel >= cfg.target) {
-      handleLevelClear();
-      return;
+    if (phase === 'firing' && spawnQueue === 0 && activeDice.length === 0) {
+      launcherX = nextLauncherX;
+      if (blocks.length === 0) handleLevelClear();
+      else if (shotsLeft <= 0) handleGameOver();
+      else {
+        phase = 'aiming';
+        aimHint.style.display = 'block';
+      }
     }
 
-    if (rollsLeft <= 0) {
-      handleGameOver();
-      return;
+    for (let p = particles.length - 1; p >= 0; p--) {
+      particles[p].x += particles[p].vx;
+      particles[p].y += particles[p].vy;
+      particles[p].vy += 0.08;
+      particles[p].life--;
+      if (particles[p].life <= 0) particles.splice(p, 1);
     }
 
-    busyRolling = false;
-    rollBtn.disabled = false;
-    statusLine.textContent = 'Need $' + (cfg.target - savedInLevel) + ' more — roll again!';
+    for (let t = popups.length - 1; t >= 0; t--) {
+      popups[t].y -= 0.75;
+      popups[t].life--;
+      if (popups[t].life <= 0) popups.splice(t, 1);
+    }
   }
 
-  rollBtn.addEventListener('click', handleRoll);
-  startBtn.addEventListener('click', resetFullGame);
-  nextLevelBtn.addEventListener('click', function() { startLevel(currentLevelIdx + 1); });
-  restartBtn.addEventListener('click', resetFullGame);
+  function drawDie(x, y, r, face, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const s = r * 1.9;
 
-  renderDieFace(6);
-  renderBoard();
+    ctx.fillStyle = 'rgba(58, 46, 50, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(-s / 2 + 1.5, -s / 2 + 2.5, s, s, 5);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(1, '#fff0f5');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#e14b7b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-s / 2, -s / 2, s, s, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath();
+    ctx.roundRect(-s / 2 + 2, -s / 2 + 2, s - 4, 3.5, 2);
+    ctx.fill();
+
+    ctx.fillStyle = face === 6 ? '#e14b7b' : '#3a2e32';
+    const off = s * 0.25;
+    const dot = face === 6 ? 2.1 : 1.85;
+    const drawPip = function(px, py) {
+      ctx.beginPath();
+      ctx.arc(px, py, dot, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    if (face % 2 === 1) drawPip(0, 0);
+    if (face >= 2) { drawPip(-off, -off); drawPip(off, off); }
+    if (face >= 4) { drawPip(off, -off); drawPip(-off, off); }
+    if (face === 6) { drawPip(-off, 0); drawPip(off, 0); }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, 310, 382);
+
+    ctx.strokeStyle = 'rgba(225, 75, 123, 0.045)';
+    ctx.lineWidth = 1;
+    for (let gx = 31; gx < 310; gx += 31) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 382); ctx.stroke();
+    }
+    bgSparkles.forEach(function(sp) {
+      ctx.fillStyle = 'rgba(225, 75, 123,' + sp.alpha + ')';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    blocks.forEach(function(b) {
+      ctx.save();
+      if (b.hitFlash > 0) {
+        ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+        ctx.scale(1.06, 0.94);
+        ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
+      }
+
+      ctx.fillStyle = b.gold ? 'rgba(245, 158, 11, 0.16)' : 'rgba(225, 75, 123, 0.12)';
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y + 3, b.w, b.h, 10);
+      ctx.fill();
+
+      const envGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      if (b.gold) {
+        envGrad.addColorStop(0, '#fffbeb');
+        envGrad.addColorStop(1, '#fde68a');
+      } else {
+        envGrad.addColorStop(0, '#ffffff');
+        envGrad.addColorStop(1, '#ffe4ec');
+      }
+      ctx.fillStyle = envGrad;
+      ctx.strokeStyle = b.gold ? '#f59e0b' : '#e14b7b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = b.gold ? 'rgba(217, 119, 6, 0.35)' : 'rgba(225, 75, 123, 0.25)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(b.x + 4, b.y + 3);
+      ctx.lineTo(b.x + b.w / 2, b.y + 14);
+      ctx.lineTo(b.x + b.w - 4, b.y + 3);
+      ctx.stroke();
+
+      ctx.fillStyle = b.gold ? '#f59e0b' : '#e14b7b';
+      ctx.beginPath();
+      ctx.arc(b.x + b.w / 2, b.y + 13, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = b.gold ? '#92400e' : '#3a2e32';
+      ctx.font = '900 12.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$' + Math.max(0, b.hp), b.x + b.w / 2, b.y + b.h / 2 + 5);
+      ctx.restore();
+    });
+
+    bumpers.forEach(function(bm) {
+      const bGrad = ctx.createLinearGradient(bm.x, bm.y, bm.x + bm.w, bm.y);
+      bGrad.addColorStop(0, '#b8325e');
+      bGrad.addColorStop(0.5, '#f43f5e');
+      bGrad.addColorStop(1, '#b8325e');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.roundRect(bm.x, bm.y, bm.w, bm.h, 7);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.roundRect(bm.x + 4, bm.y + 2, bm.w - 8, 3, 2);
+      ctx.fill();
+    });
+
+    plusOrbs.forEach(function(orb) {
+      if (!orb.active) return;
+      const pScale = 1 + Math.sin(orb.pulse) * 0.08;
+      ctx.save();
+      ctx.translate(orb.x, orb.y);
+      ctx.scale(pScale, pScale);
+
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r + 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, orb.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#047857';
+      ctx.font = '900 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+1', 0, 0.5);
+      ctx.restore();
+    });
+
+    // Shorter Aiming Guide (95px instead of 165px so long bank shots require real skill!)
+    if (phase === 'aiming') {
+      const dashOffset = -(frameTick * 0.8) % 14;
+      ctx.save();
+      ctx.strokeStyle = '#e14b7b';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([4, 10]);
+      ctx.lineDashOffset = dashOffset;
+      ctx.beginPath();
+      ctx.moveTo(launcherX, launcherY);
+      ctx.lineTo(launcherX + Math.cos(aimAngle) * 95, launcherY + Math.sin(aimAngle) * 95);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = 'rgba(225, 75, 123, 0.14)';
+    ctx.beginPath();
+    ctx.arc(launcherX, launcherY, 16, 0, Math.PI * 2);
+    ctx.fill();
+    drawDie(launcherX, launcherY, 10.5, 6, 0);
+
+    activeDice.forEach(function(d) {
+      d.trail.forEach(function(pt, idx) {
+        const alpha = ((idx + 1) / d.trail.length) * 0.25;
+        ctx.fillStyle = 'rgba(225, 75, 123,' + alpha + ')';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, d.r * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      drawDie(d.x, d.y, d.r, d.face, d.spin);
+    });
+
+    particles.forEach(function(p) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    popups.forEach(function(t) {
+      ctx.globalAlpha = Math.max(0, t.life / 38);
+      ctx.fillStyle = t.color;
+      ctx.font = '900 12.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.text, t.x, t.y);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function loop() {
+    stepPhysics();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', resetFullGame);
+  document.getElementById('nextLevelBtn').addEventListener('click', function() { startLevel(currentLevelIdx + 1); });
+  document.getElementById('restartBtn').addEventListener('click', resetFullGame);
+
+  updateHUD();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
 </html>
-
